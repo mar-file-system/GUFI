@@ -75,6 +75,15 @@ extern "C" {
 #endif
 
 /*
+ * invoke fn for each non-empty line in the --path-list file,
+ * optionally prefixing with root when --min-level > 0.
+ * fn borrows full_path; foreach_path_list_entry frees it after fn returns.
+ */
+ssize_t foreach_path_list_entry(struct input *in, struct work *root,
+                                int (*fn)(const char *path, size_t len, void *arg),
+                                void *arg);
+
+/*
  * attach directory paths directly to the root path and
  * run starting at --min-level instead of walking to --min-level first
  */
