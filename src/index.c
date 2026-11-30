@@ -139,7 +139,8 @@ static int index_nondir(struct work *entry, struct entry_data *ed, void *args) {
             external_read_file(in, entry, index_external, inda->db);
         }
 
-        if (in->process_xattrs) {
+        /* don't save xattrs when no matching entries are saved */
+        if (in->process_entries && in->process_xattrs) {
             insertdbgo_xattrs(in, &entry->statuso, entry, ed,
                               &inda->xattr_db_list, inda->temp_xattr,
                               inda->topath->data, inda->topath->len,
@@ -150,7 +151,8 @@ static int index_nondir(struct work *entry, struct entry_data *ed, void *args) {
         sumit(&inda->summary, entry, ed);
 
         /* add entry + xattr names into bulk insert */
-        insertdbgo(entry, ed, inda->entries_res);
+        if (in->process_entries)
+            insertdbgo(entry, ed, inda->entries_res);
 
         plugins_post_process_file(&in->plugins, &pcs, inda->id);
     }
