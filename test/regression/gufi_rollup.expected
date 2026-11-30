@@ -19,21 +19,21 @@ GUFI_tree         GUFI tree to roll up
 Creating GUFI tree search with 1 threads
 Total Dirs:          69
 Total Non-Dirs:      96
-$ gufi_rollup --dry-run "search"
+$ gufi_rollup --dry-run "prefix"
 Roots:
-    search
+    prefix
 
 Thread Pool Size:            1
 Files/Links Limit:           0
 
 Not Processed:               0
-Cannot Roll Up:              5
+Cannot Roll Up:              4
     Subdirectories:
-        min:                 1
+        min:                 4
         max:                 4
         median:           4.00
-        sum:                17
-        average:          3.40
+        sum:                16
+        average:          4.00
     Files/Links:
         min:                 0
         max:                 0
@@ -42,10 +42,10 @@ Cannot Roll Up:              5
         average:          0.00
     Level:
         min:                 0
-        max:                 2
-        median:           2.00
-        sum:                 7
-        average:          1.40
+        max:                 1
+        median:           1.00
+        sum:                 3
+        average:          0.75
     Too Many Before:         0
     Too Many After:          0
 Can Roll Up:                65
@@ -62,33 +62,33 @@ Can Roll Up:                65
         sum:                96
         average:          1.48
     Level:
-        min:                 2
-        max:                 4
-        median:           4.00
-        sum:               242
-        average:          3.72
+        min:                 1
+        max:                 3
+        median:           3.00
+        sum:               177
+        average:          2.72
     Successful:             65
     Failed:                  0
 Files/Links:    96
-Directories:    70 (22 empty)
-Total:          166
-Remaining Dirs: 18 (25.71%)
+Directories:    69 (21 empty)
+Total:          165
+Remaining Dirs: 17 (24.64%)
 
-$ gufi_rollup "search"
+$ gufi_rollup "prefix"
 Roots:
-    search
+    prefix
 
 Thread Pool Size:            1
 Files/Links Limit:           0
 
 Not Processed:               0
-Cannot Roll Up:              5
+Cannot Roll Up:              4
     Subdirectories:
-        min:                 1
+        min:                 4
         max:                 4
         median:           4.00
-        sum:                17
-        average:          3.40
+        sum:                16
+        average:          4.00
     Files/Links:
         min:                 0
         max:                 0
@@ -97,10 +97,10 @@ Cannot Roll Up:              5
         average:          0.00
     Level:
         min:                 0
-        max:                 2
-        median:           2.00
-        sum:                 7
-        average:          1.40
+        max:                 1
+        median:           1.00
+        sum:                 3
+        average:          0.75
     Too Many Before:         0
     Too Many After:          0
 Can Roll Up:                65
@@ -117,28 +117,28 @@ Can Roll Up:                65
         sum:                96
         average:          1.48
     Level:
-        min:                 2
-        max:                 4
-        median:           4.00
-        sum:               242
-        average:          3.72
+        min:                 1
+        max:                 3
+        median:           3.00
+        sum:               177
+        average:          2.72
     Successful:             65
     Failed:                  0
 Files/Links:    96
-Directories:    70 (22 empty)
-Total:          166
-Remaining Dirs: 18 (25.71%)
+Directories:    69 (21 empty)
+Total:          165
+Remaining Dirs: 17 (24.64%)
 
-$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" "search" | wc -l
+$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" "prefix" | wc -l
 69
 
-$ gufi_query -d " " -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "search" | wc -l
+$ gufi_query -d " " -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "prefix" | wc -l
 96
 
-$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "search" | wc -l
+$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "prefix" | wc -l
 165
 
-$ gufi_query -d " " -S "SELECT rpath(sname, sroll), subdirs(srollsubdirs, sroll) FROM vrsummary;" "search"
+$ gufi_query -d " " -S "SELECT rpath(sname, sroll), subdirs(srollsubdirs, sroll) FROM vrsummary;" "prefix"
 prefix 4
 prefix/o+rx 4
 prefix/o+rx/o+rx 3
@@ -780,21 +780,21 @@ $ gufi_stats -c total-dircount prefix
 Creating GUFI tree search with 1 threads
 Total Dirs:          69
 Total Non-Dirs:      96
-$ gufi_rollup --limit 3 "search"
+$ gufi_rollup --limit 3 "prefix"
 Roots:
-    search
+    prefix
 
 Thread Pool Size:            1
 Files/Links Limit:           3
 
 Not Processed:               0
-Cannot Roll Up:             22
+Cannot Roll Up:             21
     Subdirectories:
-        min:                 1
+        min:                 3
         max:                 4
         median:           3.00
-        sum:                69
-        average:          3.14
+        sum:                68
+        average:          3.24
     Files/Links:
         min:                 0
         max:                 0
@@ -803,10 +803,10 @@ Cannot Roll Up:             22
         average:          0.00
     Level:
         min:                 0
-        max:                 3
-        median:           3.00
-        sum:                57
-        average:          2.59
+        max:                 2
+        median:           2.00
+        sum:                36
+        average:          1.71
     Too Many Before:         0
     Too Many After:         16
         min:                 6
@@ -828,28 +828,28 @@ Can Roll Up:                48
         sum:                96
         average:          2.00
     Level:
-        min:                 4
-        max:                 4
-        median:           4.00
-        sum:               192
-        average:          4.00
+        min:                 3
+        max:                 3
+        median:           3.00
+        sum:               144
+        average:          3.00
     Successful:             48
     Failed:                  0
 Files/Links:    96
-Directories:    70 (22 empty)
-Total:          166
-Remaining Dirs: 70 (100.00%)
+Directories:    69 (21 empty)
+Total:          165
+Remaining Dirs: 69 (100.00%)
 
-$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" "search" | wc -l
+$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" "prefix" | wc -l
 69
 
-$ gufi_query -d " " -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "search" | wc -l
+$ gufi_query -d " " -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "prefix" | wc -l
 96
 
-$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "search" | wc -l
+$ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "prefix" | wc -l
 165
 
-$ gufi_query -d " " -S "SELECT rpath(sname, sroll), subdirs(srollsubdirs, sroll) FROM vrsummary;" "search"
+$ gufi_query -d " " -S "SELECT rpath(sname, sroll), subdirs(srollsubdirs, sroll) FROM vrsummary;" "prefix"
 prefix 4
 prefix/o+rx 4
 prefix/o+rx/o+rx 3
@@ -1692,98 +1692,9 @@ prefix/leaf_directory/db.db
 prefix/unusual#? "directory ',/db.db
 
 # delete rollups under prefix
-$ gufi_rollup --delete-below 1 "search"
+$ gufi_rollup --delete-below 1 "prefix"
 Roots:
-    search
-
-Thread Pool Size:            1
-Files/Links Limit:           0
-
-Not Processed:               0
-Cannot Roll Up:              1
-    Subdirectories:
-        min:                 1
-        max:                 1
-        median:           1.00
-        sum:                 1
-        average:          1.00
-    Files/Links:
-        min:                 0
-        max:                 0
-        median:           0.00
-        sum:                 0
-        average:          0.00
-    Level:
-        min:                 0
-        max:                 0
-        median:           0.00
-        sum:                 0
-        average:          0.00
-    Too Many Before:         0
-    Too Many After:          0
-Can Roll Up:                 6
-    Subdirectories:
-        min:                 0
-        max:                 4
-        median:           0.00
-        sum:                 5
-        average:          0.83
-    Files/Links:
-        min:                 0
-        max:                 6
-        median:           2.00
-        sum:                14
-        average:          2.33
-    Level:
-        min:                 1
-        max:                 3
-        median:           2.00
-        sum:                12
-        average:          2.00
-    Successful:              6
-    Failed:                  0
-Files/Links:    14
-Directories:    7 (2 empty)
-Total:          21
-Remaining Dirs: 2 (28.57%)
-
-# test-xattr.db is only left at prefix and prefix/directory/subdirectory
-$ find "prefix" -name "*.db"
-prefix/db.db
-prefix/directory/db.db
-prefix/directory/subdirectory/db.db
-prefix/directory/subdirectory/test-xattr.db
-prefix/empty_directory/db.db
-prefix/leaf_directory/db.db
-prefix/test-xattr.db
-prefix/unusual#? "directory ',/db.db
-
-# prefix is rolled up, so directory traversal stops immediately
-$ gufi_query -d "|" --query-xattrs -S "SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix"
-prefix|prefix/directory/subdirectory|0|1|1|test.name|test.value
-prefix|prefix/directory/subdirectory|0|1|1|user.name|sub
-prefix|prefix/directory/subdirectory|0|1|1|user.type|dir
-prefix|prefix/directory|0|1|1||
-prefix|prefix/empty_directory|0|1|1||
-prefix|prefix/leaf_directory|0|1|1|user.name|leaf
-prefix|prefix/leaf_directory|0|1|1|user.type|dir
-prefix|prefix/unusual#? "directory ',|0|1|1||
-prefix|prefix|1|1|1||
-
-# prefix/directory is not rolled up, so directory traversal does not stop
-$ gufi_query -d "|" --query-xattrs -S "SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix/directory"
-prefix/directory/subdirectory|prefix/directory/subdirectory|1|1|0|test.name|test.value
-prefix/directory/subdirectory|prefix/directory/subdirectory|1|1|0|user.name|sub
-prefix/directory/subdirectory|prefix/directory/subdirectory|1|1|0|user.type|dir
-prefix/directory|prefix/directory|1|1|0||
-
-Creating GUFI tree search with 1 threads
-Total Dirs:          6
-Total Non-Dirs:      14
-# keep rollups between 2 levels (delete rollups in prefix/directory/subdirectory)
-$ gufi_rollup --min-level 1 --delete-below 2 "search"
-Roots:
-    search
+    prefix
 
 Thread Pool Size:            1
 Files/Links Limit:           0
@@ -1804,34 +1715,33 @@ Can Roll Up:                 6
         sum:                14
         average:          2.33
     Level:
-        min:                 1
-        max:                 3
-        median:           2.00
-        sum:                12
-        average:          2.00
+        min:                 0
+        max:                 2
+        median:           1.00
+        sum:                 6
+        average:          1.00
     Successful:              6
     Failed:                  0
 Files/Links:    14
 Directories:    6 (1 empty)
 Total:          20
-Remaining Dirs: 0 (0.00%)
+Remaining Dirs: 1 (16.67%)
 
-$ find "prefix" -name "db.db" -exec "sqlite3" {} "SELECT name, isroot, canrollup, isrolledup FROM summary;" \;
-directory/subdirectory|0|1|1
-directory|1|1|1
-empty_directory|1|1|1
-leaf_directory|1|1|1
-prefix/directory/subdirectory|0|1|1
-prefix/directory|0|1|1
-prefix/empty_directory|0|1|1
-prefix/leaf_directory|0|1|1
-prefix/unusual#? "directory ',|0|1|1
-prefix|1|1|1
-subdirectory|1|1|0
-unusual#? "directory ',|1|1|1
+# test-xattr.db is only left at prefix and prefix/directory/subdirectory
+$ find "prefix" -name "*.db"
+prefix/db.db
+prefix/directory/db.db
+prefix/directory/subdirectory/db.db
+prefix/directory/subdirectory/test-xattr.db
+prefix/directory/test-xattr.db
+prefix/empty_directory/db.db
+prefix/leaf_directory/db.db
+prefix/test-xattr.db
+prefix/unusual#? "directory ',/db.db
 
 # prefix is rolled up, so directory traversal stops immediately
 $ gufi_query -d "|" --query-xattrs -S "SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix"
+prefix|prefix/directory/subdirectory|0|1|1|test.name|test.value
 prefix|prefix/directory/subdirectory|0|1|1|user.name|sub
 prefix|prefix/directory/subdirectory|0|1|1|user.type|dir
 prefix|prefix/directory|0|1|1||
@@ -1841,6 +1751,72 @@ prefix|prefix/leaf_directory|0|1|1|user.type|dir
 prefix|prefix/unusual#? "directory ',|0|1|1||
 prefix|prefix|1|1|1||
 
+# prefix/directory is not rolled up, so directory traversal does not stop
+$ gufi_query -d "|" --query-xattrs -S "SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix/directory"
+prefix/directory|prefix/directory/subdirectory|0|1|1|test.name|test.value
+prefix/directory|prefix/directory/subdirectory|0|1|1|user.name|sub
+prefix/directory|prefix/directory/subdirectory|0|1|1|user.type|dir
+prefix/directory|prefix/directory|1|1|1||
+
+Creating GUFI tree search with 1 threads
+Total Dirs:          6
+Total Non-Dirs:      14
+# keep rollups between 2 levels (delete rollups in prefix/directory/subdirectory)
+$ gufi_rollup --min-level 1 --delete-below 2 "prefix"
+Roots:
+    prefix
+
+Thread Pool Size:            1
+Files/Links Limit:           0
+
+Not Processed:               0
+Cannot Roll Up:              0
+Can Roll Up:                 5
+    Subdirectories:
+        min:                 0
+        max:                 1
+        median:           0.00
+        sum:                 1
+        average:          0.20
+    Files/Links:
+        min:                 0
+        max:                 3
+        median:           2.00
+        sum:                 8
+        average:          1.60
+    Level:
+        min:                 1
+        max:                 2
+        median:           1.00
+        sum:                 6
+        average:          1.20
+    Successful:              5
+    Failed:                  0
+Files/Links:    8
+Directories:    5 (1 empty)
+Total:          13
+Remaining Dirs: 0 (0.00%)
+
+$ find "prefix" -name "db.db" -exec "sqlite3" {} "SELECT name, isroot, canrollup, isrolledup FROM summary;" \;
+directory/subdirectory|0|1|1
+directory|1|1|1
+empty_directory|1|1|1
+leaf_directory|1|1|1
+prefix|1|0|0
+subdirectory|1|1|1
+unusual#? "directory ',|1|1|1
+
+# prefix is rolled up, so directory traversal stops immediately
+$ gufi_query -d "|" --query-xattrs -S "SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix"
+prefix/directory|prefix/directory/subdirectory|0|1|1|user.name|sub
+prefix/directory|prefix/directory/subdirectory|0|1|1|user.type|dir
+prefix/directory|prefix/directory|1|1|1||
+prefix/empty_directory|prefix/empty_directory|1|1|1||
+prefix/leaf_directory|prefix/leaf_directory|1|1|1|user.name|leaf
+prefix/leaf_directory|prefix/leaf_directory|1|1|1|user.type|dir
+prefix/unusual#? "directory ',|prefix/unusual#? "directory ',|1|1|1||
+prefix|prefix|1|0|0||
+
 # prefix/directory is also rolled up, so directory traversal stops immediately
 $ gufi_query -d "|" --query-xattrs -S "SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix/directory"
 prefix/directory|prefix/directory/subdirectory|0|1|1|user.name|sub
@@ -1849,8 +1825,8 @@ prefix/directory|prefix/directory|1|1|1||
 
 # prefix/directory/subdirectory is not rolled up
 $ gufi_query -d "|" --query-xattrs -S "SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix/directory/subdirectory"
-prefix/directory/subdirectory|prefix/directory/subdirectory|1|1|0|user.name|sub
-prefix/directory/subdirectory|prefix/directory/subdirectory|1|1|0|user.type|dir
+prefix/directory/subdirectory|prefix/directory/subdirectory|1|1|1|user.name|sub
+prefix/directory/subdirectory|prefix/directory/subdirectory|1|1|1|user.type|dir
 
 Creating GUFI tree search with 1 threads
 Total Dirs:          6
@@ -1860,7 +1836,7 @@ $ rm prefix/directory/db.db
 
 # Rollup succeeds except at prefix/directory
 # Two error messages: one while processing directory, one while processing parent
-$ gufi_rollup "search" > /dev/null
+$ gufi_rollup "prefix" > /dev/null
 Cannot open database: prefix/directory/db.db unable to open database file rc 14
 Cannot open database: prefix/directory/db.db unable to open database file rc 14
 

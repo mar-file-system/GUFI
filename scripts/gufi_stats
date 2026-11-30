@@ -1691,7 +1691,9 @@ def parse_args(argv):
 
     return parser.parse_args(argv[1:])
 
-def gen_cmd(config, args, paths):
+def gen_cmd(config, args, paths, extra_query_flags=None):
+    # pylint: disable=unused-argument
+
     # gufi_stats only handles directories
     for path in paths:
         if isinstance(path, list) or not os.path.isdir(path):

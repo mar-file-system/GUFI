@@ -283,6 +283,9 @@ int insertsumdb(sqlite3 *sdb, const char *path, struct work *pwork, struct entry
 
 int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su, int rectype, int uid, int gid);
 
+/* insert a summary row for the index parent directory so treesummary works at that level */
+int insert_index_parent_summary(const str_t *index_parent);
+
 /* xattr db list item */
 struct xattr_db {
     long long int pinode;

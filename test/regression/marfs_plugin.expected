@@ -45,6 +45,7 @@ search/marfs/namespace1/userdir
 # query indexed files
 # MarFS internal files (MDAL_reference) should not appear in results
 $ gufi_query -d "|" -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "search"
+search
 search/marfs
 search/marfs/namespace1
 search/marfs/namespace1/namespace2
@@ -82,6 +83,7 @@ search/marfs/namespace1/userfile1.txt|0
 search/marfs/namespace1/userfile2.txt|1
 search/marfs/namespace1|4
 search/marfs|3
+search|2
 
 
 # test: verify root namespace rename in summary table
@@ -123,7 +125,7 @@ search_namespace/namespace1/userdir
 
 
 # verify configured namespace index contents
-$ gufi_query -d "|"         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_namespace"
+$ gufi_query -d "|" --min-level 1         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_namespace"
 search_namespace/namespace1
 search_namespace/namespace1/namespace2
 search_namespace/namespace1/namespace2/nestedfile1.txt
@@ -148,7 +150,7 @@ search_subdir/userdir
 
 
 # verify subdirectory index contents
-$ gufi_query -d "|"         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_subdir"
+$ gufi_query -d "|" --min-level 1         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_subdir"
 search_subdir/userdir
 search_subdir/userdir/userfile3.txt
 

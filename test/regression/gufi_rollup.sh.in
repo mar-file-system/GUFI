@@ -91,11 +91,11 @@ cleanup
 run_no_sort "${GUFI_ROLLUP} --help"
 
 do_tests() {
-    run_no_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" \"${SEARCH}\" | wc -l | @AWK@ '{ print \$1 }'"
-    run_no_sort "${GUFI_QUERY} -d \" \" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${SEARCH}\" | wc -l | @AWK@ '{ print \$1 }'"
-    run_no_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${SEARCH}\" | wc -l | @AWK@ '{ print \$1 }'"
+    run_no_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" \"${INDEXROOT}\" | wc -l | @AWK@ '{ print \$1 }'"
+    run_no_sort "${GUFI_QUERY} -d \" \" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${INDEXROOT}\" | wc -l | @AWK@ '{ print \$1 }'"
+    run_no_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${INDEXROOT}\" | wc -l | @AWK@ '{ print \$1 }'"
 
-    run_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll), subdirs(srollsubdirs, sroll) FROM vrsummary;\" \"${SEARCH}\""
+    run_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll), subdirs(srollsubdirs, sroll) FROM vrsummary;\" \"${INDEXROOT}\""
 
     run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(vrsummary.sname, vrsummary.sroll) || ':', 'totalsubdirs:', treesummary.totsubdirs, 'maxsubdirfiles:', treesummary.maxsubdirfiles, 'totfiles:', treesummary.totfiles FROM treesummary, vrsummary WHERE (vrsummary.isroot == 1) AND (treesummary.inode == vrsummary.inode)\" \"${INDEXROOT}\""
 
@@ -146,11 +146,11 @@ do_tests() {
     -S "UPDATE summary SET uid = 0, gid = 0, minuid = 0, maxuid = 0, mingid = 0, maxgid = 0;" \
     -E "UPDATE entries SET uid = 0, gid = 0;" \
     "${SEARCH}"
-echo "$ ${GUFI_ROLLUP} --dry-run \"${SEARCH}\""
-"${GUFI_ROLLUP}" --dry-run "${SEARCH}"
+echo "$ ${GUFI_ROLLUP} --dry-run \"${INDEXROOT}\""
+"${GUFI_ROLLUP}" --dry-run "${INDEXROOT}"
 echo
-echo "$ ${GUFI_ROLLUP} \"${SEARCH}\""
-"${GUFI_ROLLUP}" "${SEARCH}"
+echo "$ ${GUFI_ROLLUP} \"${INDEXROOT}\""
+"${GUFI_ROLLUP}" "${INDEXROOT}"
 echo
 do_tests
 
@@ -163,8 +163,8 @@ rm -r "${SEARCH}"
     -S "UPDATE summary SET uid = 0, gid = 0, minuid = 0, maxuid = 0, mingid = 0, maxgid = 0;" \
     -E "UPDATE entries SET uid = 0, gid = 0;" \
     "${SEARCH}"
-echo "$ ${GUFI_ROLLUP} --limit 3 \"${SEARCH}\""
-"${GUFI_ROLLUP}" --limit 3 "${SEARCH}"
+echo "$ ${GUFI_ROLLUP} --limit 3 \"${INDEXROOT}\""
+"${GUFI_ROLLUP}" --limit 3 "${INDEXROOT}"
 echo
 do_tests
 
@@ -225,8 +225,8 @@ rm -rf "${SEARCH}"
     run_sort "find \"${INDEXROOT}\" -name \"*.db\""
 
     echo "# delete rollups under ${INDEXROOT}"
-    echo "$ ${GUFI_ROLLUP} --delete-below 1 \"${SEARCH}\""
-    "${GUFI_ROLLUP}" --delete-below 1 "${SEARCH}"
+    echo "$ ${GUFI_ROLLUP} --delete-below 1 \"${INDEXROOT}\""
+    "${GUFI_ROLLUP}" --delete-below 1 "${INDEXROOT}"
     echo
 
     echo "# ${EXT_DBNAME} is only left at ${INDEXROOT} and ${INSERT_DIR}"
@@ -246,7 +246,7 @@ rm -rf "${SEARCH}"
 # keep rollups between 2 levels
 {
     echo "# keep rollups between 2 levels (delete rollups in ${INDEXROOT}/directory/subdirectory)"
-    run_no_sort "${GUFI_ROLLUP} --min-level 1 --delete-below 2 \"${SEARCH}\""
+    run_no_sort "${GUFI_ROLLUP} --min-level 1 --delete-below 2 \"${INDEXROOT}\""
 
     run_sort "find \"${INDEXROOT}\" -name \"db.db\" -exec \"${SQLITE3}\" {} \"SELECT name, isroot, canrollup, isrolledup FROM summary;\" \;"
 
@@ -271,7 +271,7 @@ rm -rf "${SEARCH}"
 
     echo "# Rollup succeeds except at ${INDEXROOT}/directory"
     echo "# Two error messages: one while processing directory, one while processing parent"
-    run_no_sort "${GUFI_ROLLUP} \"${SEARCH}\" > /dev/null"
+    run_no_sort "${GUFI_ROLLUP} \"${INDEXROOT}\" > /dev/null"
 
     echo "# ${INDEXROOT}/directory wasn't rolled up, so have to traverse entire tree"
     run_sort "${GUFI_QUERY} -d \"${DELIM}\" --no-print-errno 13 --query-xattrs -S \"SELECT path(), rpath(sname, sroll), isroot, canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;\" \"${INDEXROOT}\""

@@ -538,8 +538,8 @@ echo "# incrementally update original index"
 run_no_sort "${GUFI_INCREMENTAL_UPDATE} -n ${THREADS} --process-subtrees --suspect-method 1 --suspect-file \"${SUSPECT_FILE}\" \"${INDEXROOT}\" \"${SRCDIR}\" \"${PARKING_LOT}\" > /dev/null"
 
 echo "# compare new index to updated index"
-new_index=$("${GUFI_QUERY}" -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "${SEARCH2}" | @SED@ "s%${SEARCH2}/%%g;" | sort)
-updated_index=$("${GUFI_QUERY}" -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "${SEARCH}" | @SED@ "s%${SEARCH}/%%g;" | sort)
+new_index=$("${GUFI_QUERY}" -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "${SEARCH2}" | @SED@ "s%${SEARCH2}/%%g; s%^${SEARCH2}$%%g;" | sort)
+updated_index=$("${GUFI_QUERY}" -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "${SEARCH}" | @SED@ "s%${SEARCH}/%%g; s%^${SEARCH}$%%g;" | sort)
 echo "$ @DIFF@ <(echo \${new_index}) <(echo \${updated_index})" | replace
 @DIFF@ <(echo "${new_index}") <(echo "${updated_index}") && echo "No difference"
 echo

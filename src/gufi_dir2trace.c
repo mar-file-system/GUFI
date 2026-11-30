@@ -179,6 +179,45 @@ static int process_intermediate_dir(QPTPool_ctx_t *ctx, void *data) {
     return 0;
 }
 
+/*
+ * Trace intermediate directories when using --use-exact-path so that
+ * gufi_trace2index creates db.db files for them.
+ */
+static int trace_intermediate_paths_exact(const char *path, QPTPool_ctx_t *ctx) {
+    ino_t pinode = 0;
+    for (char *p = strchr((char *) path + 1, '/'); p; p = strchr(p + 1, '/')) {
+        *p = '\0';
+
+        struct stat st;
+        if (lstat(path, &st) != 0) {
+            const int err = errno;
+            *p = '/';
+            fprintf(stderr, "Error: Cannot stat intermediate path \"%s\": %s (%d)\n",
+                    path, strerror(err), err);
+            return 1;
+        }
+
+        if (!S_ISDIR(st.st_mode)) {
+            *p = '/';
+            fprintf(stderr, "Error: Intermediate path is not a directory \"%s\"\n", path);
+            return 1;
+        }
+
+        struct work *work = new_work_with_name(NULL, 0, path, strlen(path));
+        work->root_parent.data = NULL;
+        work->root_parent.len = 0;
+        work->basename_len = work->name_len;
+        work->statuso = st;
+        work->pinode = pinode;
+        pinode = st.st_ino;
+
+        process_intermediate_dir(ctx, work);
+
+        *p = '/';
+    }
+    return 0;
+}
+
 /* process the work under one directory (no recursion) */
 /* deletes work */
 static int processdir(QPTPool_ctx_t *ctx, void *data) {
@@ -271,53 +310,9 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     return rc;
 }
 
-/*
- * --use-exact-path: write a directory record for each parent of the
- * source path so that the traces contain the full path down to it
- *
- * each path segment is stat-ed individually and only the directory
- * itself is written - entries in the parent directories are not
- * written
- */
-static int trace_parents(QPTPool_ctx_t *ctx, const char *path, const size_t path_len) {
-    /* ignore trailing slashes so that the source path is not written as its own parent */
-    const size_t end = trailing_non_match_index(path, path_len, "/", 1);
-
-    ino_t pinode = 0;
-    for (const char *p = strchr(path + 1, '/'); p && ((size_t) (p - path) < end); p = strchr(p + 1, '/')) {
-        /* skip repeated slashes */
-        if (p[-1] == '/') {
-            continue;
-        }
-
-        struct work *parent = new_work_with_name(NULL, 0, path, p - path);
-
-        if (stat(parent->name, &parent->statuso) != 0) { /* stat(2) not lstat(2) - same as gufi_dir2index */
-            const int err = errno;
-            fprintf(stderr, "Error: Cannot stat directory \"%s\": %s (%d)\n",
-                    parent->name, strerror(err), err);
-            free(parent);
-            return 1;
-        }
-
-        if (!S_ISDIR(parent->statuso.st_mode)) {
-            fprintf(stderr, "Error: \"%s\" is not a directory\n", parent->name);
-            free(parent);
-            return 1;
-        }
-
-        parent->root_parent.len = 0; /* write the full path */
-        parent->pinode = pinode;
-        pinode = parent->statuso.st_ino;
-
-        process_intermediate_dir(ctx, parent);
-    }
-
-    return 0;
-}
-
 static int validate_source(QPTPool_ctx_t *ctx, const char *path, struct work **work,
-                           const int use_exact_path, const int write_parents) {
+                           const int use_exact_path) {
+    (void) ctx;
     /* get input path metadata */
     struct stat st;
     if (lstat(path, &st) != 0) {
@@ -330,12 +325,6 @@ static int validate_source(QPTPool_ctx_t *ctx, const char *path, struct work **w
     if (!S_ISDIR(st.st_mode)) {
         fprintf(stderr, "Source path is not a directory \"%s\"\n", path);
         return 1;
-    }
-
-    if (use_exact_path && write_parents) {
-        if (trace_parents(ctx, path, strlen(path)) != 0) {
-            return 1;
-        }
     }
 
     struct work *new_work = new_work_with_name(NULL, 0, path, strlen(path));
@@ -560,7 +549,7 @@ int main(int argc, char *argv[]) {
              * --path-list runs do not write the --use-exact-path parents - the
              * top-level command (e.g. in gufi_dir2trace_distributed) writes them
              */
-            if (validate_source(ctx, pa.in.pos.argv[0], &root, pa.in.use_exact_path, 0) == 0) {
+            if (validate_source(ctx, pa.in.pos.argv[0], &root, pa.in.use_exact_path) == 0) {
                 trace_intermediate_paths(&pa.in, root, ctx, processdir);
                 free(root);
             }
@@ -573,10 +562,16 @@ int main(int argc, char *argv[]) {
         for (int i = 0; i < pa.in.pos.argc; i++) {
             /* get first work item by validating source path */
             struct work *root = NULL;
-            /* the parents are only written if the source path itself is written */
-            if (validate_source(ctx, pa.in.pos.argv[i], &root, pa.in.use_exact_path,
-                                (pa.in.min_level == 0)) != 0) {
+            if (validate_source(ctx, pa.in.pos.argv[i], &root, pa.in.use_exact_path) != 0) {
                 continue;
+            }
+
+            if (pa.in.use_exact_path) {
+                if (trace_intermediate_paths_exact(pa.in.pos.argv[i], ctx) != 0) {
+                    free(root);
+                    rc = EXIT_FAILURE;
+                    continue;
+                }
             }
 
             struct work *copy = compress_struct(pa.in.compress, root, struct_work_size(root));

@@ -141,13 +141,13 @@ echo "# check entries tables"
 run_sort "${GUFI_QUERY} -x -d \"${DELIM}\" -n ${THREADS} -E \"SELECT level(), rpath(sname, sroll, name), xattr_name, xattr_value FROM vrxpentries;\" \"${INDEXROOT}\""
 
 echo "# do a dry run"
-run_no_sort "${GUFI_ROLLUP_TOPDOWN} -n ${THREADS} --dry-run \"${SEARCH}\""
+run_no_sort "${GUFI_ROLLUP_TOPDOWN} -n ${THREADS} --dry-run \"${INDEXROOT}\""
 
 echo "# index should not have been rolled up"
 run_sort "${GUFI_QUERY} -x -d \"${DELIM}\" -n ${THREADS} -S \"SELECT level(), rpath(sname, sroll), canrollup, isrolledup FROM vrsummary;\" \"${INDEXROOT}\""
 
 echo "# roll up index"
-run_no_sort "${GUFI_ROLLUP_TOPDOWN} -n ${THREADS} \"${SEARCH}\""
+run_no_sort "${GUFI_ROLLUP_TOPDOWN} -n ${THREADS} \"${INDEXROOT}\""
 
 echo "# check rolled up summary tables"
 run_sort "${GUFI_QUERY} -x -d \"${DELIM}\" -n ${THREADS} -S \"SELECT level(), rpath(sname, sroll), canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;\" \"${INDEXROOT}\""
@@ -156,7 +156,7 @@ echo "# check rolled up entries tables"
 run_sort "${GUFI_QUERY} -x -d \"${DELIM}\" -n ${THREADS} -E \"SELECT level(), rpath(sname, sroll, name), xattr_name, xattr_value FROM vrxpentries;\" \"${INDEXROOT}\""
 
 echo "# remove rollup data"
-run_no_sort "${GUFI_UNROLLUP} -n ${THREADS} \"${SEARCH}\""
+run_no_sort "${GUFI_UNROLLUP} -n ${THREADS} \"${INDEXROOT}\""
 
 echo "# directories should be marked canrollup = 1, isrolledup = 0"
 run_sort "${GUFI_QUERY} -x -d \"${DELIM}\" -n ${THREADS} -S \"SELECT level(), rpath(sname, sroll), canrollup, isrolledup FROM vrsummary;\" \"${INDEXROOT}\""
@@ -168,10 +168,10 @@ echo "# gufi_query should traverse down to level 1"
 run_sort "${GUFI_QUERY} -x -d \"${DELIM}\" -n ${THREADS} -S \"SELECT level(), rpath(sname, sroll), canrollup, isrolledup FROM vrsummary;\" \"${INDEXROOT}\""
 
 echo "# remove rollup data"
-run_no_sort "${GUFI_UNROLLUP} -n ${THREADS} \"${SEARCH}\""
+run_no_sort "${GUFI_UNROLLUP} -n ${THREADS} \"${INDEXROOT}\""
 
 echo "# roll up with limit of 5 files"
-run_no_sort "${GUFI_ROLLUP_TOPDOWN} -n ${THREADS} --limit 5 \"${SEARCH}\""
+run_no_sort "${GUFI_ROLLUP_TOPDOWN} -n ${THREADS} --limit 5 \"${INDEXROOT}\""
 
 echo "# all subdirectories rolled up, but did not roll up into ${INDEXROOT}"
 run_sort "${GUFI_QUERY} -x -d \"${DELIM}\" -n ${THREADS} -S \"SELECT level(), rpath(sname, sroll), canrollup, isrolledup FROM vrsummary;\" \"${INDEXROOT}\""

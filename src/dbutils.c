@@ -1408,3 +1408,75 @@ int is_safe_identifier(const str_t *s) {
     }
     return 1;
 }
+
+/* check if COUNT(*) returns a non-zero value */
+static int count_int_callback(void *args, int count, char **data, char **columns) {
+    (void) count; (void) columns;
+    int *n = (int *) args;
+    if (data[0] && (data[0][0] != '0')) {
+        *n = 1;
+    }
+    return 0;
+}
+
+/*
+ * insert a summary row for the index parent directory itself so that
+ * treesummary can be generated at the index parent level
+ */
+int insert_index_parent_summary(const str_t *index_parent) {
+    struct work work = {0};
+    if (stat(index_parent->data, &work.statuso) != 0) {
+        const int err = errno;
+        fprintf(stderr, "Error: Cannot stat index parent \"%s\": %s (%d)\n",
+                index_parent->data, strerror(err), err);
+        return 1;
+    }
+
+    char *dbname = NULL;
+    SNFORMAT_S_ALLOC(&dbname, 3,
+                     index_parent->data, index_parent->len,
+                     "/", (size_t) 1,
+                     DBNAME, DBNAME_LEN);
+
+    sqlite3 *db = opendb(dbname, SQLITE_OPEN_READWRITE, 1, 0, NULL, NULL);
+    if (!db) {
+        free(dbname);
+        return 1;
+    }
+
+    /* do not overwrite an existing summary row for the index parent */
+    int has_root = 0;
+    char *err = NULL;
+    if (sqlite3_exec(db, "SELECT COUNT(*) FROM " SUMMARY " WHERE isroot == 1;",
+                     count_int_callback, &has_root, &err) != SQLITE_OK) {
+        sqlite_print_err_and_free(err, stderr,
+                                  "Error: Could not check summary at \"%s\": %s\n",
+                                  dbname, err);
+        closedb(db);
+        free(dbname);
+        return 1;
+    }
+    if (has_root) {
+        closedb(db);
+        free(dbname);
+        return 0;
+    }
+
+    const size_t basename_start = trailing_match_index(index_parent->data, index_parent->len, "/", 1);
+    const char *basename = index_parent->data + basename_start;
+
+    struct entry_data ed = {0};
+    ed.type = 'd';
+    xattrs_setup(&ed.xattrs);
+
+    struct sum sum;
+    zeroit(&sum);
+
+    insertsumdb(db, basename, &work, &ed, &sum);
+
+    xattrs_cleanup(&ed.xattrs);
+    closedb(db);
+    free(dbname);
+
+    return 0;
+}

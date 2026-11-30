@@ -254,13 +254,13 @@ def parse_args(argv):
 
     return parser.parse_args(argv[1:])
 
-def gen_cmd(config, args, paths):
+def gen_cmd(config, args, paths, extra_query_flags=None):
     '''
     paths should be a list of directory path strings or a single pair
     of [parent, basename] for a non-directory
     '''
 
-    # pylint: disable=too-many-locals,too-many-statements
+    # pylint: disable=too-many-locals,too-many-statements,unused-argument
 
     basename = None
     if (len(paths) == 1) and (len(paths[0]) == 2):

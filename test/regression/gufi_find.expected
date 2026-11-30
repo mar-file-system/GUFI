@@ -12,7 +12,7 @@ Found flag D. Ignoring.
 $ gufi_find -O 2>&1 >/dev/null
 Found flag O. Ignoring.
 
-$ gufi_find
+$ gufi_find "prefix"
 prefix
 prefix/.hidden
 prefix/1KB
@@ -34,7 +34,7 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -amin +0
+$ gufi_find "prefix" -amin +0
 prefix
 prefix/.hidden
 prefix/1KB
@@ -56,11 +56,11 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -anewer not_as_old_file
+$ gufi_find "prefix" -anewer not_as_old_file
 prefix/1KB
 prefix/1MB
 
-$ gufi_find -atime +0
+$ gufi_find "prefix" -atime +0
 prefix
 prefix/.hidden
 prefix/1KB
@@ -82,7 +82,7 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -cmin +0
+$ gufi_find "prefix" -cmin +0
 prefix
 prefix/.hidden
 prefix/1KB
@@ -104,9 +104,9 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -cnewer not_as_old_file
+$ gufi_find "prefix" -cnewer not_as_old_file
 
-$ gufi_find -ctime +0
+$ gufi_find "prefix" -ctime +0
 prefix
 prefix/.hidden
 prefix/1KB
@@ -128,11 +128,11 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -empty
+$ gufi_find "prefix" -empty
 prefix/empty_directory
 prefix/old_file
 
-$ gufi_find -executable
+$ gufi_find "prefix" -executable
 prefix
 prefix/directory
 prefix/directory/executable
@@ -143,28 +143,28 @@ prefix/file_symlink
 prefix/leaf_directory
 prefix/unusual#? "directory ',
 
-$ gufi_find -false
+$ gufi_find "prefix" -false
 
-$ gufi_find -iname 'LEAF'
+$ gufi_find "prefix" -iname 'LEAF'
 prefix/leaf_directory
 prefix/leaf_directory/leaf_file1
 prefix/leaf_directory/leaf_file2
 
-$ gufi_find -inum 7
+$ gufi_find "prefix" -inum 7
 prefix/directory
 
-$ gufi_find -inum 0
+$ gufi_find "prefix" -inum 0
 prefix/old_file
 
-$ gufi_find -inum 9
+$ gufi_find "prefix" -inum 9
 prefix/file_symlink
 
-$ gufi_find -iregex 'LEAF'
+$ gufi_find "prefix" -iregex 'LEAF'
 prefix/leaf_directory
 prefix/leaf_directory/leaf_file1
 prefix/leaf_directory/leaf_file2
 
-$ gufi_find -links 1 -type f
+$ gufi_find "prefix" -links 1 -type f
 prefix/.hidden
 prefix/1KB
 prefix/1MB
@@ -178,13 +178,13 @@ prefix/old_file
 prefix/repeat_name
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -lname 'directory*'
+$ gufi_find "prefix" -lname 'directory*'
 prefix/directory/subdirectory/directory_symlink
 
-$ gufi_find -lname 'file*'
+$ gufi_find "prefix" -lname 'file*'
 prefix/file_symlink
 
-$ gufi_find -maxdepth 2
+$ gufi_find "prefix" -maxdepth 1
 prefix
 prefix/.hidden
 prefix/1KB
@@ -203,34 +203,12 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -mindepth 3
+$ gufi_find "prefix" -mindepth 2
 prefix/directory/subdirectory
 prefix/directory/subdirectory/directory_symlink
 prefix/directory/subdirectory/repeat_name
 
-$ gufi_find -mmin  +0
-prefix
-prefix/.hidden
-prefix/1KB
-prefix/1MB
-prefix/directory
-prefix/directory/executable
-prefix/directory/readonly
-prefix/directory/subdirectory
-prefix/directory/subdirectory/directory_symlink
-prefix/directory/subdirectory/repeat_name
-prefix/directory/writable
-prefix/empty_directory
-prefix/file_symlink
-prefix/leaf_directory
-prefix/leaf_directory/leaf_file1
-prefix/leaf_directory/leaf_file2
-prefix/old_file
-prefix/repeat_name
-prefix/unusual#? "directory ',
-prefix/unusual#? "directory ',/unusual, 'name?#"
-
-$ gufi_find -mtime +0
+$ gufi_find "prefix" -mmin  +0
 prefix
 prefix/.hidden
 prefix/1KB
@@ -252,51 +230,7 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -name  'directory*'
-prefix/directory
-prefix/directory/subdirectory/directory_symlink
-
-$ gufi_find -name  'file*'
-prefix/file_symlink
-
-$ gufi_find -newer 'not_as_old_file'
-prefix/1KB
-prefix/1MB
-
-$ gufi_find -path  '*directory*'
-prefix/directory
-prefix/directory/executable
-prefix/directory/readonly
-prefix/directory/subdirectory
-prefix/directory/subdirectory/directory_symlink
-prefix/directory/subdirectory/repeat_name
-prefix/directory/writable
-prefix/empty_directory
-prefix/leaf_directory
-prefix/leaf_directory/leaf_file1
-prefix/leaf_directory/leaf_file2
-prefix/unusual#? "directory ',
-prefix/unusual#? "directory ',/unusual, 'name?#"
-
-$ gufi_find -path  '*subdirectory/repeat_name'
-prefix/directory/subdirectory/repeat_name
-
-$ gufi_find -perm 444
-prefix/directory/readonly
-
-$ gufi_find -perm=-4000
-prefix/directory/executable
-
-$ gufi_find -perm=-2000
-prefix/directory
-
-$ gufi_find -perm=-1000
-prefix/directory/writable
-
-$ gufi_find -perm /0111 -type f
-prefix/directory/executable
-
-$ gufi_find -readable
+$ gufi_find "prefix" -mtime +0
 prefix
 prefix/.hidden
 prefix/1KB
@@ -318,7 +252,18 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -regex '.*/directory.*'
+$ gufi_find "prefix" -name  'directory*'
+prefix/directory
+prefix/directory/subdirectory/directory_symlink
+
+$ gufi_find "prefix" -name  'file*'
+prefix/file_symlink
+
+$ gufi_find "prefix" -newer 'not_as_old_file'
+prefix/1KB
+prefix/1MB
+
+$ gufi_find "prefix" -path  '*directory*'
 prefix/directory
 prefix/directory/executable
 prefix/directory/readonly
@@ -326,44 +271,32 @@ prefix/directory/subdirectory
 prefix/directory/subdirectory/directory_symlink
 prefix/directory/subdirectory/repeat_name
 prefix/directory/writable
-
-$ gufi_find -regex '.*/file.*'
-prefix/file_symlink
-
-$ gufi_find -samefile 'prefix/directory/subdirectory'
-prefix/directory/subdirectory
-
-$ gufi_find -samefile 'prefix/directory/subdirectory/repeat_name'
-prefix/directory/subdirectory/repeat_name
-
-$ gufi_find -size +1 -size=-3 -type f
-prefix/1KB
-
-$ gufi_find -size +1024c      -type f
-prefix/1MB
-
-$ gufi_find -size +1c         -type f
-prefix/.hidden
-prefix/1KB
-prefix/1MB
-prefix/directory/readonly
-prefix/directory/subdirectory/repeat_name
-prefix/directory/writable
+prefix/empty_directory
+prefix/leaf_directory
 prefix/leaf_directory/leaf_file1
 prefix/leaf_directory/leaf_file2
-prefix/repeat_name
+prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -size 1c          -type f
+$ gufi_find "prefix" -path  '*subdirectory/repeat_name'
+prefix/directory/subdirectory/repeat_name
+
+$ gufi_find "prefix" -perm 444
+prefix/directory/readonly
+
+$ gufi_find "prefix" -perm=-4000
 prefix/directory/executable
 
-$ gufi_find -size 2048        -type f
-prefix/1MB
+$ gufi_find "prefix" -perm=-2000
+prefix/directory
 
-$ gufi_find -size=-1c         -type f
-prefix/old_file
+$ gufi_find "prefix" -perm=-1000
+prefix/directory/writable
 
-$ gufi_find -true
+$ gufi_find "prefix" -perm /0111 -type f
+prefix/directory/executable
+
+$ gufi_find "prefix" -readable
 prefix
 prefix/.hidden
 prefix/1KB
@@ -385,54 +318,52 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -type d
-prefix
+$ gufi_find "prefix" -regex '.*/directory.*'
 prefix/directory
+prefix/directory/executable
+prefix/directory/readonly
 prefix/directory/subdirectory
-prefix/empty_directory
-prefix/leaf_directory
-prefix/unusual#? "directory ',
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+prefix/directory/writable
 
-$ gufi_find -type f
+$ gufi_find "prefix" -regex '.*/file.*'
+prefix/file_symlink
+
+$ gufi_find "prefix" -samefile 'prefix/directory/subdirectory'
+prefix/directory/subdirectory
+
+$ gufi_find "prefix" -samefile 'prefix/directory/subdirectory/repeat_name'
+prefix/directory/subdirectory/repeat_name
+
+$ gufi_find "prefix" -size +1 -size=-3 -type f
+prefix/1KB
+
+$ gufi_find "prefix" -size +1024c      -type f
+prefix/1MB
+
+$ gufi_find "prefix" -size +1c         -type f
 prefix/.hidden
 prefix/1KB
 prefix/1MB
-prefix/directory/executable
 prefix/directory/readonly
 prefix/directory/subdirectory/repeat_name
 prefix/directory/writable
 prefix/leaf_directory/leaf_file1
 prefix/leaf_directory/leaf_file2
-prefix/old_file
 prefix/repeat_name
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -type l
-prefix/directory/subdirectory/directory_symlink
-prefix/file_symlink
-
-$ gufi_find -writable
-prefix
-prefix/.hidden
-prefix/1KB
-prefix/1MB
-prefix/directory
+$ gufi_find "prefix" -size 1c          -type f
 prefix/directory/executable
-prefix/directory/subdirectory
-prefix/directory/subdirectory/directory_symlink
-prefix/directory/subdirectory/repeat_name
-prefix/directory/writable
-prefix/empty_directory
-prefix/file_symlink
-prefix/leaf_directory
-prefix/leaf_directory/leaf_file1
-prefix/leaf_directory/leaf_file2
-prefix/old_file
-prefix/repeat_name
-prefix/unusual#? "directory ',
-prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -print
+$ gufi_find "prefix" -size 2048        -type f
+prefix/1MB
+
+$ gufi_find "prefix" -size=-1c         -type f
+prefix/old_file
+
+$ gufi_find "prefix" -true
 prefix
 prefix/.hidden
 prefix/1KB
@@ -454,10 +385,79 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -print0 | hexlify.py | grep -o -e " 00[0-9a-f][0-9a-f] " -e " [0-9a-f][0-9a-f]00 " -e " 00" | wc -l
+$ gufi_find "prefix" -type d
+prefix
+prefix/directory
+prefix/directory/subdirectory
+prefix/empty_directory
+prefix/leaf_directory
+prefix/unusual#? "directory ',
+
+$ gufi_find "prefix" -type f
+prefix/.hidden
+prefix/1KB
+prefix/1MB
+prefix/directory/executable
+prefix/directory/readonly
+prefix/directory/subdirectory/repeat_name
+prefix/directory/writable
+prefix/leaf_directory/leaf_file1
+prefix/leaf_directory/leaf_file2
+prefix/old_file
+prefix/repeat_name
+prefix/unusual#? "directory ',/unusual, 'name?#"
+
+$ gufi_find "prefix" -type l
+prefix/directory/subdirectory/directory_symlink
+prefix/file_symlink
+
+$ gufi_find "prefix" -writable
+prefix
+prefix/.hidden
+prefix/1KB
+prefix/1MB
+prefix/directory
+prefix/directory/executable
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+prefix/directory/writable
+prefix/empty_directory
+prefix/file_symlink
+prefix/leaf_directory
+prefix/leaf_directory/leaf_file1
+prefix/leaf_directory/leaf_file2
+prefix/old_file
+prefix/repeat_name
+prefix/unusual#? "directory ',
+prefix/unusual#? "directory ',/unusual, 'name?#"
+
+$ gufi_find "prefix" -print
+prefix
+prefix/.hidden
+prefix/1KB
+prefix/1MB
+prefix/directory
+prefix/directory/executable
+prefix/directory/readonly
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+prefix/directory/writable
+prefix/empty_directory
+prefix/file_symlink
+prefix/leaf_directory
+prefix/leaf_directory/leaf_file1
+prefix/leaf_directory/leaf_file2
+prefix/old_file
+prefix/repeat_name
+prefix/unusual#? "directory ',
+prefix/unusual#? "directory ',/unusual, 'name?#"
+
+$ gufi_find "prefix" -print0 | hexlify.py | grep -o -e " 00[0-9a-f][0-9a-f] " -e " [0-9a-f][0-9a-f]00 " -e " 00" | wc -l
 20
 
-$ gufi_find -printf ''
+$ gufi_find "prefix" -printf ''
 
 $ gufi_find 'prefix/*/'
 prefix/directory
@@ -474,10 +474,10 @@ prefix/leaf_directory/leaf_file2
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -printf '\141 \142 \143\n' | head -n 1
+$ gufi_find "prefix" -printf '\141 \142 \143\n' | head -n 1
 a b c
 
-$ gufi_find -printf '[\a][ \b][\f][\n][\r][\t][\v][\\\\]\n' -maxdepth 2 -type d
+$ gufi_find "prefix" -printf '[\a][ \b][\f][\n][\r][\t][\v][\\\\]\n' -maxdepth 1 -type d
 [][ ][][
 ][][	][][\\]
 [][ ][][
@@ -489,7 +489,7 @@ $ gufi_find -printf '[\a][ \b][\f][\n][\r][\t][\v][\\\\]\n' -maxdepth 2 -type d
 [][ ][][
 ][][	][][\\]
 
-$ gufi_find -printf '%-22f %+22f\n'
+$ gufi_find "prefix" -printf '%-22f %+22f\n'
 .hidden                               .hidden
 1KB                                       1KB
 1MB                                       1MB
@@ -511,7 +511,7 @@ unusual#? "directory ', unusual#? "directory ',
 unusual, 'name?#"           unusual, 'name?#"
 writable                             writable
 
-$ gufi_find -fprint gufi_query.fprint && cat gufi_query.fprint
+$ gufi_find "prefix" -fprint gufi_query.fprint && cat gufi_query.fprint
 prefix
 prefix/.hidden
 prefix/1KB
@@ -533,21 +533,21 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -printf '%z %z \z\n' -maxdepth 2 -type d
+$ gufi_find "prefix" -printf '%z %z \z\n' -maxdepth 1 -type d
 %z %z \z
 %z %z \z
 %z %z \z
 %z %z \z
 %z %z \z
 
-$ gufi_find --num-results 5
+$ gufi_find "prefix" --num-results 5
 prefix
 prefix/.hidden
 prefix/1KB
 prefix/1MB
 prefix/directory
 
-$ gufi_find --smallest -type f
+$ gufi_find "prefix" --smallest -type f
 prefix/old_file
 prefix/directory/executable
 prefix/directory/readonly
@@ -561,7 +561,7 @@ prefix/unusual#? "directory ',/unusual, 'name?#"
 prefix/1KB
 prefix/1MB
 
-$ gufi_find --largest  -type f
+$ gufi_find "prefix" --largest  -type f
 prefix/1MB
 prefix/1KB
 prefix/unusual#? "directory ',/unusual, 'name?#"
@@ -575,7 +575,7 @@ prefix/directory/readonly
 prefix/directory/executable
 prefix/old_file
 
-$ gufi_find --verbose --largest -type f
+$ gufi_find "prefix" --verbose --largest -type f
 GUFI query is
    gufi_query \
     --no-print-sql-on-err \
@@ -589,7 +589,7 @@ GUFI query is
     -J 'INSERT INTO aggregate SELECT type, size, name FROM intermediate ORDER BY size DESC, name ASC' \
     -K 'CREATE TABLE aggregate (type TEXT, size INT64, name TEXT)' \
     -G 'SELECT name FROM aggregate ORDER BY size DESC, name ASC' \
-    search
+    prefix
 prefix/1MB
 prefix/1KB
 prefix/unusual#? "directory ',/unusual, 'name?#"
@@ -603,7 +603,7 @@ prefix/directory/readonly
 prefix/directory/executable
 prefix/old_file
 
-$ gufi_find -ls
+$ gufi_find "prefix" -ls
 0 0 -rw-rw-r-- 1 user group 0 Jan 1 1970 prefix/old_file
 1 1 -rwsrwxrwx 1 user group 1 Jan 1 1970 prefix/directory/executable
 10 1 -rw-rw-r-- 1 user group 10 Jan 1 1970 prefix/.hidden
@@ -625,7 +625,7 @@ $ gufi_find -ls
 8 1 drwxrwxr-x 1 user group 8 Jan 1 1970 prefix/empty_directory
 9 1 lrwxrwxrwx 1 user group 9 Jan 1 1970 prefix/file_symlink -> prefix/1KB
 
-$ gufi_find -ls --smallest
+$ gufi_find "prefix" -ls --smallest
 0 0 -rw-rw-r-- 1 user group 0 Jan 1 1970 prefix/old_file
 1 1 -rwsrwxrwx 1 user group 1 Jan 1 1970 prefix/directory/executable
 2 1 -r--r--r-- 1 user group 2 Jan 1 1970 prefix/directory/readonly
@@ -647,7 +647,7 @@ $ gufi_find -ls --smallest
 1024 1 -rw-rw-r-- 1 user group 1024 Jan 1 1970 prefix/1KB
 1048576 1024 -rw-rw-r-- 1 user group 1048576 Jan 13 1970 prefix/1MB
 
-$ gufi_find -ls --largest
+$ gufi_find "prefix" -ls --largest
 1048576 1024 -rw-rw-r-- 1 user group 1048576 Jan 13 1970 prefix/1MB
 1024 1 -rw-rw-r-- 1 user group 1024 Jan 1 1970 prefix/1KB
 17 1 drwxrwxr-x 1 user group 17 Jan 1 1970 prefix
@@ -669,7 +669,7 @@ $ gufi_find -ls --largest
 1 1 -rwsrwxrwx 1 user group 1 Jan 1 1970 prefix/directory/executable
 0 0 -rw-rw-r-- 1 user group 0 Jan 1 1970 prefix/old_file
 
-$ gufi_find prefix/directory prefix/leaf_directory
+$ gufi_find "prefix"/directory prefix/leaf_directory
 prefix/directory
 prefix/directory/executable
 prefix/directory/readonly
@@ -681,10 +681,10 @@ prefix/leaf_directory
 prefix/leaf_directory/leaf_file1
 prefix/leaf_directory/leaf_file2
 
-$ gufi_find prefix/old_file
+$ gufi_find "prefix"/old_file
 prefix/old_file
 
-$ gufi_find -uid   1001
+$ gufi_find "prefix" -uid   1001
 prefix
 prefix/.hidden
 prefix/1KB
@@ -706,7 +706,7 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -user  user
+$ gufi_find "prefix" -user  user
 prefix
 prefix/.hidden
 prefix/1KB
@@ -728,7 +728,7 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -gid   1001
+$ gufi_find "prefix" -gid   1001
 prefix
 prefix/.hidden
 prefix/1KB
@@ -750,7 +750,7 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -group group
+$ gufi_find "prefix" -group group
 prefix
 prefix/.hidden
 prefix/1KB
@@ -772,37 +772,37 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find -name repeat_name --num-results 2
+$ gufi_find "prefix" -name repeat_name --num-results 2
 prefix/directory/subdirectory/repeat_name
 prefix/repeat_name
 
 $ gufi_query -a 1 -w -E "UPDATE entries SET inode = 0, uid = 1001, gid = 1001;" "search"
 
 
-$ gufi_find -printf "%% %a %b %c %d %k [%g %G %u %U] %D %f %h %H %i %l %m %M %n %p %P %s %t %y\n" -type f
-% 0 0 0 2 0 [group 1001 user 1001] - old_file prefix/old_file search 0 664 -rw-rw-r-- 1 prefix/old_file old_file 0 0 f
-% 1 0 1 3 0 [group 1001 user 1001] - executable prefix/directory/executable search 0 777 -rwsrwxrwx 1 prefix/directory/executable directory/executable 1 1 f
-% 2 0 2 3 0 [group 1001 user 1001] - readonly prefix/directory/readonly search 0 444 -r--r--r-- 1 prefix/directory/readonly directory/readonly 2 2 f
-% 3 0 3 3 0 [group 1001 user 1001] - writable prefix/directory/writable search 0 666 -rw-rw-rwT 1 prefix/directory/writable directory/writable 3 3 f
-% 5 0 5 4 0 [group 1001 user 1001] - repeat_name prefix/directory/subdirectory/repeat_name search 0 664 -rw-rw-r-- 1 prefix/directory/subdirectory/repeat_name directory/subdirectory/repeat_name 5 5 f
-% 10 0 10 2 0 [group 1001 user 1001] - .hidden prefix/.hidden search 0 664 -rw-rw-r-- 1 prefix/.hidden .hidden 10 10 f
-% 11 0 11 3 0 [group 1001 user 1001] - leaf_file1 prefix/leaf_directory/leaf_file1 search 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file1 leaf_directory/leaf_file1 11 11 f
-% 12 0 12 3 0 [group 1001 user 1001] - leaf_file2 prefix/leaf_directory/leaf_file2 search 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file2 leaf_directory/leaf_file2 12 12 f
-% 14 0 14 2 0 [group 1001 user 1001] - repeat_name prefix/repeat_name search 0 664 -rw-rw-r-- 1 prefix/repeat_name repeat_name 14 14 f
-% 15 0 15 3 0 [group 1001 user 1001] - unusual, 'name?#" prefix/unusual#? "directory ',/unusual, 'name?#" search 0 664 -rw-rw-r-- 1 prefix/unusual#? "directory ',/unusual, 'name?#" unusual#? "directory ',/unusual, 'name?#" 15 15 f
-% 1024 0 1024 2 0 [group 1001 user 1001] - 1KB prefix/1KB search 0 664 -rw-rw-r-- 1 prefix/1KB 1KB 1024 1024 f
-% 1048576 0 1048576 2 0 [group 1001 user 1001] - 1MB prefix/1MB search 0 664 -rw-rw-r-- 1 prefix/1MB 1MB 1048576 1048576 f
+$ gufi_find "prefix" -printf "%% %a %b %c %d %k [%g %G %u %U] %D %f %h %H %i %l %m %M %n %p %P %s %t %y\n" -type f
+% 0 0 0 1 0 [group 1001 user 1001] - old_file prefix/old_file prefix 0 664 -rw-rw-r-- 1 prefix/old_file e 0 0 f
+% 1 0 1 2 0 [group 1001 user 1001] - executable prefix/directory/executable prefix 0 777 -rwsrwxrwx 1 prefix/directory/executable ry/executable 1 1 f
+% 2 0 2 2 0 [group 1001 user 1001] - readonly prefix/directory/readonly prefix 0 444 -r--r--r-- 1 prefix/directory/readonly ry/readonly 2 2 f
+% 3 0 3 2 0 [group 1001 user 1001] - writable prefix/directory/writable prefix 0 666 -rw-rw-rwT 1 prefix/directory/writable ry/writable 3 3 f
+% 5 0 5 3 0 [group 1001 user 1001] - repeat_name prefix/directory/subdirectory/repeat_name prefix 0 664 -rw-rw-r-- 1 prefix/directory/subdirectory/repeat_name ry/subdirectory/repeat_name 5 5 f
+% 10 0 10 1 0 [group 1001 user 1001] - .hidden prefix/.hidden prefix 0 664 -rw-rw-r-- 1 prefix/.hidden 10 10 f
+% 11 0 11 2 0 [group 1001 user 1001] - leaf_file1 prefix/leaf_directory/leaf_file1 prefix 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file1 rectory/leaf_file1 11 11 f
+% 12 0 12 2 0 [group 1001 user 1001] - leaf_file2 prefix/leaf_directory/leaf_file2 prefix 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file2 rectory/leaf_file2 12 12 f
+% 14 0 14 1 0 [group 1001 user 1001] - repeat_name prefix/repeat_name prefix 0 664 -rw-rw-r-- 1 prefix/repeat_name name 14 14 f
+% 15 0 15 2 0 [group 1001 user 1001] - unusual, 'name?#" prefix/unusual#? "directory ',/unusual, 'name?#" prefix 0 664 -rw-rw-r-- 1 prefix/unusual#? "directory ',/unusual, 'name?#" #? "directory ',/unusual, 'name?#" 15 15 f
+% 1024 0 1024 1 0 [group 1001 user 1001] - 1KB prefix/1KB prefix 0 664 -rw-rw-r-- 1 prefix/1KB 1024 1024 f
+% 1048576 0 1048576 1 0 [group 1001 user 1001] - 1MB prefix/1MB prefix 0 664 -rw-rw-r-- 1 prefix/1MB 1048576 1048576 f
 
 $ gufi_find -empty path_after_expression 2>&1 | grep "RuntimeError:"
 RuntimeError: gufi_find: unknown predicate `path_after_expression'
 
-$ gufi_find -atime abc 2>&1
+$ gufi_find "prefix" -atime abc 2>&1
 argument -atime: abc is not valid
 
-$ gufi_find -unknown-predicate 2>&1 | grep "RuntimeError:"
+$ gufi_find "prefix" -unknown-predicate 2>&1 | grep "RuntimeError:"
 RuntimeError: gufi_find: unknown predicate `-unknown-predicate'
 
-$ gufi_find --skip "skip"
+$ gufi_find "prefix" --skip "skip"
 prefix
 prefix/.hidden
 prefix/1KB
@@ -817,7 +817,7 @@ prefix/repeat_name
 prefix/unusual#? "directory ',
 prefix/unusual#? "directory ',/unusual, 'name?#"
 
-$ gufi_find --skip "skip.bad"
+$ gufi_find "prefix" --skip "skip.bad"
 Error: Cannot open skip file "skip.bad"
 
 $ gufi_find .. prefix/../..

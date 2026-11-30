@@ -121,9 +121,6 @@ echo "#####################################"
 echo "# Non-existent path"
 run_no_sort "${GUFI_TOP_INFO} \"${INDEXROOT}/non-existent\" op"
 
-echo "# Path is not parent of indexes"
-run_no_sort "${GUFI_TOP_INFO} \"${INDEXROOT}\" op"
-
 echo "# Bad op"
 run_no_sort "${GUFI_TOP_INFO} \"${SEARCH}\" op"
 

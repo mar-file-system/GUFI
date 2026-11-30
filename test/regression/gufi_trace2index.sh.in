@@ -217,7 +217,7 @@ echo "# paths containing a delimiter"
 ) > "${MODIFIED_TRACE}"
 rm -rf "${SEARCH}"
 "${GUFI_TRACE2INDEX}" -d "${DELIM}" -n ${THREADS} "${MODIFIED_TRACE}" "${SEARCH}" > /dev/null 2>&1
-run_sort "${GUFI_QUERY} -d \"${DELIM}\" -n ${THREADS} -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" ${SEARCH}"
+run_sort "${GUFI_QUERY} -d \"${DELIM}\" -n ${THREADS} --min-level 1 -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" ${SEARCH}"
 
 echo "# link containing a delimiter"
 (

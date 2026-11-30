@@ -99,88 +99,88 @@ run_no_sort "${GUFI_FIND} -P 2>&1 >/dev/null"
 run_no_sort "${GUFI_FIND} -D 2>&1 >/dev/null"
 run_no_sort "${GUFI_FIND} -O 2>&1 >/dev/null"
 
-run_sort "${GUFI_FIND}"
-run_sort "${GUFI_FIND} -amin +0"
-run_sort "${GUFI_FIND} -anewer ${REFERENCE}"      # all
-run_sort "${GUFI_FIND} -atime +0"
-run_sort "${GUFI_FIND} -cmin +0"
-run_sort "${GUFI_FIND} -cnewer ${REFERENCE}"      # none
-run_sort "${GUFI_FIND} -ctime +0"
-run_sort "${GUFI_FIND} -empty"
-run_sort "${GUFI_FIND} -executable"
-run_sort "${GUFI_FIND} -false"
-run_sort "${GUFI_FIND} -iname 'LEAF'"             # regex on file name (should be glob, but glob is case sensitive)
-run_sort "${GUFI_FIND} -inum 7"                   # directory
-run_sort "${GUFI_FIND} -inum 0"                   # old file
-run_sort "${GUFI_FIND} -inum 9"                   # file_symlink
-run_sort "${GUFI_FIND} -iregex 'LEAF'"            # regex on whole path
-run_sort "${GUFI_FIND} -links 1 -type f"          # directory and symlinks change depending on filesystem
-run_sort "${GUFI_FIND} -lname 'directory*'"       # glob on directory link name
-run_sort "${GUFI_FIND} -lname 'file*'"            # glob on file link name
-run_sort "${GUFI_FIND} -maxdepth 2"
-run_sort "${GUFI_FIND} -mindepth 3"
-run_sort "${GUFI_FIND} -mmin  +0"
-run_sort "${GUFI_FIND} -mtime +0"
-run_sort "${GUFI_FIND} -name  'directory*'"       # glob on file name
-run_sort "${GUFI_FIND} -name  'file*'"            # glob on file name
-run_sort "${GUFI_FIND} -newer '${REFERENCE}'"     # missing old_file
-run_sort "${GUFI_FIND} -path  '*directory*'"
-run_sort "${GUFI_FIND} -path  '*subdirectory/repeat_name'"
-run_sort "${GUFI_FIND} -perm 444"                 # directory/readonly
-run_sort "${GUFI_FIND} -perm=-4000"               # directory/executable
-run_sort "${GUFI_FIND} -perm=-2000"               # directory
-run_sort "${GUFI_FIND} -perm=-1000"               # directory/writable
-run_sort "${GUFI_FIND} -perm /0111 -type f"       # directory/executable
-run_sort "${GUFI_FIND} -readable"
-run_sort "${GUFI_FIND} -regex '.*/directory.*'"   # regex on whole path
-run_sort "${GUFI_FIND} -regex '.*/file.*'"        # regex on whole path
-run_sort "${GUFI_FIND} -samefile '${BASENAME}/directory/subdirectory'"
-run_sort "${GUFI_FIND} -samefile '${BASENAME}/directory/subdirectory/repeat_name'"
+run_sort "${GUFI_FIND} \"${BASENAME}\""
+run_sort "${GUFI_FIND} \"${BASENAME}\" -amin +0"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -anewer ${REFERENCE}"      # all
+run_sort "${GUFI_FIND} \"${BASENAME}\" -atime +0"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -cmin +0"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -cnewer ${REFERENCE}"      # none
+run_sort "${GUFI_FIND} \"${BASENAME}\" -ctime +0"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -empty"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -executable"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -false"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -iname 'LEAF'"             # regex on file name (should be glob, but glob is case sensitive)
+run_sort "${GUFI_FIND} \"${BASENAME}\" -inum 7"                   # directory
+run_sort "${GUFI_FIND} \"${BASENAME}\" -inum 0"                   # old file
+run_sort "${GUFI_FIND} \"${BASENAME}\" -inum 9"                   # file_symlink
+run_sort "${GUFI_FIND} \"${BASENAME}\" -iregex 'LEAF'"            # regex on whole path
+run_sort "${GUFI_FIND} \"${BASENAME}\" -links 1 -type f"          # directory and symlinks change depending on filesystem
+run_sort "${GUFI_FIND} \"${BASENAME}\" -lname 'directory*'"       # glob on directory link name
+run_sort "${GUFI_FIND} \"${BASENAME}\" -lname 'file*'"            # glob on file link name
+run_sort "${GUFI_FIND} \"${BASENAME}\" -maxdepth 1"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -mindepth 2"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -mmin  +0"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -mtime +0"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -name  'directory*'"       # glob on file name
+run_sort "${GUFI_FIND} \"${BASENAME}\" -name  'file*'"            # glob on file name
+run_sort "${GUFI_FIND} \"${BASENAME}\" -newer '${REFERENCE}'"     # missing old_file
+run_sort "${GUFI_FIND} \"${BASENAME}\" -path  '*directory*'"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -path  '*subdirectory/repeat_name'"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -perm 444"                 # directory/readonly
+run_sort "${GUFI_FIND} \"${BASENAME}\" -perm=-4000"               # directory/executable
+run_sort "${GUFI_FIND} \"${BASENAME}\" -perm=-2000"               # directory
+run_sort "${GUFI_FIND} \"${BASENAME}\" -perm=-1000"               # directory/writable
+run_sort "${GUFI_FIND} \"${BASENAME}\" -perm /0111 -type f"       # directory/executable
+run_sort "${GUFI_FIND} \"${BASENAME}\" -readable"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -regex '.*/directory.*'"   # regex on whole path
+run_sort "${GUFI_FIND} \"${BASENAME}\" -regex '.*/file.*'"        # regex on whole path
+run_sort "${GUFI_FIND} \"${BASENAME}\" -samefile '${BASENAME}/directory/subdirectory'"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -samefile '${BASENAME}/directory/subdirectory/repeat_name'"
 # don't include directories or links because their
 # sizes are not consistent across filesystems
-run_sort "${GUFI_FIND} -size +1 -size=-3 -type f" # 512 < size < 1536
-run_sort "${GUFI_FIND} -size +1024c      -type f"
-run_sort "${GUFI_FIND} -size +1c         -type f"
-run_sort "${GUFI_FIND} -size 1c          -type f"
-run_sort "${GUFI_FIND} -size 2048        -type f" # 512 * 2048 = 1MB
-run_sort "${GUFI_FIND} -size=-1c         -type f"
-run_sort "${GUFI_FIND} -true"
-run_sort "${GUFI_FIND} -type d"
-run_sort "${GUFI_FIND} -type f"
-run_sort "${GUFI_FIND} -type l"
-run_sort "${GUFI_FIND} -writable"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -size +1 -size=-3 -type f" # 512 < size < 1536
+run_sort "${GUFI_FIND} \"${BASENAME}\" -size +1024c      -type f"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -size +1c         -type f"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -size 1c          -type f"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -size 2048        -type f" # 512 * 2048 = 1MB
+run_sort "${GUFI_FIND} \"${BASENAME}\" -size=-1c         -type f"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -true"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -type d"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -type f"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -type l"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -writable"
 
-run_sort "${GUFI_FIND} -print"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -print"
 
-run_no_sort "${GUFI_FIND} -print0 | ${HEXLIFY} | @GREP@ -o -e \" 00[0-9a-f][0-9a-f] \" -e \" [0-9a-f][0-9a-f]00 \" -e \" 00\" | wc -l"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -print0 | ${HEXLIFY} | @GREP@ -o -e \" 00[0-9a-f][0-9a-f] \" -e \" [0-9a-f][0-9a-f]00 \" -e \" 00\" | wc -l"
 
-run_no_sort "${GUFI_FIND} -printf ''"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -printf ''"
 
 # glob directories
 run_sort "${GUFI_FIND} '${BASENAME}/*/'"
 
 # numerical escape characters
-run_no_sort "${GUFI_FIND} -printf '\141 \142 \143\n' | head -n 1"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -printf '\141 \142 \143\n' | head -n 1"
 
 # print escape characters
-run_no_sort "${GUFI_FIND} -printf '[\\a][ \\b][\f][\\n][\\r][\\t][\v][\\\\\\\\]\n' -maxdepth 2 -type d"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -printf '[\\a][ \\b][\f][\\n][\\r][\\t][\v][\\\\\\\\]\n' -maxdepth 1 -type d"
 
 # spacing
-run_sort "${GUFI_FIND} -printf '%-22f %+22f\n'"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -printf '%-22f %+22f\n'"
 
 # print results to file
-run_sort "${GUFI_FIND} -fprint ${FPRINT} && cat ${FPRINT}"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -fprint ${FPRINT} && cat ${FPRINT}"
 
 # bad escapes and directives
-run_no_sort "${GUFI_FIND} -printf '%z %z \\z\n' -maxdepth 2 -type d"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -printf '%z %z \\z\n' -maxdepth 1 -type d"
 
 # GUFI specific flags
-run_no_sort "${GUFI_FIND} --num-results 5"
-run_no_sort "${GUFI_FIND} --smallest -type f"
-run_no_sort "${GUFI_FIND} --largest  -type f"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" --num-results 5"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" --smallest -type f"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" --largest  -type f"
 
 # check the verbose flag
-run_no_sort "${GUFI_FIND} --verbose --largest -type f"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" --verbose --largest -type f"
 
 # -ls
 # shellcheck disable=SC2016
@@ -189,49 +189,49 @@ run_no_sort "${GUFI_FIND} --verbose --largest -type f"
     "${SQLITE3}" "${INDEX}/directory/subdirectory/db.db" "UPDATE summary SET inode = mtime;"
     "${SQLITE3}" "${INDEX}/directory/subdirectory/db.db" "UPDATE entries SET inode = mtime;"
 
-    run_sort "${GUFI_FIND} -ls"
+    run_sort "${GUFI_FIND} \"${BASENAME}\" -ls"
 
     # with smallest
-    run_no_sort "${GUFI_FIND} -ls --smallest"
+    run_no_sort "${GUFI_FIND} \"${BASENAME}\" -ls --smallest"
 
     # with largest
-    run_no_sort "${GUFI_FIND} -ls --largest"
-) | @SED@ "s%${USER_NAME} ${GROUP_NAME}%${TEST_USER_NAME} ${TEST_GROUP_NAME}%g;" | @AWK@ '{ if (NF > 4) { $4=1; } print }' # NF > 4 to not replace command
+    run_no_sort "${GUFI_FIND} \"${BASENAME}\" -ls --largest"
+) | @SED@ "s%${USER_NAME} ${GROUP_NAME}%${TEST_USER_NAME} ${TEST_GROUP_NAME}%g;" | @AWK@ '{ if (NF > 5) { $4=1; } print }' # NF > 5 to not replace command
 
 # multiple input directories
-run_sort "${GUFI_FIND} ${BASENAME}/directory ${BASENAME}/leaf_directory"
+run_sort "${GUFI_FIND} \"${BASENAME}\"/directory ${BASENAME}/leaf_directory"
 
 # pass in a file path
-run_sort "${GUFI_FIND} ${BASENAME}/old_file"
+run_sort "${GUFI_FIND} \"${BASENAME}\"/old_file"
 
-run_sort "${GUFI_FIND} -uid   \"${USER_ID}\""   | @SED@ "s%\"${USER_ID}\"%${TEST_USER_ID}%g;"
-run_sort "${GUFI_FIND} -user  \"${USER_NAME}\"" | @SED@ "s%\"${USER_NAME}\"%${TEST_USER_NAME}%g;"
-run_sort "${GUFI_FIND} -gid   \"${GROUP_ID}\""  | @SED@ "s%\"${GROUP_ID}\"%${TEST_GROUP_ID}%g;"
-run_sort "${GUFI_FIND} -group \"${GROUP_NAME}\""| @SED@ "s%\"${GROUP_NAME}\"%${TEST_GROUP_NAME}%g;"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -uid   \"${USER_ID}\""   | @SED@ "s%\"${USER_ID}\"%${TEST_USER_ID}%g;"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -user  \"${USER_NAME}\"" | @SED@ "s%\"${USER_NAME}\"%${TEST_USER_NAME}%g;"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -gid   \"${GROUP_ID}\""  | @SED@ "s%\"${GROUP_ID}\"%${TEST_GROUP_ID}%g;"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -group \"${GROUP_NAME}\""| @SED@ "s%\"${GROUP_NAME}\"%${TEST_GROUP_NAME}%g;"
 
 # name + numresults (2 rows)
-run_sort "${GUFI_FIND} -name repeat_name --num-results 2"
+run_sort "${GUFI_FIND} \"${BASENAME}\" -name repeat_name --num-results 2"
 
 # zero some columns to make test easier
 run_no_sort "${GUFI_QUERY} -a 1 -w -E \"UPDATE entries SET inode = 0, uid = ${USER_ID}, gid = ${GROUP_ID};\" \"${SEARCH}\"" | @SED@ "s%uid = ${USER_ID}%uid = ${TEST_USER_ID}%g; s%gid = ${GROUP_ID}%gid = ${TEST_GROUP_ID}%g;"
 
 # shellcheck disable=SC2016
-run_no_sort "${GUFI_FIND} -printf \"%% %a %b %c %d %k [%g %G %u %U] %D %f %h %H %i %l %m %M %n %p %P %s %t %y\n\" -type f" | @SED@ "s%\[${GROUP_NAME} ${GROUP_ID} ${USER_NAME} ${USER_ID}\]%[${TEST_GROUP_NAME} ${TEST_GROUP_ID} ${TEST_USER_NAME} ${TEST_USER_ID}]%g;" | @AWK@ '{ if ((NR > 1) && (NF > 11)) { $3=0; $6=0; } print }' | sort -n -k 2; echo
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -printf \"%% %a %b %c %d %k [%g %G %u %U] %D %f %h %H %i %l %m %M %n %p %P %s %t %y\n\" -type f" | @SED@ "s%\[${GROUP_NAME} ${GROUP_ID} ${USER_NAME} ${USER_ID}\]%[${TEST_GROUP_NAME} ${TEST_GROUP_ID} ${TEST_USER_NAME} ${TEST_USER_ID}]%g;" | @AWK@ '{ if ((NR > 1) && (NF > 11)) { $3=0; $6=0; } print }' | sort -n -k 2; echo
 
 # path must come before expressions
 run_no_sort "${GUFI_FIND} -empty path_after_expression 2>&1 | @GREP@ \"RuntimeError:\""
 
 # bad numerical input
-run_no_sort "${GUFI_FIND} -atime abc 2>&1"
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -atime abc 2>&1"
 
 # unknown predicate
-run_no_sort "${GUFI_FIND} -unknown-predicate 2>&1 | @GREP@ \"RuntimeError:\""
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" -unknown-predicate 2>&1 | @GREP@ \"RuntimeError:\""
 
 # skip
-run_sort "${GUFI_FIND} --skip \"${SKIP}\""
+run_sort "${GUFI_FIND} \"${BASENAME}\" --skip \"${SKIP}\""
 
 # bad skip
-run_no_sort "${GUFI_FIND} --skip \"${SKIP}.bad\""
+run_no_sort "${GUFI_FIND} \"${BASENAME}\" --skip \"${SKIP}.bad\""
 
 # bad path
 run_no_sort "${GUFI_FIND} .. ${BASENAME}/../.."

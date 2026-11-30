@@ -380,7 +380,7 @@ prefix/unusual#? "directory ',|uid|gid
 prefix|uid|gid
 
 # paths containing a delimiter
-$ gufi_query -d "|" -n 4 -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" search
+$ gufi_query -d "|" -n 4 --min-level 1 -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" search
 search/pre|fix
 search/pre|fix/1MB
 
