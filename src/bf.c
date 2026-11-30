@@ -118,6 +118,7 @@ struct input *input_init(struct input *in) {
         in->suspect.time            = time(NULL);             /* time_set is still 0 */
         in->max_subtrees            = 1;
         in->max_level               = -1;                     /* default to all the way down */
+        in->process_entries         = 1;                      /* include file entries by default */
         sll_init(&in->sql_format.tsum);
         sll_init(&in->sql_format.sum);
         sll_init(&in->sql_format.ent);
