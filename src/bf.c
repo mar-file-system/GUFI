@@ -663,7 +663,7 @@ int parse_cmd_line(int                  argc,
                 in->dry_run = 1;
                 break;
 
-            case FLAG_NO_ENTRIES:
+            case FLAG_NO_ENTRIES_SHORT:
                 in->index_entries = 0;
 
             case FLAG_PLUGIN_SHORT:
