@@ -623,9 +623,6 @@ int parse_cmd_line(int                  argc,
 
             /* no typable short flags */
 
-            case FLAG_NO_ENTRIES:
-                in->process_entries = 0;
-
             case FLAG_MIN_LEVEL_SHORT:
                 INSTALL_SIZE(&in->min_level, optarg, (size_t) 0, (size_t) -1, "--min-level", &retval);
                 break;
@@ -665,6 +662,9 @@ int parse_cmd_line(int                  argc,
             case FLAG_DRY_RUN_SHORT:
                 in->dry_run = 1;
                 break;
+
+            case FLAG_NO_ENTRIES:
+                in->process_entries = 0;
 
             case FLAG_PLUGIN_SHORT:
                 sll_push_back(&plugins, optarg);
