@@ -118,7 +118,7 @@ struct input *input_init(struct input *in) {
         in->suspect.time            = time(NULL);             /* time_set is still 0 */
         in->max_subtrees            = 1;
         in->max_level               = -1;                     /* default to all the way down */
-        in->process_entries         = 1;                      /* include file entries by default */
+        in->index_entries         = 1;                      /* include file entries by default */
         sll_init(&in->sql_format.tsum);
         sll_init(&in->sql_format.sum);
         sll_init(&in->sql_format.ent);
@@ -664,7 +664,7 @@ int parse_cmd_line(int                  argc,
                 break;
 
             case FLAG_NO_ENTRIES:
-                in->process_entries = 0;
+                in->index_entries = 0;
 
             case FLAG_PLUGIN_SHORT:
                 sll_push_back(&plugins, optarg);

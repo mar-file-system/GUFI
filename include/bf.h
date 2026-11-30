@@ -650,7 +650,7 @@ struct input {
 
     int process_xattrs;
 
-    int process_entries;
+    int index_entries;
 
     /* directory paths to process (normally at -y level > 0, but level == 0 is allowed) */
     str_t path_list;
