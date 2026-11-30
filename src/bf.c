@@ -622,6 +622,9 @@ int parse_cmd_line(int                  argc,
 
             /* no typable short flags */
 
+            case FLAG_NO_ENTRIES:
+                in->process_entries = 0;
+
             case FLAG_MIN_LEVEL_SHORT:
                 INSTALL_SIZE(&in->min_level, optarg, (size_t) 0, (size_t) -1, "--min-level", &retval);
                 break;
