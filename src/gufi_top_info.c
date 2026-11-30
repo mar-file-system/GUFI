@@ -98,13 +98,6 @@ static const char TOP_INFO_CREATE[] =
     "    notes TEXT\n"       /* user notes */
     ");";
 
-static int check_summary_row_count(void *args, int count, char **data, char **columns) {
-    (void) count; (void) columns;
-
-    size_t *rows = (size_t *) args;
-    return !(sscanf(data[0], "%zu", rows) == 1);
-}
-
 /*
  * try to make sure the info isn't being placed in a random location in the index
  *
@@ -121,26 +114,6 @@ static int check_at_top(const str_t *path) {
     /* make sure there is a db.db file */
     sqlite3 *db = opendb(dbname, SQLITE_OPEN_READWRITE, 0, 0, NULL, NULL);
     if (!db) {
-        free(dbname);
-        return 1;
-    }
-
-    /* check for existence of rows in summary table */
-    size_t count = 0;
-    char *err = NULL;
-    if (sqlite3_exec(db, "SELECT COUNT(*) FROM " SUMMARY ";",
-                     check_summary_row_count, &count, &err) != SQLITE_OK) {
-        sqlite_print_err_and_free(err, stderr, "Error: Failed to get " SUMMARY " table row count in \"%s\": %s\n",
-                                  path->data, err);
-        closedb(db);
-        free(dbname);
-        return 1;
-    }
-
-    if (count) {
-        fprintf(stderr, "Error: Not at the top: directory \"%s\" has contents in the summary table\n",
-                path->data);
-        closedb(db);
         free(dbname);
         return 1;
     }

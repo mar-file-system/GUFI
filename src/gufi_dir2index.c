@@ -526,6 +526,12 @@ int main(int argc, char *argv[]) {
         goto free_db;
     }
 
+    /* insert a summary row for the index parent so treesummary works at that level */
+    if (insert_index_parent_summary(&pa.index_parent) != 0) {
+        rc = EXIT_FAILURE;
+        goto free_db;
+    }
+
     init_template_db(&pa.xattr);
     if (create_xattrs_template(&pa.xattr, &pa.index_parent) != 0) {
         fprintf(stderr, "Could not create xattr template file\n");

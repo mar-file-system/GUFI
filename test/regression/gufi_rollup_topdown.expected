@@ -268,7 +268,7 @@ prefix/ugo/ugo/dir3/file1
 prefix/ugo/ugo/dir3/file2
 prefix/ugo/ugo/dir3/file3
 # do rollup
-$ gufi_rollup_topdown -n 2 "prefix"
+$ gufi_rollup_topdown -n 2 "search"
 4 directories could not rollup
     4 directories are not allowed to rollup
     0 directories started with too many entries
@@ -527,8 +527,8 @@ $ gufi_query -x -d "|" -n 2 -E "SELECT level(), rpath(sname, sroll, name), xattr
 
 # do a dry run
 $ gufi_rollup_topdown -n 2 --dry-run "search"
-1 directories could not rollup
-    1 directories are not allowed to rollup
+0 directories could not rollup
+    0 directories are not allowed to rollup
     0 directories started with too many entries
     0 directories would have ended up with too many entries
 Rolled up into 1 top-level directories
@@ -539,7 +539,7 @@ Rolled up into 1 top-level directories
         Mean:  0.00
         Stdev: 0.00
     0 failed rollup copies
-Total remaining directories to traverse: 2
+Total remaining directories to traverse: 1
 
 # index should not have been rolled up
 $ gufi_query -x -d "|" -n 2 -S "SELECT level(), rpath(sname, sroll), canrollup, isrolledup FROM vrsummary;" "prefix"
@@ -552,8 +552,8 @@ $ gufi_query -x -d "|" -n 2 -S "SELECT level(), rpath(sname, sroll), canrollup, 
 
 # roll up index
 $ gufi_rollup_topdown -n 2 "search"
-1 directories could not rollup
-    1 directories are not allowed to rollup
+0 directories could not rollup
+    0 directories are not allowed to rollup
     0 directories started with too many entries
     0 directories would have ended up with too many entries
 Rolled up into 1 top-level directories
@@ -564,7 +564,7 @@ Rolled up into 1 top-level directories
         Mean:  5.00
         Stdev: 0.00
     0 failed rollup copies
-Total remaining directories to traverse: 2
+Total remaining directories to traverse: 1
 
 # check rolled up summary tables
 $ gufi_query -x -d "|" -n 2 -S "SELECT level(), rpath(sname, sroll), canrollup, isrolledup, xattr_name, xattr_value FROM vrxsummary;" "prefix"
@@ -640,8 +640,8 @@ $ gufi_unrollup -n 2 "search"
 
 # roll up with limit of 5 files
 $ gufi_rollup_topdown -n 2 --limit 5 "search"
-2 directories could not rollup
-    1 directories are not allowed to rollup
+1 directories could not rollup
+    0 directories are not allowed to rollup
     1 directories started with too many entries
     0 directories would have ended up with too many entries
 Rolled up into 4 top-level directories
@@ -652,7 +652,7 @@ Rolled up into 4 top-level directories
         Mean:  0.25
         Stdev: 0.43
     0 failed rollup copies
-Total remaining directories to traverse: 6
+Total remaining directories to traverse: 5
 
 # all subdirectories rolled up, but did not roll up into search/prefix
 $ gufi_query -x -d "|" -n 2 -S "SELECT level(), rpath(sname, sroll), canrollup, isrolledup FROM vrsummary;" "prefix"
@@ -664,6 +664,6 @@ $ gufi_query -x -d "|" -n 2 -S "SELECT level(), rpath(sname, sroll), canrollup, 
 1|prefix/unusual#? "directory ',|1|1
 
 # bad thread count
-$ gufi_rollup_topdown -n 18446744073709551615 "search"
+$ gufi_rollup_topdown -n 18446744073709551615 "prefix"
 Error: Could not allocate subtree root lists
 

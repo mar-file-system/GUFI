@@ -54,9 +54,96 @@ prefix/unusual#? "directory ', 0 1 0 1 0
 # Don't regenerate treesummary tables
 $ gufi_treesummary_all --dont-reprocess "prefix"
 
-# Missing db.db
+# index a deep directory with --use-exact-path
+$ gufi_dir2index -n 2 --use-exact-path "prefix/directory/subdirectory" "search"
+Creating GUFI tree search with 2 threads
+Total Dirs:          1
+Total Non-Dirs:      2
+
+# generate treesummary tables starting at the top
 $ gufi_treesummary_all "search"
-Cannot open database: search/db.db unable to open database file rc 14
+
+# there are treesummary tables in all directories
+$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;" "search"
+prefix 2 1
+prefix/directory 1 1
+prefix/directory/subdirectory 0 1
+search 3 1
+
+# indexing with the same target directory should not create more rows in the summary table
+$ gufi_dir2index -n 2 --use-exact-path "prefix/directory/subdirectory" "search"
+"search" Already exists!
+Creating GUFI tree search with 2 threads
+Total Dirs:          1
+Total Non-Dirs:      2
+
+# the treesummary tables should be regenerated
+$ gufi_treesummary_all "search"
+
+# each treesummary table should still only have one row
+$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;" "search"
+prefix 2 1
+prefix/directory 1 1
+prefix/directory/subdirectory 0 1
+search 3 1
+
+# index a deep directory with --use-exact-path via trace
+$ gufi_dir2trace -d "|" -n 2 --use-exact-path "prefix/directory/subdirectory" "trace"
+Creating GUFI Traces trace with 2 threads
+Total Dirs:          1
+Total Files:         2
+
+# trace paths:
+prefix
+prefix/directory
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+$ gufi_trace2index -d "|" -n 2 trace.0 trace.1 search
+Creating GUFI tree search with 2 threads
+Total Dirs:          3
+Total Files:         2
+
+
+# generate treesummary tables starting at the top
+$ gufi_treesummary_all "search"
+
+# there are treesummary tables in all directories
+$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;" "search"
+prefix 2 1
+prefix/directory 1 1
+prefix/directory/subdirectory 0 1
+search 3 1
+
+# indexing with the same target directory should not create more rows in the summary table
+$ gufi_dir2trace -d "|" -n 2 --use-exact-path "prefix/directory/subdirectory" "trace"
+"trace.0" Already exists!
+"trace.1" Already exists!
+Creating GUFI Traces trace with 2 threads
+Total Dirs:          1
+Total Files:         2
+
+# trace paths:
+prefix
+prefix/directory
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+$ gufi_trace2index -d "|" -n 2 trace.0 trace.1 search
+Creating GUFI tree search with 2 threads
+Total Dirs:          3
+Total Files:         2
+
+
+# the treesummary tables should be regenerated
+$ gufi_treesummary_all "search"
+
+# each treesummary table should still only have one row
+$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;" "search"
+prefix 2 1
+prefix/directory 1 1
+prefix/directory/subdirectory 0 1
+search 3 1
 
 # Empty db.db
 $ gufi_treesummary_all "search"

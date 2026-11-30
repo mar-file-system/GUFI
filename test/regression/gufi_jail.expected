@@ -4,7 +4,7 @@ Error: Command "cd" is not allowed
 $ SSH_ORIGINAL_COMMAND="'ls'" gufi_jail
 Error: Command "ls" is not allowed
 
-$ SSH_ORIGINAL_COMMAND="'gufi_find'" gufi_jail
+$ SSH_ORIGINAL_COMMAND="'gufi_find prefix'" gufi_jail
 prefix
 prefix/.hidden
 prefix/1KB

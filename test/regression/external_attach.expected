@@ -1,4 +1,4 @@
-$ generatetree "prefix"
+$ generatetree "search"
 
 # create empty template for providing default data
 $ sqlite3 "template.faction1" "CREATE TABLE user_table(name TEXT, type TEXT, data TEXT);"
@@ -54,7 +54,7 @@ $ sqlite3 "prefix/unusual#? \"directory ',/faction2.db" "INSERT INTO user_table 
 
 #########################################
 
-$ find "prefix"
+$ find "search"
 prefix
 prefix/.hidden
 prefix/1KB
@@ -347,7 +347,7 @@ prefix/unusual#? "directory ',/unusual, 'name?#"|f||||
 prefix/unusual#? "directory ',|d||||
 prefix|d|||faction1 root directory|faction2 root directory
 
-$ gufi_rollup "prefix"
+$ gufi_rollup "search"
 Roots:
     prefix
 

@@ -94,10 +94,6 @@ test10,10.0,10.0,,2,,regression,,cpu,,,,
 $ gufi_top_info "prefix/non-existent" op
 Cannot open database: prefix/non-existent/db.db unable to open database file rc 14
 
-# Path is not parent of indexes
-$ gufi_top_info "prefix" op
-Error: Not at the top: directory "prefix" has contents in the summary table
-
 # Bad op
 $ gufi_top_info "search" op
 Error: Unknown op: op

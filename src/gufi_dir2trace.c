@@ -179,6 +179,45 @@ static int process_intermediate_dir(QPTPool_ctx_t *ctx, void *data) {
     return 0;
 }
 
+/*
+ * Trace intermediate directories when using --use-exact-path so that
+ * gufi_trace2index creates db.db files for them.
+ */
+static int trace_intermediate_paths_exact(const char *path, QPTPool_ctx_t *ctx) {
+    ino_t pinode = 0;
+    for (char *p = strchr((char *) path + 1, '/'); p; p = strchr(p + 1, '/')) {
+        *p = '\0';
+
+        struct stat st;
+        if (lstat(path, &st) != 0) {
+            const int err = errno;
+            *p = '/';
+            fprintf(stderr, "Error: Cannot stat intermediate path \"%s\": %s (%d)\n",
+                    path, strerror(err), err);
+            return 1;
+        }
+
+        if (!S_ISDIR(st.st_mode)) {
+            *p = '/';
+            fprintf(stderr, "Error: Intermediate path is not a directory \"%s\"\n", path);
+            return 1;
+        }
+
+        struct work *work = new_work_with_name(NULL, 0, path, strlen(path));
+        work->root_parent.data = NULL;
+        work->root_parent.len = 0;
+        work->basename_len = work->name_len;
+        work->statuso = st;
+        work->pinode = pinode;
+        pinode = st.st_ino;
+
+        process_intermediate_dir(ctx, work);
+
+        *p = '/';
+    }
+    return 0;
+}
+
 /* process the work under one directory (no recursion) */
 /* deletes work */
 static int processdir(QPTPool_ctx_t *ctx, void *data) {
@@ -577,6 +616,14 @@ int main(int argc, char *argv[]) {
             if (validate_source(ctx, pa.in.pos.argv[i], &root, pa.in.use_exact_path,
                                 (pa.in.min_level == 0)) != 0) {
                 continue;
+            }
+
+            if (pa.in.use_exact_path) {
+                if (trace_intermediate_paths_exact(pa.in.pos.argv[i], ctx) != 0) {
+                    free(root);
+                    rc = EXIT_FAILURE;
+                    continue;
+                }
             }
 
             struct work *copy = compress_struct(pa.in.compress, root, struct_work_size(root));

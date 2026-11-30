@@ -554,7 +554,21 @@ def gen_cmds(config, args, paths, gen_cmd, severity='Warning'):
 
     cmds = [gen_cmd(config, args, [path]) for path in nondirs]
     if len(dirs) != 0:
-        cmds += [gen_cmd(config, args, dirs)]
+        # If the index parent is among the directory paths, give it its own
+        # invocation with --min-level 1. This skips the level-0 SQL query on
+        # ${SEARCH}/db.db, which would otherwise print the index-parent
+        # summary row inserted by insert_index_parent_summary() (needed for
+        # treesummary/treesummary_all on ${SEARCH}). Other directories are
+        # grouped together so --min-level (a global gufi_query flag) is not
+        # forced on unrelated paths.
+        if config.indexroot in dirs:
+            other_dirs = [d for d in dirs if d != config.indexroot]
+            cmds.append(gen_cmd(config, args, [config.indexroot],
+                                extra_query_flags=['--min-level', '1']))
+            if other_dirs:
+                cmds.append(gen_cmd(config, args, other_dirs))
+        else:
+            cmds.append(gen_cmd(config, args, dirs))
 
     return cmds
 

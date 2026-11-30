@@ -815,7 +815,7 @@ or by sending an email to <gufi-lanl@lanl.gov>'''
 
     return args
 
-def gen_cmd(config, args, paths):
+def gen_cmd(config, args, paths, extra_query_flags=None):
     '''
     paths should be a list of directory path strings or a single pair
     of [parent, basename] for a non-directory
@@ -952,6 +952,9 @@ def gen_cmd(config, args, paths):
 
     if args.skip:
         query_cmd += ['--skip-file', args.skip]
+
+    if extra_query_flags:
+        query_cmd += extra_query_flags
 
     return query_cmd + paths
 

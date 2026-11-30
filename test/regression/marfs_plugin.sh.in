@@ -205,7 +205,7 @@ cleanup
 
     echo
     echo "# verify configured namespace index contents"
-    run_sort "${GUFI_QUERY} -d \"${DELIM}\" \
+    run_sort "${GUFI_QUERY} -d \"${DELIM}\" --min-level 1 \
         -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" \
         -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \
         \"${SEARCH_NAMESPACE}\""
@@ -222,7 +222,7 @@ cleanup
 
     echo
     echo "# verify subdirectory index contents"
-    run_sort "${GUFI_QUERY} -d \"${DELIM}\" \
+    run_sort "${GUFI_QUERY} -d \"${DELIM}\" --min-level 1 \
         -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" \
         -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \
         \"${SEARCH_SUBDIR}\""
@@ -253,6 +253,7 @@ cleanup
     run_no_sort "${GUFI_QUERY} \\
         -n 1 \\
         -d '|' \\
+\
         -I \"CREATE TABLE intermediate(
                dir        TEXT,
                parent_dir TEXT,

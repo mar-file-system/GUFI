@@ -118,8 +118,56 @@ run_no_sort "${GUFI_TREESUMMARY_ALL} --dont-reprocess \"${INDEXROOT}\""
 
 rm "${SEARCH}/db.db"
 
-echo "# Missing db.db"
+echo "# index a deep directory with --use-exact-path"
+rm -r "${SEARCH}"
+run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} --use-exact-path \"${SRCDIR}/directory/subdirectory\" \"${SEARCH}\""
+
+echo "# generate treesummary tables starting at the top"
 run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH}\""
+
+echo "# there are treesummary tables in all directories"
+run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;\" \"${SEARCH}\""
+
+echo "# indexing with the same target directory should not create more rows in the summary table"
+run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} --use-exact-path \"${SRCDIR}/directory/subdirectory\" \"${SEARCH}\""
+
+echo "# the treesummary tables should be regenerated"
+run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH}\""
+
+echo "# each treesummary table should still only have one row"
+run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;\" \"${SEARCH}\""
+
+echo "# index a deep directory with --use-exact-path via trace"
+rm -rf "${SEARCH}" "${TRACE}"
+run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} --use-exact-path \"${SRCDIR}/directory/subdirectory\" \"${TRACE}\"" | remove_time
+
+echo "# trace paths:"
+# shellcheck disable=SC2016
+cat "${TRACES[@]}" | @AWK@ -F "${DELIM}" '{ print substr($1, 5) }' | sort -u
+run_no_sort "${GUFI_TRACE2INDEX} -d \"${DELIM}\" -n ${THREADS}" "${TRACES[@]}" "${SEARCH}" | remove_time
+echo
+
+echo "# generate treesummary tables starting at the top"
+run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH}\""
+
+echo "# there are treesummary tables in all directories"
+run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;\" \"${SEARCH}\""
+
+echo "# indexing with the same target directory should not create more rows in the summary table"
+rm -rf "${SEARCH}" "${TRACE}"
+run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} --use-exact-path \"${SRCDIR}/directory/subdirectory\" \"${TRACE}\"" | remove_time
+
+echo "# trace paths:"
+# shellcheck disable=SC2016
+cat "${TRACES[@]}" | @AWK@ -F "${DELIM}" '{ print substr($1, 5) }' | sort -u
+run_no_sort "${GUFI_TRACE2INDEX} -d \"${DELIM}\" -n ${THREADS}" "${TRACES[@]}" "${SEARCH}" | remove_time
+echo
+
+echo "# the treesummary tables should be regenerated"
+run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH}\""
+
+echo "# each treesummary table should still only have one row"
+run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.totfiles FROM treesummary AS t, vrsummary AS s WHERE t.inode = s.inode;\" \"${SEARCH}\""
 
 true > "${SEARCH}/db.db"
 

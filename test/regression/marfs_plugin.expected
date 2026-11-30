@@ -123,7 +123,7 @@ search_namespace/namespace1/userdir
 
 
 # verify configured namespace index contents
-$ gufi_query -d "|"         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_namespace"
+$ gufi_query -d "|" --min-level 1         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_namespace"
 search_namespace/namespace1
 search_namespace/namespace1/namespace2
 search_namespace/namespace1/namespace2/nestedfile1.txt
@@ -148,7 +148,7 @@ search_subdir/userdir
 
 
 # verify subdirectory index contents
-$ gufi_query -d "|"         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_subdir"
+$ gufi_query -d "|" --min-level 1         -S "SELECT rpath(sname, sroll) FROM vrsummary;"         -E "SELECT rpath(sname, sroll, name) FROM vrpentries;"         "search_subdir"
 search_subdir/userdir
 search_subdir/userdir/userfile3.txt
 
@@ -177,6 +177,7 @@ Error: source (/tmp) is not within MARFS_SEC_ROOT (prefix/var/marfs/mdal-root/se
 $ gufi_query \
         -n 1 \
         -d '|' \
+        --min-level 1 \
         -I "CREATE TABLE intermediate(
                dir        TEXT,
                parent_dir TEXT,
