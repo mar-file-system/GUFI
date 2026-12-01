@@ -104,5 +104,5 @@ if [[ ! -f "${vec_prefix}/lib/libsqlite_vec0.a" ]]; then
             EXT="so"
             ;;
     esac
-    ln -sfv "${vec_prefix}/lib/vec0.${EXT}" "${vec_prefix}/lib/libvec0.${EXT}"
+    ln -sfv "vec0.${EXT}" "${vec_prefix}/lib/libvec0.${EXT}"
 fi

@@ -159,5 +159,5 @@ if [[ ! -f "${lembed_prefix}/lib/libsqlite_lembed0.a" ]]; then
             EXT="so"
             ;;
     esac
-    ln -sfv "${lembed_prefix}/lib/lembed0.${EXT}" "${lembed_prefix}/lib/liblembed0.${EXT}"
+    ln -sfv "lembed0.${EXT}" "${lembed_prefix}/lib/liblembed0.${EXT}"
 fi

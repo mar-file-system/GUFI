@@ -264,7 +264,7 @@ elseif (UNIX)
 endif()
 
 # this is the first CPACK_RPM_PACKAGE_REQUIRES
-set(CPACK_RPM_PACKAGE_REQUIRES "sqlite-libs")
+set(CPACK_RPM_PACKAGE_REQUIRES "sqlite-devel")
 
 # Python3.9+ is required
 find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
