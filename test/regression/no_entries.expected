@@ -1,0 +1,81 @@
+Index Without Entries:
+
+    Creating GUFI tree search with 1 threads
+    Total Dirs:          6
+    Total Non-Dirs:      14
+
+    Source Directories:                     GUFI Tree:
+        prefix                                  search/prefix
+        prefix/directory                        search/prefix/directory
+        prefix/directory/subdirectory           search/prefix/directory/subdirectory
+        prefix/empty_directory                  search/prefix/empty_directory
+        prefix/leaf_directory                   search/prefix/leaf_directory
+        prefix/unusual#? "directory ',          search/prefix/unusual#? "directory ',
+
+Entries:
+
+$ "gufi_query" -d " " -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "prefix"
+
+
+Summary:
+
+$ "gufi_query" -d " " -S "SELECT rpath(sname, sroll), type, totfiles, totlinks, totxattr FROM vrsummary;" "prefix"
+prefix d 5 1 1
+prefix/directory d 3 0 0
+prefix/directory/subdirectory d 1 1 0
+prefix/empty_directory d 0 0 0
+prefix/leaf_directory d 2 0 6
+prefix/unusual#? "directory ', d 1 0 0
+
+
+Xattrs:
+
+$ "gufi_query" -d " " -x -S "SELECT rpath(sname, sroll), type, xattr_name, xattr_value FROM vrxsummary;" -E "SELECT rpath(sname, sroll, name), type, xattr_name, xattr_value FROM vrxpentries;" "prefix"
+prefix d
+prefix/directory d
+prefix/directory/subdirectory d user.name sub
+prefix/directory/subdirectory d user.type dir
+prefix/empty_directory d
+prefix/leaf_directory d user.name leaf
+prefix/leaf_directory d user.type dir
+prefix/unusual#? "directory ', d
+
+
+Reconstructed Tree:
+
+$ "gufi_index2dir" "prefix" "reconstructed"
+
+$ find "reconstructed"
+reconstructed
+reconstructed/prefix
+reconstructed/prefix/directory
+reconstructed/prefix/directory/subdirectory
+reconstructed/prefix/empty_directory
+reconstructed/prefix/leaf_directory
+reconstructed/prefix/unusual#? "directory ',
+
+
+Index Traces Without Entries:
+
+$ "gufi_dir2trace" -n 2 -x "prefix" "trace"
+Creating GUFI Traces trace with 2 threads
+Total Dirs:          6
+Total Files:         14
+
+$ "gufi_trace2index" --no-entries trace.0 trace.1 "search.trace"
+Creating GUFI tree search.trace with 1 threads
+Total Dirs:          6
+Total Files:         14
+
+$ "gufi_query" -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "search.trace/prefix"
+search.trace/prefix
+search.trace/prefix/directory
+search.trace/prefix/directory/subdirectory
+search.trace/prefix/empty_directory
+search.trace/prefix/leaf_directory
+search.trace/prefix/unusual#? "directory ',
+
+
+Trace Index Matches Directory Index:
+
+
