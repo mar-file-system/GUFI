@@ -7,6 +7,7 @@ options:
   -n, --threads <n>                 number of threads
   -d, --delim <c>                   delimiter (one char)  [use 'x' for 0x1E]
       --old-trace-format            read old format traces
+      --no-entries                  do not index file entries
       --target-memory <bytes>       target memory utilization (soft limit)
       --swap-prefix <path>          File name prefix for swap files
 
