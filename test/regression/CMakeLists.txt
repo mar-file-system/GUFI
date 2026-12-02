@@ -193,6 +193,7 @@ set(OTHERS
   external_attach
   external_copy
   fs_changes
+  no_entries
   gufi_distributed
   gufi_find_outliers
   gufi_incremental_update

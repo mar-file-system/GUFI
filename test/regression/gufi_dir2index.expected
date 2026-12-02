@@ -13,6 +13,7 @@ options:
   -q, --external-attach-validate    check that external databases are valid before tracking during indexing
       --plugin <entrypoint>:<path>  plugin library for modifying tree processing
       --use-exact-path              create the index under the exact source path that was passed in instead of just the basename
+      --no-entries                  do not index file entries
       --target-memory <bytes>       target memory utilization (soft limit)
       --swap-prefix <path>          File name prefix for swap files
       --subdir-limit <count>        Number of subdirectories allowed to be enqueued for parallel processing. Any remainders will be processed serially

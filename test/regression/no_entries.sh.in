@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# This file is part of GUFI, which is part of MarFS, which is released
+# under the BSD license.
+#
+#
+# Copyright (c) 2017, Los Alamos National Security (LANS), LLC
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+# list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+# this list of conditions and the following disclaimer in the documentation and/or
+# other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors
+# may be used to endorse or promote products derived from this software without
+# specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+# ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+# WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+# IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+# INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+# BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+# LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+# OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+#
+#
+# From Los Alamos National Security, LLC:
+# LA-CC-15-039
+#
+# Copyright (c) 2017, Los Alamos National Security, LLC All rights reserved.
+# Copyright 2017. Los Alamos National Security, LLC. This software was produced
+# under U.S. Government contract DE-AC52-06NA25396 for Los Alamos National
+# Laboratory (LANL), which is operated by Los Alamos National Security, LLC for
+# the U.S. Department of Energy. The U.S. Government has rights to use,
+# reproduce, and distribute this software.  NEITHER THE GOVERNMENT NOR LOS
+# ALAMOS NATIONAL SECURITY, LLC MAKES ANY WARRANTY, EXPRESS OR IMPLIED, OR
+# ASSUMES ANY LIABILITY FOR THE USE OF THIS SOFTWARE.  If software is
+# modified to produce derivative works, such modified software should be
+# clearly marked, so as not to confuse it with the version available from
+# LANL.
+#
+# THIS SOFTWARE IS PROVIDED BY LOS ALAMOS NATIONAL SECURITY, LLC AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+# ARE DISCLAIMED. IN NO EVENT SHALL LOS ALAMOS NATIONAL SECURITY, LLC OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+# OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+# IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+# OF SUCH DAMAGE.
+
+
+
+set -e
+. @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
+
+OUTPUT="no_entries.out"
+
+SEARCH_TRACE="${SEARCH}.trace"
+RECONSTRUCTED="reconstructed"
+
+cleanup() {
+    rm -rf "${SEARCH_TRACE}" "${RECONSTRUCTED}" trace_index dir_index
+}
+
+cleanup_exit() {
+    cleanup
+    setup_cleanup
+}
+
+trap cleanup_exit EXIT
+
+cleanup
+
+(
+"${GENERATETREE}" "${SRCDIR}"
+
+# remove preexisting indicies
+rm -rf "${SEARCH}"
+
+# generate the index without file entries
+# shellcheck disable=SC2016
+out=$("${GUFI_DIR2INDEX}" -x --no-entries "${SRCDIR}" "${SEARCH}" 2>&1 | @SED@ '\%VmHWM:%d;' | @AWK@ '{ print "    " $0 }')
+
+# only the directories are indexed
+dirs=$(find "${SRCDIR}" -type d | sort)
+
+noentriesindex=$("${GUFI_QUERY}" -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "${INDEXROOT}" | sort)
+
+echo "Index Without Entries:"
+echo
+echo "${out}"
+echo
+paste \
+    <(echo "    Source Directories:"
+      # shellcheck disable=SC2016
+      echo "${dirs}" | @AWK@ '{ printf "        " $0 "\n" }'
+     ) \
+    <(echo "    GUFI Tree:"
+      # shellcheck disable=SC2016
+      echo "${noentriesindex}" | @AWK@ '{ printf "        " $0 "\n" }'
+     ) | @COLUMN@ -t -s$'\t'
+echo
+
+echo "Entries:"
+echo
+run_sort "\"${GUFI_QUERY}\" -d \" \" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${INDEXROOT}\""
+echo
+
+# the summary table still tracks the file counts and xattrs of the
+# skipped entries
+echo "Summary:"
+echo
+run_sort "\"${GUFI_QUERY}\" -d \" \" -S \"SELECT rpath(sname, sroll), type, totfiles, totlinks, totxattr FROM vrsummary;\" \"${INDEXROOT}\""
+echo
+
+# no file xattrs are indexed
+echo "Xattrs:"
+echo
+run_sort "\"${GUFI_QUERY}\" -d \" \" -x -S \"SELECT rpath(sname, sroll), type, xattr_name, xattr_value FROM vrxsummary;\" -E \"SELECT rpath(sname, sroll, name), type, xattr_name, xattr_value FROM vrxpentries;\" \"${INDEXROOT}\""
+echo
+
+# only the directories are reconstructed from the index
+echo "Reconstructed Tree:"
+echo
+run_no_sort "\"${GUFI_INDEX2DIR}\" \"${INDEXROOT}\" \"${RECONSTRUCTED}\""
+run_sort "find \"${RECONSTRUCTED}\""
+echo
+
+# the same flag works when indexing from traces
+echo "Index Traces Without Entries:"
+echo
+rm -rf "${TRACE}" "${TRACES[@]}" "${SEARCH_TRACE}"
+run_no_sort "\"${GUFI_DIR2TRACE}\" -n ${THREADS} -x \"${SRCDIR}\" \"${TRACE}\""
+# shellcheck disable=SC2145
+run_no_sort "\"${GUFI_TRACE2INDEX}\" --no-entries ${TRACES[@]} \"${SEARCH_TRACE}\""
+run_sort "\"${GUFI_QUERY}\" -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${SEARCH_TRACE}/${BASENAME}\""
+echo
+
+# the trace based index matches the source directory index
+echo "Trace Index Matches Directory Index:"
+echo
+"${GUFI_QUERY}" -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "${SEARCH_TRACE}/${BASENAME}" | @SED@ "s%${SEARCH_TRACE}/%%g;" | sort > trace_index
+"${GUFI_QUERY}" -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "${INDEXROOT}"            | @SED@ "s%${SEARCH}/%%g;"     | sort > dir_index
+@DIFF@ trace_index dir_index
+echo
+) | remove_time | tee "${OUTPUT}"
+
+rm -rf "${SEARCH_TRACE}" "${RECONSTRUCTED}" trace_index dir_index
+
+@DIFF@ @CMAKE_CURRENT_BINARY_DIR@/no_entries.expected "${OUTPUT}"
+
+rm "${OUTPUT}"

@@ -261,6 +261,10 @@ extern "C" {
 #define FLAG_GLOBAL_DB_LONG "global-db"
 #define FLAG_GLOBAL_DB {FLAG_GLOBAL_DB_LONG, required_argument, NULL, FLAG_GLOBAL_DB_SHORT}
 
+#define FLAG_NO_ENTRIES_SHORT (FLAG_GROUP_MISC + 21)
+#define FLAG_NO_ENTRIES_LONG "no-entries"
+#define FLAG_NO_ENTRIES {FLAG_NO_ENTRIES_LONG, no_argument, NULL, FLAG_NO_ENTRIES_SHORT}
+
 /* memory utilization flags */
 
 #define FLAG_OUTPUT_BUFFER_SIZE_SHORT (FLAG_GROUP_MEM + 0)
@@ -645,6 +649,8 @@ struct input {
     str_t swap_prefix;
 
     int process_xattrs;
+
+    int index_entries;
 
     /* directory paths to process (normally at -y level > 0, but level == 0 is allowed) */
     str_t path_list;

@@ -126,11 +126,13 @@ static void process_nondir(sqlite3 *db, char *line, const size_t len,
         row->pinode = 0;
 
         /* add row to bulk insert */
-        insertdbgo(row, &row_ed, nda->entries_res);
-        insertdbgo_xattrs(&nda->pa->in, &row->statuso, row, &row_ed,
-                          &nda->xattr_db_list, &nda->pa->xattr,
-                          nda->topath, nda->topath_len,
-                          nda->xattrs_res, nda->xattr_files_res);
+        if (nda->pa->in.index_entries) {
+            insertdbgo(row, &row_ed, nda->entries_res);
+            insertdbgo_xattrs(&nda->pa->in, &row->statuso, row, &row_ed,
+                              &nda->xattr_db_list, &nda->pa->xattr,
+                              nda->topath, nda->topath_len,
+                              nda->xattrs_res, nda->xattr_files_res);
+        }
 
         xattrs_cleanup(&row_ed.xattrs);
 
@@ -286,6 +288,9 @@ int main(int argc, char *argv[]) {
 
         /* input flags */
         FLAG_DELIM, FLAG_OLD_TRACE_FORMAT,
+
+        /* miscellaneous flags */
+        FLAG_NO_ENTRIES,
 
         /* memory usage flags  */
         FLAG_TARGET_MEMORY, FLAG_SWAP_PREFIX,
