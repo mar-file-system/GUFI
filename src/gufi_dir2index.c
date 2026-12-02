@@ -364,7 +364,7 @@ int main(int argc, char *argv[]) {
 
         /* miscellaneous flags */
         FLAG_EXTERNAL_ATTACH_VALIDATE, FLAG_PLUGIN,
-        FLAG_USE_EXACT_PATH,
+        FLAG_USE_EXACT_PATH, FLAG_NO_ENTRIES,
 
         /* memory usage flags */
         FLAG_TARGET_MEMORY, FLAG_SWAP_PREFIX, FLAG_SUBDIR_LIMIT,
