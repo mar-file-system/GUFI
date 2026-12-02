@@ -105,6 +105,7 @@ static const std::string setup_res_col_types         = "--setup-res-col-types"; 
 static const std::string keep_matime                 = "--keep-matime";
 static const std::string skip_file                   = "--skip-file"; static const std::string skip_file_arg = "file name";
 static const std::string dry_run                     = "--dry-run";
+static const std::string no_entries                  = "--no-entries";
 static const std::string path_list                   = "--path-list"; static const std::string path_list_arg = "file name";
 static const std::string format                      = "--format"; static const std::string format_arg = "f arg";
 static const std::string terse                       = "--terse";
@@ -207,6 +208,7 @@ static void check_input(const int /* argc */, const char **argv,
     EXPECT_EQ(in->open_flags,                                 flags?SQLITE_OPEN_READWRITE:SQLITE_OPEN_READONLY);
     EXPECT_EQ(in->terse,                                      flags);
     EXPECT_EQ(in->dry_run,                                    flags);
+    EXPECT_EQ(in->index_entries,                              !flags);
     EXPECT_EQ(in->dont_reprocess,                             flags);
     EXPECT_EQ(in->dir_match.on,                               DIR_MATCH_NONE);
     EXPECT_EQ(in->dir_match.uid,                              geteuid());
@@ -400,8 +402,8 @@ TEST(parse_cmd_line, debug) {
         FLAG_PROCESS_SUBTREES, FLAG_PATH, FLAG_FILTER_TYPE, FLAG_MIN_LEVEL,
         FLAG_MAX_LEVEL, FLAG_SQL_INTERM, FLAG_SQL_CREATE_AGG, FLAG_SQL_AGG,
         FLAG_KEEP_MATIME, FLAG_OUTPUT_BUFFER_SIZE, FLAG_READ_WRITE, FLAG_FORMAT,
-        FLAG_TERSE, FLAG_DRY_RUN, FLAG_ROLLUP_LIMIT, FLAG_ROLLUP_DELETE_BELOW,
-        FLAG_SKIP_FILE, FLAG_DONT_REPROCESS, FLAG_NO_PRINT_ERRNO,
+        FLAG_TERSE, FLAG_DRY_RUN, FLAG_NO_ENTRIES, FLAG_ROLLUP_LIMIT,
+        FLAG_ROLLUP_DELETE_BELOW, FLAG_SKIP_FILE, FLAG_DONT_REPROCESS, FLAG_NO_PRINT_ERRNO,
         FLAG_NO_PRINT_SQL_ON_ERR, FLAG_OLD_TRACE_FORMAT,
         FLAG_USE_EXACT_PATH, FLAG_GLOBAL_DB, FLAG_TARGET_MEMORY,
         FLAG_SUBDIR_LIMIT, FLAG_SWAP_PREFIX, FLAG_PATH_LIST,
@@ -449,6 +451,7 @@ TEST(parse_cmd_line, debug) {
         format.c_str(), format_arg.c_str(),
         terse.c_str(),
         dry_run.c_str(),
+        no_entries.c_str(),
         rollup_limit.c_str(), rollup_limit_arg.c_str(),
         rollup_delete_below.c_str(), rollup_delete_below_arg.c_str(),
         // skip_file.c_str(), skip_file_arg.c_str(),
@@ -493,7 +496,7 @@ TEST(parse_cmd_line, flags) {
     const struct option opts[] = {
         FLAG_XATTRS, FLAG_PRINTDIR, FLAG_FORCE, FLAG_PRINT_TLV,
         FLAG_SUSPECT_STAT, FLAG_KEEP_MATIME, FLAG_READ_WRITE,
-        FLAG_TERSE, FLAG_DRY_RUN, FLAG_DONT_REPROCESS,
+        FLAG_TERSE, FLAG_DRY_RUN, FLAG_NO_ENTRIES, FLAG_DONT_REPROCESS,
         FLAG_NO_PRINT_SQL_ON_ERR, FLAG_OLD_TRACE_FORMAT,
         FLAG_USE_EXACT_PATH,
         #ifdef HAVE_ZLIB
@@ -515,6 +518,7 @@ TEST(parse_cmd_line, flags) {
         w.c_str(),
         terse.c_str(),
         dry_run.c_str(),
+        no_entries.c_str(),
         dont_reprocess.c_str(),
         no_print_sql_on_err.c_str(),
         old_trace_format.c_str(),
