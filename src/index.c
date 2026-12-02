@@ -150,7 +150,7 @@ static int index_nondir(struct work *entry, struct entry_data *ed, void *args) {
         /* update summary table */
         sumit(&inda->summary, entry, ed);
 
-        /* add entry + xattr names into bulk insert */
+        /* add entry + xattr names into bulk insert together*/
         if (in->index_entries)
             insertdbgo(entry, ed, inda->entries_res);
 
