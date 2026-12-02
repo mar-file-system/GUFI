@@ -142,6 +142,7 @@ echo "Index Traces Without Entries:"
 echo
 rm -rf "${TRACE}" "${TRACES[@]}" "${SEARCH_TRACE}"
 run_no_sort "\"${GUFI_DIR2TRACE}\" -n ${THREADS} -x \"${SRCDIR}\" \"${TRACE}\""
+# shellcheck disable=SC2145
 run_no_sort "\"${GUFI_TRACE2INDEX}\" --no-entries ${TRACES[@]} \"${SEARCH_TRACE}\""
 run_sort "\"${GUFI_QUERY}\" -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${SEARCH_TRACE}/${BASENAME}\""
 echo
