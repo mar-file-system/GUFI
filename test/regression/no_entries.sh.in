@@ -90,7 +90,7 @@ rm -rf "${SEARCH}"
 
 # generate the index without file entries
 # shellcheck disable=SC2016
-out=$("${GUFI_DIR2INDEX}" -x --no-entries "${SRCDIR}" "${SEARCH}" 2>&1 | @AWK@ '{ print "    " $0 }')
+out=$("${GUFI_DIR2INDEX}" -x --no-entries "${SRCDIR}" "${SEARCH}" 2>&1 | @SED@ '\%VmHWM:%d;' | @AWK@ '{ print "    " $0 }')
 
 # only the directories are indexed
 dirs=$(find "${SRCDIR}" -type d | sort)
