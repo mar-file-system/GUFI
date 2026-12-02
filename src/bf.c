@@ -665,6 +665,7 @@ int parse_cmd_line(int                  argc,
 
             case FLAG_NO_ENTRIES_SHORT:
                 in->index_entries = 0;
+                break;
 
             case FLAG_PLUGIN_SHORT:
                 sll_push_back(&plugins, optarg);
