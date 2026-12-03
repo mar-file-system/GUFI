@@ -95,8 +95,8 @@ int get_permissions(sqlite3 *db, const char *name, struct Permissions *perms);
  *
  * does not include checking if the child is already rolled up
  */
-size_t check_pair_permissions(struct Permissions *parent,
-                              struct Permissions *child);
+size_t check_pair_permissions(const struct Permissions *parent,
+                              const struct Permissions *child);
 /* ******************************************************************* */
 
 /* ******************************************************************* */

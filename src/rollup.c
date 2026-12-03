@@ -64,6 +64,7 @@ OF SUCH DAMAGE.
 
 #include <errno.h>
 #include <stddef.h>
+#include <stdarg.h>
 #include <string.h>
 
 #include "BottomUp.h"
@@ -104,8 +105,8 @@ int get_permissions(sqlite3 *db, const char *name, struct Permissions *perms) {
  * before calling this function, make sure the child itself can roll
  * up or is already rolled up
  */
-size_t check_pair_permissions(struct Permissions *parent,
-                              struct Permissions *child) {
+size_t check_pair_permissions(const struct Permissions *parent,
+                              const struct Permissions *child) {
     /* so long as one condition is true, child can be rolled up into the parent */
     return (
         /* parent and child are o+rx */
@@ -432,6 +433,226 @@ int get_isrolledup(sqlite3 *db, int *isrolledup) {
     return 0;
 }
 
+/* ********************************************************* */
+
+/*
+ * Execute SQL via sqlite3_exec. On failure, print a formatted message to
+ * stderr followed by the SQLite error message, free the error, and return 1.
+ * On success, return 0.
+ *
+ * When no_print_sql_on_err is 0, the SQL text is appended to the message.
+ * When no_print_sql_on_err is nonzero, only the format string is printed.
+ *
+ * This never returns SQLITE_* values; callers decide what to do with the
+ * boolean result (return, goto, break, continue, or ignore).
+ */
+static int exec_sql(sqlite3 *db, const char *sql,
+                    sqlite3_callback callback, void *callback_args,
+                    int no_print_sql_on_err,
+                    const char *format, ...)
+{
+    char *err = NULL;
+    if (sqlite3_exec(db, sql, callback, callback_args, &err) != SQLITE_OK) {
+        va_list ap;
+        va_start(ap, format);
+        vfprintf(stderr, format, ap);
+        va_end(ap);
+
+        if (!no_print_sql_on_err) {
+            fprintf(stderr, " [sql: %s]", sql);
+        }
+
+        fprintf(stderr, ": %s\n", err);
+        sqlite3_free(err);
+        return 1;
+    }
+    return 0;
+}
+
+/* Delete any old treesummary rows that exist for this directory. */
+static int delete_old_treesummary(sqlite3 *db, const char *dirname) {
+    if (exec_sql(db,
+                 "DELETE FROM " TREESUMMARY " WHERE inode == (SELECT inode FROM " SUMMARY " WHERE isroot == 1);",
+                 NULL, NULL, 0,
+                 "Error: Failed to delete old treesummary for %s", dirname)) {
+        return 1;
+    }
+    return 0;
+}
+
+/*
+ * Compute the treesummary for a directory that has already been rolled up.
+ * All required information is available in the summary tables of this
+ * database, so there is no need to descend into child directories.
+ *
+ * The canrollup output parameter is set to 1 unless the rolled-up state was
+ * already known (ISROLLEDUP_KNOWN_YES), in which case it is left unchanged.
+ */
+static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
+                                        const enum CheckIsRolledUp check_isrolledup,
+                                        int *canrollup) {
+    if (check_isrolledup != ISROLLEDUP_KNOWN_YES) {
+        *canrollup = 1;
+    }
+
+    static const char TREESUMMARY_ROLLUP_COMPUTE_INSERT[] =
+        /*
+         * Recompute the treesummary from the summary tables, which are all
+         * immediately available after a rollup.
+         */
+        "INSERT INTO " TREESUMMARY " SELECT (SELECT "
+        "inode FROM " SUMMARY " WHERE isroot == 1), "
+        "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), "
+        "COUNT(*) - 1, " /* a directory is not a subdirectory of itself */
+        "MAX(totfiles), MAX(totlinks), MAX(size), TOTAL(totfiles), TOTAL(totlinks), "
+        "MIN(minuid), MAX(maxuid), MIN(mingid), MAX(maxgid), "
+        "MIN(minsize), MAX(maxsize), TOTAL(totzero), "
+        "TOTAL(totltk), TOTAL(totmtk), "
+        "TOTAL(totltm), TOTAL(totmtm), "
+        "TOTAL(totmtg), TOTAL(totmtt), "
+        "TOTAL(totsize), "
+        "MIN(minctime),   MAX(maxctime),   TOTAL(totctime),  "
+        "MIN(minmtime),   MAX(maxmtime),   TOTAL(totmtime),  "
+        "MIN(minatime),   MAX(maxatime),   TOTAL(totatime),  "
+        "MIN(minblocks),  MAX(maxblocks),  TOTAL(totblocks), "
+        "TOTAL(totxattr), TOTAL(depth), "
+        "MIN(mincrtime),  MAX(maxcrtime),  TOTAL(totcrtime),  "
+        "MIN(minossint1), MAX(maxossint1), TOTAL(totossint1), "
+        "MIN(minossint2), MAX(maxossint2), TOTAL(totossint2), "
+        "MIN(minossint3), MAX(maxossint3), TOTAL(totossint3), "
+        "MIN(minossint4), MAX(maxossint4), TOTAL(totossint4), "
+        "(SELECT COUNT(*) FROM " EXTERNAL_DBS "), rectype, "
+        "(SELECT uid FROM " SUMMARY " WHERE isroot == 1), "
+        "(SELECT gid FROM " SUMMARY " WHERE isroot == 1) "
+        "FROM " SUMMARY " GROUP BY rectype"
+        ";";
+
+    if (exec_sql(db, TREESUMMARY_ROLLUP_COMPUTE_INSERT, NULL, NULL, 0,
+                 "Error: Failed to compute treesummary for %s", dirname)) {
+        return 1;
+    }
+
+    return 0;
+}
+
+/*
+ * Collect the treesummary contribution from a single child subdirectory.
+ *
+ * The child database is reopened for reading; this is not maximally
+ * efficient, but an in-place update would produce a massive query.
+ *
+ * Returns 0 if the child was skipped (could not be opened) or processed
+ * successfully, and 1 on a hard error.
+ */
+static int collect_child_treesummary(const char *dirname,
+                                     const struct Permissions *parent_perms,
+                                     struct BottomUp *subdir, struct sum *tsum,
+                                     size_t *canrollup_children) {
+    char *child_dbname = NULL;
+    SNFORMAT_S_ALLOC(&child_dbname, 2,
+                     subdir->name, subdir->name_len,
+                     "/" DBNAME, DBNAME_LEN + 1);
+
+    sqlite3 *child_db = opendb(child_dbname, SQLITE_OPEN_READONLY, 1, 0, NULL, NULL);
+    if (!child_db) {
+        free(child_dbname);
+        return 0;
+    }
+
+    /*
+     * Verify that the child has a treesummary table and pull its data
+     * into the intermediate treesummary for this directory.
+     */
+    int trecs = 0;
+    if (exec_sql(child_db, TREESUMMARY_EXISTS,
+                 treesummary_exists_callback, &trecs, 0,
+                 "Warning: Failed to check for existence of treesummary table in child %s",
+                 subdir->name)) {
+        /* error already printed; skip this child */
+        closedb(child_db);
+        free(child_dbname);
+        return 0;
+    }
+
+    struct sum sum;
+    zeroit(&sum);
+    if (querytsdb(dirname, &sum, child_db, !(trecs < 1)) < 0) {
+        closedb(child_db);
+        free(child_dbname);
+        return 1;
+    }
+    tsumit(&sum, tsum);
+
+    /* Get the subdirectory's permissions from the database, not from bu->st. */
+    struct PermCanRollup pcr = {0};
+    if (get_permissions_canrollup(child_db, subdir->name, &pcr) != 0) {
+        closedb(child_db);
+        free(child_dbname);
+        return 1;
+    }
+
+    closedb(child_db);
+    free(child_dbname);
+
+    /* Confirm that the subdirectory can be rolled up before proceeding. */
+    if (pcr.canrollup) {
+        /* Check whether the subdirectory can roll up into this parent. */
+        *canrollup_children += check_pair_permissions(parent_perms, &pcr.perms);
+    }
+
+    return 0;
+}
+
+/*
+ * Collect the treesummary for a directory that has not been rolled up.
+ * Data is gathered from each child subdirectory database, then this
+ * directory's own summary data is added and inserted.
+ *
+ * The canrollup output parameter is reset to 0 and recomputed from the
+ * children when check_isrolledup is ISROLLEDUP_CHECK.
+ */
+static int collect_not_rolledup_treesummary(sqlite3 *db, const char *dirname, sll_t *subdirs,
+                                            const enum CheckIsRolledUp check_isrolledup,
+                                            const uid_t uid, const gid_t gid, int *canrollup) {
+    if (check_isrolledup == ISROLLEDUP_CHECK) {
+        *canrollup = 0;
+    }
+
+    size_t canrollup_children = 0;
+
+    /* Get this directory's permissions. */
+    struct Permissions parent_perms = {0};
+    if (get_permissions(db, dirname, &parent_perms) != 0) {
+        return 1;
+    }
+
+    struct sum tsum;
+    zeroit(&tsum);
+
+    sll_loop(subdirs, node) {
+        struct BottomUp *subdir = (struct BottomUp *) sll_node_data(node);
+        if (collect_child_treesummary(dirname, &parent_perms, subdir, &tsum,
+                                      &canrollup_children) != 0) {
+            return 1;
+        }
+    }
+
+    if (check_isrolledup == ISROLLEDUP_CHECK) {
+        *canrollup = (canrollup_children == sll_get_size(subdirs));
+    }
+
+    /* Add this directory's own summary data and insert into the treesummary table. */
+    struct sum sum;
+    zeroit(&sum);
+    if (querytsdb(dirname, &tsum, db, 0) < 0) {
+        return 1;
+    }
+    tsumit(&sum, &tsum);
+    tsum.totsubdirs--;
+
+    return inserttreesumdb(dirname, db, &tsum, 0, uid, gid);
+}
+
 int bottomup_collect_treesummary(sqlite3 *db, const char *dirname, sll_t *subdirs,
                                  const enum CheckIsRolledUp check_isrolledup,
                                  const uid_t uid, const gid_t gid, int *canrollup) {
@@ -451,164 +672,15 @@ int bottomup_collect_treesummary(sqlite3 *db, const char *dirname, sll_t *subdir
             break;
     }
 
-    char *err = NULL;
-
-    /* delete any old treesummary rows that exist for this directory */
-    if (sqlite3_exec(db, "DELETE FROM " TREESUMMARY " WHERE inode == (SELECT inode FROM " SUMMARY " WHERE isroot == 1);",
-                     NULL, NULL, &err) != SQLITE_OK) {
-        sqlite_print_err_and_free(err, stderr, "Error: Failed to delete old treesummary for \"%s\": %s\n",
-                                  dirname, err);
+    /* Delete any old treesummary rows that exist for this directory. */
+    if (delete_old_treesummary(db, dirname) != 0) {
         return 1;
     }
 
-    if (isrolledup != 0) {
-        if (check_isrolledup != ISROLLEDUP_KNOWN_YES) {
-            *canrollup = 1;
-        }
-
-        /*
-         * this directory has been rolled up, so all information is
-         * available here: compute the treesummary, no need to go
-         * further down
-         *
-         * don't bother copying it out of sqlite only to put it back in
-         */
-        static const char TREESUMMARY_ROLLUP_COMPUTE_INSERT[] =
-            /*
-             * recompute treesummary from summary tables since
-             * all summary tables are immediately available
-             */
-            "INSERT INTO " TREESUMMARY " SELECT (SELECT "
-            "inode FROM " SUMMARY " WHERE isroot == 1), "
-            "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), "
-            "COUNT(*) - 1, " /* a directory is not a subdirectory of itself */
-            "MAX(totfiles), MAX(totlinks), MAX(size), TOTAL(totfiles), TOTAL(totlinks), "
-            "MIN(minuid), MAX(maxuid), MIN(mingid), MAX(maxgid), "
-            "MIN(minsize), MAX(maxsize), TOTAL(totzero), "
-            "TOTAL(totltk), TOTAL(totmtk), "
-            "TOTAL(totltm), TOTAL(totmtm), "
-            "TOTAL(totmtg), TOTAL(totmtt), "
-            "TOTAL(totsize), "
-            "MIN(minctime),   MAX(maxctime),   TOTAL(totctime),  "
-            "MIN(minmtime),   MAX(maxmtime),   TOTAL(totmtime),  "
-            "MIN(minatime),   MAX(maxatime),   TOTAL(totatime),  "
-            "MIN(minblocks),  MAX(maxblocks),  TOTAL(totblocks), "
-            "TOTAL(totxattr), TOTAL(depth), "
-            "MIN(mincrtime),  MAX(maxcrtime),  TOTAL(totcrtime),  "
-            "MIN(minossint1), MAX(maxossint1), TOTAL(totossint1), "
-            "MIN(minossint2), MAX(maxossint2), TOTAL(totossint2), "
-            "MIN(minossint3), MAX(maxossint3), TOTAL(totossint3), "
-            "MIN(minossint4), MAX(maxossint4), TOTAL(totossint4), "
-            "(SELECT COUNT(*) FROM " EXTERNAL_DBS "), rectype, "
-            "(SELECT uid FROM " SUMMARY " WHERE isroot == 1), "
-            "(SELECT gid FROM " SUMMARY " WHERE isroot == 1) "
-            "FROM " SUMMARY " GROUP BY rectype"
-            ";";
-
-        if (sqlite3_exec(db, TREESUMMARY_ROLLUP_COMPUTE_INSERT, NULL, NULL, &err) != SQLITE_OK) {
-            sqlite_print_err_and_free(err, stderr, "Error: Failed to compute treesummary for \"%s\": %s\n",
-                                      dirname, err);
-            return 1;
-        }
-
-        return 0;
+    if (isrolledup == 0) {
+        return collect_not_rolledup_treesummary(db, dirname, subdirs, check_isrolledup,
+                                                uid, gid, canrollup);
     }
 
-    if (check_isrolledup == ISROLLEDUP_CHECK) {
-        *canrollup = 0;
-    }
-
-    size_t canrollup_children = 0;
-
-    /* get this directory's permissions */
-    struct Permissions parent_perms = {0};
-    if (get_permissions(db, dirname, &parent_perms) != 0) {
-        return 1;
-    }
-
-    /*
-     * this directory has not rolled up, so have to use child
-     * directories to get information
-     *
-     * every child is either
-     *     - a leaf, and thus all the data is available in the summary
-     *       table to use to create the treesummary table, or
-     *
-     *     - has a treesummary table because BottomUp is coming back up
-     *
-     * reopen child dbs to collect data
-     *     - not super efficient
-     *     - doing in-place update results in a massive query
-     */
-    struct sum tsum;
-    zeroit(&tsum);
-
-    struct sum sum;
-    sll_loop(subdirs, node) {
-        struct BottomUp *subdir = (struct BottomUp *) sll_node_data(node);
-
-        char *child_dbname = NULL;
-        SNFORMAT_S_ALLOC(&child_dbname, 2,
-                         subdir->name, subdir->name_len,
-                         "/" DBNAME, DBNAME_LEN + 1);
-
-        sqlite3 *child_db = opendb(child_dbname, SQLITE_OPEN_READONLY, 1, 0, NULL, NULL);
-        if (!child_db) {
-            free(child_dbname);
-            continue;
-        }
-
-        /*
-         * make sure child treesummary table exists and pull data from
-         * it into intermediate treesummary for this directory
-         */
-        int trecs = 0;
-        if (sqlite3_exec(child_db, TREESUMMARY_EXISTS,
-                         treesummary_exists_callback, &trecs, &err) == SQLITE_OK) {
-            zeroit(&sum);
-            if (querytsdb(dirname, &sum, child_db, !(trecs < 1)) < 0) {
-                closedb(child_db);
-                free(child_dbname);
-                return 1;
-            }
-            tsumit(&sum, &tsum);
-        }
-        else {
-            sqlite_print_err_and_free(err, stderr,
-                                      "Warning: Failed to check for existence of treesummary table in child \"%s\": %s\n",
-                                      subdir->name, err);
-            err = NULL;
-        }
-
-        /* get subdirectory's permission from the database, not from bu->st */
-        struct PermCanRollup pcr = {0};
-        if (get_permissions_canrollup(child_db, subdir->name, &pcr) != 0) {
-            closedb(child_db);
-            free(child_dbname);
-            return 1;
-        }
-
-        closedb(child_db);
-        free(child_dbname);
-
-        /* make sure the subdirectory can be rolled up to begin with */
-        if (pcr.canrollup) {
-            /* check if subdirectory can roll up into parent */
-            canrollup_children += check_pair_permissions(&parent_perms, &pcr.perms);
-        }
-    }
-
-    if (check_isrolledup == ISROLLEDUP_CHECK) {
-        *canrollup = (canrollup_children == sll_get_size(subdirs));
-    }
-
-    /* add summary data from this directory */
-    zeroit(&sum);
-    if (querytsdb(dirname, &tsum, db, 0) < 0) {
-        return 1;
-    }
-    tsumit(&sum, &tsum);
-    tsum.totsubdirs--;
-
-    return inserttreesumdb(dirname, db, &tsum, 0, uid, gid);
+    return collect_rolledup_treesummary(db, dirname, check_isrolledup, canrollup);
 }
