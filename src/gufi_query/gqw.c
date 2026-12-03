@@ -90,7 +90,7 @@ size_t gqw_size(gqw_t *gqw) {
  */
 gqw_t *new_gqw_with_name(const char *prefix, const size_t prefix_len,
                          const char *basename, const size_t basename_len,
-                         struct dirent *entry, const int next_level,
+                         struct dirent *entry,
                          const char *sqlite3_prefix, const size_t sqlite3_prefix_len,
                          const uint64_t *no_print_errno) {
     /* +1 for path separator */
@@ -107,23 +107,17 @@ gqw_t *new_gqw_with_name(const char *prefix, const size_t prefix_len,
                                     "/", (size_t) 1,
                                     basename, basename_len);
 
-    /* allow for paths immediately under the input paths to be symlinks */
-    if (next_level < 2) {
-        if (stat(gqw->work.name, &gqw->work.statuso) != 0) {
-            const int err = errno;
-            fprintf(stderr, "Error: Could not stat \"%s\": %s (%d)\n",
-                    gqw->work.name, strerror(err), err);
+    if (entry->d_type == DT_LNK) {
+        /* stat(2) follows symlinks so we can descend into symlinked dirs */
+        if (stat_wrapper(gqw->work.name, &gqw->work.statuso, &gqw->work.crtime,
+                         &gqw->work.stat_called, 1, no_print_errno) != 0) {
             free(gqw);
             return NULL;
         }
-
-        gqw->work.stat_called = NOT_STATX_CALLED;
     }
-    else {
-        if (!try_skip_lstat(entry, &gqw->work, no_print_errno)) {
-            free(gqw);
-            return NULL;
-        }
+    else if (!try_skip_stat(entry, &gqw->work, no_print_errno)) {
+        free(gqw);
+        return NULL;
     }
 
     if (S_ISDIR(gqw->work.statuso.st_mode)) {

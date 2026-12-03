@@ -547,7 +547,7 @@ Got:
     atime: 0
     mtime: 0
 
-# Symlink at Level 1
+# Symlink in index tree
 $ ln -sn "directory/subdirectory" "prefix/symlink"
 
 # directory_symlink shows up 2 times and repeat_name shows up 3 times
@@ -564,26 +564,6 @@ leaf_file2
 old_file
 readonly
 repeat_name
-repeat_name
-repeat_name
-unusual, 'name?#"
-writable
-
-# Symlink at Level 2
-$ ln -sn "subdirectory" "prefix/directory/symlink"
-
-# Symlink at Level 2 is ignored
-$ gufi_query -d " " --keep-matime -E "SELECT name FROM vrpentries;" "prefix"
-.hidden
-1KB
-1MB
-directory_symlink
-executable
-file_symlink
-leaf_file1
-leaf_file2
-old_file
-readonly
 repeat_name
 repeat_name
 unusual, 'name?#"

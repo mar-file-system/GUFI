@@ -93,7 +93,7 @@ size_t gqw_size(gqw_t *gqw);
 /* allocate a gqw and fill in some fields */
 gqw_t *new_gqw_with_name(const char *prefix, const size_t prefix_len,
                          const char *basename, const size_t basename_len,
-                         struct dirent *entry, const int next_level,
+                         struct dirent *entry,
                          const char *sqlite3_prefix, const size_t sqlite3_prefix_len,
                          const uint64_t *no_print_errno);
 

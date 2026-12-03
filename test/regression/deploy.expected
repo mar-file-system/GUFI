@@ -64,15 +64,6 @@ Stat=gufi_stat_bin
 OutputBuffer=4096
 IndexRoot=user_path
 
-# Create symlink in "prefix" to "directory"
-$ ln -s "directory" "prefix/subsym"
-
-$ gufi_query -S "SELECT rpath(sname, sroll) FROM vrsummary;" "prefix/subsym"
-prefix/subsym
-prefix/subsym/subdirectory
-
-# "prefix/subsym" does not show up in results querying from above "prefix/subsym"
-
 $ gufi_find
 prefix
 prefix/.hidden

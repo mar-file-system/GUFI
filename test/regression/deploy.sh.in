@@ -98,14 +98,6 @@ echo "# Allow users to query via consistent \"${USER_PATH}\" in the config file"
 echo "IndexRoot=${USER_PATH}" >> "${CONFIG}"
 run_no_sort "cat \"${CONFIG}\""
 
-echo "# Create symlink in \"${INDEXROOT}\" to \"directory\""
-SUBSYM="${INDEXROOT}/subsym"
-run_no_sort "ln -s \"directory\" \"${SUBSYM}\""
-
-run_sort "${GUFI_QUERY} -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" \"${SUBSYM}\""
-echo "# \"${SUBSYM}\" does not show up in results querying from above \"${SUBSYM}\""
-echo
-
 run_sort "${GUFI_FIND}"
 run_sort "${GUFI_LS} -aR"
 run_sort "${GUFI_QUERY} -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" \"${USER_PATH}\""

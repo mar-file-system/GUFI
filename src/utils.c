@@ -1053,7 +1053,7 @@ void statx_to_work(struct statx *stx, struct stat *st, time_t *crtime) {
 /* try to call statx if available, otherwise, call func */
 static int stat_func_wrapper(int (*func)(const char *, struct stat *),
                              const char *name, struct stat *st, time_t *crtime,
-                             StatCalled *stat_called,
+                             StatCalled *stat_called, const int statx_flags,
                              const int print_err, const uint64_t *no_print_errno) {
     /* don't duplicate work */
     if (*stat_called != STAT_NOT_CALLED) {
@@ -1065,7 +1065,7 @@ static int stat_func_wrapper(int (*func)(const char *, struct stat *),
 
     struct statx stx;
     if (statx(AT_FDCWD, name,
-              AT_SYMLINK_NOFOLLOW | AT_STATX_DONT_SYNC,
+              statx_flags | AT_STATX_DONT_SYNC,
               STATX_ALL, &stx) != 0) {
         const int err = errno;
         if (print_err) {
@@ -1081,6 +1081,8 @@ static int stat_func_wrapper(int (*func)(const char *, struct stat *),
 
     *stat_called = STATX_CALLED;
     #else
+    (void) statx_flags;
+
     if (func(name, st) != 0) {
         if (print_err) {
             const int err = errno;
@@ -1103,13 +1105,13 @@ static int stat_func_wrapper(int (*func)(const char *, struct stat *),
 /* try to call statx if available, otherwise, call stat */
 int stat_wrapper(const char *name, struct stat *st, time_t *crtime,
                  StatCalled *stat_called, const int print_err, const uint64_t *no_print_errno) {
-    return stat_func_wrapper(stat, name, st, crtime, stat_called, print_err, no_print_errno);
+    return stat_func_wrapper(stat, name, st, crtime, stat_called, 0, print_err, no_print_errno);
 }
 
 /* try to call statx if available, otherwise, call lstat */
 int lstat_wrapper(const char *name, struct stat *st, time_t *crtime,
                   StatCalled *stat_called, const int print_err, const uint64_t *no_print_errno) {
-    return stat_func_wrapper(lstat, name, st, crtime, stat_called, print_err, no_print_errno);
+    return stat_func_wrapper(lstat, name, st, crtime, stat_called, AT_SYMLINK_NOFOLLOW, print_err, no_print_errno);
 }
 
 /* used by gufi_dir2index and gufi_dir2trace */

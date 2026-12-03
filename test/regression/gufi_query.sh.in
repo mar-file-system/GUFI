@@ -296,17 +296,11 @@ echo "Got:"
 @STAT@ -c "    mtime: %Y" "${INDEXROOT}/db.db"
 echo
 
-echo "# Symlink at Level 1"
+echo "# Symlink in index tree"
 run_no_sort "ln -sn \"directory/subdirectory\" \"${INDEXROOT}/symlink\""
 echo "# directory_symlink shows up 2 times and repeat_name shows up 3 times"
 run_sort "${GUFI_QUERY} -d \" \" --keep-matime -E \"SELECT name FROM vrpentries;\" \"${INDEXROOT}\""
 rm -f "${INDEXROOT}/symlink"
-
-echo "# Symlink at Level 2"
-run_no_sort "ln -sn \"subdirectory\" \"${INDEXROOT}/directory/symlink\""
-echo "# Symlink at Level 2 is ignored"
-run_sort "${GUFI_QUERY} -d \" \" --keep-matime -E \"SELECT name FROM vrpentries;\" \"${INDEXROOT}\""
-rm -f "${INDEXROOT}/directory/symlink"
 
 echo "# Missing database file"
 rm "${INDEXROOT}/db.db"

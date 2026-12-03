@@ -219,7 +219,7 @@ static size_t gq_descend(QPTPool_ctx_t *ctx,
 
             gqw_t *child = new_gqw_with_name(gqw->work.name, gqw->work.name_len,
                                              entry->d_name, len,
-                                             entry, next_level,
+                                             entry,
                                              gqw->sqlite3_name, gqw->sqlite3_name_len,
                                              in->no_print_errno);
             if (!child) {
@@ -243,15 +243,15 @@ static size_t gq_descend(QPTPool_ctx_t *ctx,
                  *
                  * The alternative is to not cache uid/gid match
                  * having already happened and always calling
-                 * lstat_wrapper on every single directory.
+                 * stat_wrapper on every single directory.
                  */
                 child->id_match = gqw->id_match;
 
                 if ((in->dir_match.on != DIR_MATCH_NONE) &&
                     !gqw->id_match &&
                     (child->work.level >= in->min_level)) {
-                    /* lstat(2)/statx(2) is not normally called during descent */
-                    if (lstat_wrapper(child->work.name, &child->work.statuso, &child->work.crtime,
+                    /* stat(2)/statx(2) is not normally called during descent */
+                    if (stat_wrapper(child->work.name, &child->work.statuso, &child->work.crtime,
                                       &child->work.stat_called, 1, in->no_print_errno) != 0) {
                         free(child);
                         continue;

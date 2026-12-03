@@ -129,8 +129,8 @@ int gqw_process_path_list(struct input *in, gqw_t *root, QPTPool_ctx_t *ctx) {
         }
 
         if (in->dir_match.on != DIR_MATCH_NONE) {
-            /* use lstat(2)/statx(2) here because these might not be index roots */
-            if (lstat_wrapper(subtree_root->work.name, &subtree_root->work.statuso, &subtree_root->work.crtime,
+            /* use stat(2)/statx(2) here because these might not be index roots */
+            if (stat_wrapper(subtree_root->work.name, &subtree_root->work.statuso, &subtree_root->work.crtime,
                               &subtree_root->work.stat_called, 1, in->no_print_errno) != 0) {
                 free(subtree_root);
                 continue;
@@ -185,7 +185,7 @@ static int validate_source(struct input *in, const char *path, gqw_t **gqw) {
     len = trailing_non_match_index(path + 1, len - 1, "/", 1) + 1;
 
     struct stat st;
-    if (stat(path, &st) != 0) { /* levels 0, 1, and 2 can be symlinks */
+    if (stat(path, &st) != 0) {
         const int err = errno;
         fprintf(stderr, "Could not stat directory \"%s\": %s (%d)\n",
                 path, strerror(err), err);
