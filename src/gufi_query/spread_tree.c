@@ -539,10 +539,23 @@ static int set_up_extdb(sqlite3_context *context, const char *prefix,
         trie_insert(pa->extdb.ready, key, key_len, state, extdb_ready_free);
         should_setup = 1;
     }
+
+    /*
+     * Lock state->mutex before releasing pa->extdb.mutex when creating,
+     * so that no other thread can observe setup_ok before setup completes.
+     * Without this, a non-creating thread could acquire state->mutex first
+     * and see setup_ok == 0 (not yet set by the creating thread), causing
+     * it to incorrectly skip the data copy.
+     */
+    if (should_setup) {
+        pthread_mutex_lock(state->mutex);
+    }
     pthread_mutex_unlock(&pa->extdb.mutex);
 
-    /* only one thread initializes this external database at a time */
-    pthread_mutex_lock(state->mutex);
+    if (!should_setup) {
+        /* only one thread initializes this external database at a time */
+        pthread_mutex_lock(state->mutex);
+    }
 
     if (should_setup) {
         /* make sure this external database path exists (old file or create new) */
