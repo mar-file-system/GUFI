@@ -302,10 +302,12 @@ run_no_sort "${GUFI_UNROLLUP_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_unrollup 
 echo "# Query the unrolled up index"
 run_sort "${GUFI_QUERY} -n ${THREADS} -d \"${DELIM}\" -T \"SELECT name, isroot, canrollup, isrolledup FROM summary;\" \"${INDEXROOT2}\""
 
-rm -rf "${SEARCH}2"
 echo "#####################################"
 echo
 echo "#####################################"
+
+rm -rf "${SEARCH}2" "${ssh_files[@]}"
+
 echo "# Index with an existing path list"
 
 echo "# Generate path list"
