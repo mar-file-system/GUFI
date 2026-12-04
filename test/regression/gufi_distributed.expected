@@ -402,6 +402,7 @@ Index can now be created from "traces.*"
 
 # Print contents of exact path traces files (exactly one line per path)
 $ cat traces.0.0 traces.0 | awk -F'|' '{ print substr($1, 5) }'
+prefix
 prefix/directory
 prefix/directory/executable
 prefix/directory/readonly

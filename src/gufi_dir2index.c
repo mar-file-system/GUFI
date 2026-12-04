@@ -588,8 +588,15 @@ int main(int argc, char *argv[]) {
         }
         else if (root_count == 1) {
             struct work *root = NULL;
+            /*
+             * when --min-level > 0, the root is not indexed here, so
+             * --use-exact-path parent stubs are not needed - the
+             * top-level command (e.g. in gufi_dir2index_distributed)
+             * writes those db.db files
+             */
             if (validate_source(&pa.index_parent, pa.in.pos.argv[0],
-                                &root, pa.in.use_exact_path, &pa.db) == 0) {
+                                &root, pa.in.use_exact_path,
+                                (pa.in.min_level == 0)?&pa.db:NULL) == 0) {
                 process_path_list(&pa.in, root, ctx, process_subtree_root);
             }
             else {
@@ -602,8 +609,13 @@ int main(int argc, char *argv[]) {
             for (int i = 0; i < pa.in.pos.argc; i++) {
                 /* get first work item by validating source path */
                 struct work *root = NULL;
+                /*
+                 * when --min-level > 0, the root is not indexed here, so
+                 * --use-exact-path parent stubs are not needed
+                 */
                 if (validate_source(&pa.index_parent, pa.in.pos.argv[i],
-                                    &root, pa.in.use_exact_path, &pa.db) != 0) {
+                                    &root, pa.in.use_exact_path,
+                                    (pa.in.min_level == 0)?&pa.db:NULL) != 0) {
                     continue;
                 }
 

@@ -167,6 +167,18 @@ run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} --use-exact-path \"
 # shellcheck disable=SC2145
 run_sort "cat ${TRACES[@]} | @AWK@ -F '|' '{ print substr(\$1, 5) }'"
 
+echo "# use-exact-path on a subdirectory shows parent directories"
+rm "${TRACES[@]}"
+run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} --use-exact-path \"${SRCDIR}/directory\" \"${TRACE}\""
+# shellcheck disable=SC2145
+run_sort "cat ${TRACES[@]} | @AWK@ -F '|' '{ print substr(\$1, 5) }'"
+
+echo "# use-exact-path on the source root writes no parents"
+rm "${TRACES[@]}"
+run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} --use-exact-path \"${SRCDIR}\" \"${TRACE}\""
+# shellcheck disable=SC2145
+run_sort "cat ${TRACES[@]} | @AWK@ -F '|' '{ print substr(\$1, 5) }'"
+
 echo "# write to stdout"
 run_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} -x \"${SRCDIR}\" \"-\" 2>/dev/null | @AWK@ -F \"${DELIM}\" '{ print substr(\$1, 5), \$2 }'"
 

@@ -148,7 +148,7 @@ static int process_nondir(struct work *entry, struct entry_data *ed, void *args)
     return 0;
 }
 
-/* Write out stat info for each intermediate path from a --path-list entry. */
+/* Write out stat info for each intermediate path from a --path-list entry or --use-exact-path parent. */
 static int process_intermediate_dir(QPTPool_ctx_t *ctx, void *data) {
     struct work *work = (struct work *) data;
 
@@ -271,7 +271,53 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     return rc;
 }
 
-static int validate_source(const char *path, struct work **work, const int use_exact_path) {
+/*
+ * --use-exact-path: write a directory record for each parent of the
+ * source path so that the traces contain the full path down to it
+ *
+ * each path segment is stat-ed individually and only the directory
+ * itself is written - entries in the parent directories are not
+ * written
+ */
+static int trace_parents(QPTPool_ctx_t *ctx, const char *path, const size_t path_len) {
+    /* ignore trailing slashes so that the source path is not written as its own parent */
+    const size_t end = trailing_non_match_index(path, path_len, "/", 1);
+
+    ino_t pinode = 0;
+    for (const char *p = strchr(path + 1, '/'); p && ((size_t) (p - path) < end); p = strchr(p + 1, '/')) {
+        /* skip repeated slashes */
+        if (p[-1] == '/') {
+            continue;
+        }
+
+        struct work *parent = new_work_with_name(NULL, 0, path, p - path);
+
+        if (stat(parent->name, &parent->statuso) != 0) { /* stat(2) not lstat(2) - same as gufi_dir2index */
+            const int err = errno;
+            fprintf(stderr, "Error: Cannot stat directory \"%s\": %s (%d)\n",
+                    parent->name, strerror(err), err);
+            free(parent);
+            return 1;
+        }
+
+        if (!S_ISDIR(parent->statuso.st_mode)) {
+            fprintf(stderr, "Error: \"%s\" is not a directory\n", parent->name);
+            free(parent);
+            return 1;
+        }
+
+        parent->root_parent.len = 0; /* write the full path */
+        parent->pinode = pinode;
+        pinode = parent->statuso.st_ino;
+
+        process_intermediate_dir(ctx, parent);
+    }
+
+    return 0;
+}
+
+static int validate_source(QPTPool_ctx_t *ctx, const char *path, struct work **work,
+                           const int use_exact_path, const int write_parents) {
     /* get input path metadata */
     struct stat st;
     if (lstat(path, &st) != 0) {
@@ -284,6 +330,12 @@ static int validate_source(const char *path, struct work **work, const int use_e
     if (!S_ISDIR(st.st_mode)) {
         fprintf(stderr, "Source path is not a directory \"%s\"\n", path);
         return 1;
+    }
+
+    if (use_exact_path && write_parents) {
+        if (trace_parents(ctx, path, strlen(path)) != 0) {
+            return 1;
+        }
     }
 
     struct work *new_work = new_work_with_name(NULL, 0, path, strlen(path));
@@ -504,7 +556,11 @@ int main(int argc, char *argv[]) {
         }
         else if (root_count == 1) {
             struct work *root = NULL;
-            if (validate_source(pa.in.pos.argv[0], &root, pa.in.use_exact_path) == 0) {
+            /*
+             * --path-list runs do not write the --use-exact-path parents - the
+             * top-level command (e.g. in gufi_dir2trace_distributed) writes them
+             */
+            if (validate_source(ctx, pa.in.pos.argv[0], &root, pa.in.use_exact_path, 0) == 0) {
                 trace_intermediate_paths(&pa.in, root, ctx, processdir);
                 free(root);
             }
@@ -517,7 +573,9 @@ int main(int argc, char *argv[]) {
         for (int i = 0; i < pa.in.pos.argc; i++) {
             /* get first work item by validating source path */
             struct work *root = NULL;
-            if (validate_source(pa.in.pos.argv[i], &root, pa.in.use_exact_path) != 0) {
+            /* the parents are only written if the source path itself is written */
+            if (validate_source(ctx, pa.in.pos.argv[i], &root, pa.in.use_exact_path,
+                                (pa.in.min_level == 0)) != 0) {
                 continue;
             }
 

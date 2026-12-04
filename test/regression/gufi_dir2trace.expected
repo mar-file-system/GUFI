@@ -193,9 +193,57 @@ Total Dirs:          1
 Total Files:         2
 
 $ cat trace.0 trace.1 | awk -F '|' '{ print substr($1, 5) }'
+prefix
+prefix/directory
 prefix/directory/subdirectory
 prefix/directory/subdirectory/directory_symlink
 prefix/directory/subdirectory/repeat_name
+
+# use-exact-path on a subdirectory shows parent directories
+$ gufi_dir2trace -d "|" -n 2 --use-exact-path "prefix/directory" "trace"
+Creating GUFI Traces trace with 2 threads
+Total Dirs:          2
+Total Files:         5
+
+$ cat trace.0 trace.1 | awk -F '|' '{ print substr($1, 5) }'
+prefix
+prefix/directory
+prefix/directory/executable
+prefix/directory/readonly
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+prefix/directory/writable
+
+# use-exact-path on the source root writes no parents
+$ gufi_dir2trace -d "|" -n 2 --use-exact-path "prefix" "trace"
+Creating GUFI Traces trace with 2 threads
+Total Dirs:          6
+Total Files:         15
+
+$ cat trace.0 trace.1 | awk -F '|' '{ print substr($1, 5) }'
+/external/db
+prefix
+prefix/.hidden
+prefix/1KB
+prefix/1MB
+prefix/directory
+prefix/directory/executable
+prefix/directory/readonly
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+prefix/directory/writable
+prefix/empty_directory
+prefix/external.gufi
+prefix/file_symlink
+prefix/leaf_directory
+prefix/leaf_directory/leaf_file1
+prefix/leaf_directory/leaf_file2
+prefix/old_file
+prefix/repeat_name
+prefix/unusual#? "directory ',
+prefix/unusual#? "directory ',/unusual, 'name?#"
 
 # write to stdout
 $ gufi_dir2trace -d "|" -n 2 -x "prefix" "-" 2>/dev/null | awk -F "|" '{ print substr($1, 5), $2 }'
