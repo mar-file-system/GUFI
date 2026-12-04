@@ -116,6 +116,67 @@ $ gufi_vt_sqlalchemy "SELECT ossint1, ossint2, ossint3, ossint4, osstext1, osste
 1024 2048 3072 4096   17 18
 1048576 2097152 3145728 4194304   17 18
 
+# Check that the columns declared by each virtual table match the columns of the table it reads
+$ (
+    echo ".load gufi_vt"
+    echo "WITH v AS (SELECT cid, name FROM pragma_table_info('gufi_vt_summary')),"
+    echo "     t AS (SELECT cid, name FROM pragma_table_info('summary'))"
+    echo "SELECT v.name AS virtual_table_column,"
+    echo "       t.name AS table_column"
+    echo "FROM v JOIN t"
+    echo "  ON t.cid = v.cid - (SELECT COUNT(*) FROM v) + (SELECT COUNT(*) FROM t)"
+    echo "WHERE v.cid >= (SELECT COUNT(*) FROM v) - (SELECT COUNT(*) FROM t)"
+    echo "  AND v.name <> t.name;"
+) | sqlite3 prefix/db.db
+
+$ (
+    echo ".load gufi_vt"
+    echo "WITH v AS (SELECT cid, name FROM pragma_table_info('gufi_vt_entries')),"
+    echo "     t AS (SELECT cid, name FROM pragma_table_info('entries'))"
+    echo "SELECT v.name AS virtual_table_column,"
+    echo "       t.name AS table_column"
+    echo "FROM v JOIN t"
+    echo "  ON t.cid = v.cid - (SELECT COUNT(*) FROM v) + (SELECT COUNT(*) FROM t)"
+    echo "WHERE v.cid >= (SELECT COUNT(*) FROM v) - (SELECT COUNT(*) FROM t)"
+    echo "  AND v.name <> t.name;"
+) | sqlite3 prefix/db.db
+
+$ (
+    echo ".load gufi_vt"
+    echo "WITH v AS (SELECT cid, name FROM pragma_table_info('gufi_vt_pentries')),"
+    echo "     t AS (SELECT cid, name FROM pragma_table_info('pentries'))"
+    echo "SELECT v.name AS virtual_table_column,"
+    echo "       t.name AS table_column"
+    echo "FROM v JOIN t"
+    echo "  ON t.cid = v.cid - (SELECT COUNT(*) FROM v) + (SELECT COUNT(*) FROM t)"
+    echo "WHERE v.cid >= (SELECT COUNT(*) FROM v) - (SELECT COUNT(*) FROM t)"
+    echo "  AND v.name <> t.name;"
+) | sqlite3 prefix/db.db
+
+$ (
+    echo ".load gufi_vt"
+    echo "WITH v AS (SELECT cid, name FROM pragma_table_info('gufi_vt_vrsummary')),"
+    echo "     t AS (SELECT cid, name FROM pragma_table_info('vrsummary'))"
+    echo "SELECT v.name AS virtual_table_column,"
+    echo "       t.name AS table_column"
+    echo "FROM v JOIN t"
+    echo "  ON t.cid = v.cid - (SELECT COUNT(*) FROM v) + (SELECT COUNT(*) FROM t)"
+    echo "WHERE v.cid >= (SELECT COUNT(*) FROM v) - (SELECT COUNT(*) FROM t)"
+    echo "  AND v.name <> t.name;"
+) | sqlite3 prefix/db.db
+
+$ (
+    echo ".load gufi_vt"
+    echo "WITH v AS (SELECT cid, name FROM pragma_table_info('gufi_vt_vrpentries')),"
+    echo "     t AS (SELECT cid, name FROM pragma_table_info('vrpentries'))"
+    echo "SELECT v.name AS virtual_table_column,"
+    echo "       t.name AS table_column"
+    echo "FROM v JOIN t"
+    echo "  ON t.cid = v.cid - (SELECT COUNT(*) FROM v) + (SELECT COUNT(*) FROM t)"
+    echo "WHERE v.cid >= (SELECT COUNT(*) FROM v) - (SELECT COUNT(*) FROM t)"
+    echo "  AND v.name <> t.name;"
+) | sqlite3 prefix/db.db
+
 # Make sure all types work
 $ gufi_vt_sqlalchemy "SELECT name, size, size * 1.0, CAST(name AS BLOB), NULL FROM gufi_vt_pentries('prefix', 2) WHERE name == '.hidden';"
 .hidden 10 10.0 b'.hidden' None
