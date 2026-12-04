@@ -509,6 +509,27 @@ gufi_vt() {
     echo
 }
 
+# run gufi_vt via sqlite3 with a database opened, so that the
+# tables and views of the index can be queried directly
+gufi_vt_db() {
+    sql="$1"
+    db="$2"
+
+    LOAD=".load ${GUFI_VT}"
+
+    (
+        echo "$ ("
+        echo "    echo \"${LOAD}\""
+        echo "${sql}" | sed 's/^/    echo "/; s/$/"/'
+        echo ") | ${SQLITE3} ${db}"
+        (
+            echo "${LOAD}"
+            echo "${sql}"
+        ) | PATH="@CMAKE_BINARY_DIR@/src:${PATH}" LD_PRELOAD="${ASAN_PRELOAD}:${TSAN_PRELOAD}:${LD_PRELOAD}" "${SQLITE3}" "${db}"
+        echo
+    ) | replace
+}
+
 pull_ug_summary_columns() {
     UG="$1"
     RELATION="$2"
