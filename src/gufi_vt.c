@@ -882,7 +882,7 @@ static int gufi_vtConnect(sqlite3 *db, void *pAux,
     "dsize INT64, dblksize INT64, dblocks INT64, "                                \
     "datime INT64, dmtime INT64, dctime INT64, "                                  \
     "dlinkname TEXT, "                                                            \
-    "dtotfile INT64, dtotlinks INT64, "                                           \
+    "dtotfiles INT64, dtotlinks INT64, "                                          \
     "dminuid INT64, dmaxuid INT64, dmingid INT64, dmaxgid INT64, "                \
     "dminsize INT64, dmaxsize INT64, dtotzero INT64, "                            \
     "dtotltk INT64, dtotmtk INT64, "                                              \
