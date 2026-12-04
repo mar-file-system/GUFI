@@ -66,3 +66,19 @@ Error: Could not get data from summary table at "search": no such table: summary
 $ gufi_treesummary_all --min-level 1 --path-list path_list "search" "search"
 Error: Only one root may be provided when a --min-level and -D are both provided
 
+# Follow a symlink to a second index root
+$ mkdir -p "search2"
+
+$ ln -s "../prefix" "search2/prefix"
+
+$ gufi_treesummary_all "search2/prefix"
+
+# Query treesummary tables after following symlink
+$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.maxsubdirfiles, t.maxsubdirlinks, t.totfiles, t.totlinks FROM treesummary AS t, vrsummary as s;" "prefix"
+prefix 5 5 1 12 2
+prefix/directory 1 3 1 4 1
+prefix/directory/subdirectory 0 1 1 1 1
+prefix/empty_directory 0 0 0 0 0
+prefix/leaf_directory 0 2 0 2 0
+prefix/unusual#? "directory ', 0 1 0 1 0
+

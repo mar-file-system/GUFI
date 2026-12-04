@@ -67,9 +67,11 @@ set -e
 OUTPUT="gufi_treesummary_all.out"
 
 PATH_LIST="path_list"
+# shellcheck disable=SC2153
+SEARCH2="${SEARCH}2"
 
 cleanup() {
-    rm -rf "${PATH_LIST}"
+    rm -rf "${PATH_LIST}" "${SEARCH2}"
 }
 
 cleanup_exit() {
@@ -128,6 +130,14 @@ run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH}\""
 
 echo "# Multiple paths with --min-level and --path-list"
 run_no_sort "${GUFI_TREESUMMARY_ALL} --min-level 1 --path-list path_list \"${SEARCH}\" \"${SEARCH}\""
+
+echo "# Follow a symlink to a second index root"
+run_no_sort "mkdir -p \"${SEARCH2}\""
+run_no_sort "ln -s \"../${SEARCH}/prefix\" \"${SEARCH2}/prefix\""
+run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH2}/prefix\""
+echo "# Query treesummary tables after following symlink"
+run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.maxsubdirfiles, t.maxsubdirlinks, t.totfiles, t.totlinks FROM treesummary AS t, vrsummary as s;\" \"${INDEXROOT}\""
+rm -rf "${SEARCH2}"
 ) 2>&1 | remove_time | replace | tee "${OUTPUT}"
 
 @DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_treesummary_all.expected "${OUTPUT}"
