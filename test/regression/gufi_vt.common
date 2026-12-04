@@ -90,6 +90,23 @@ run_tests() {
     echo "# SELECT rightmost columns to make sure column index checking is correct"
     "${func}" "SELECT ossint1, ossint2, ossint3, ossint4, osstext1, osstext2, pinode, ppinode FROM gufi_vt_pentries('${INDEXROOT}', ${THREADS}) WHERE ((name != 'directory_symlink') AND (name != 'repeat_name')) ORDER BY mtime ASC;"
 
+    echo "# Check that the columns declared by each virtual table match the columns of the table it reads"
+    for name in summary entries pentries vrsummary vrpentries
+    do
+        sql=$(cat <<EOF
+WITH v AS (SELECT cid, name FROM pragma_table_info('gufi_vt_${name}')),
+     t AS (SELECT cid, name FROM pragma_table_info('${name}'))
+SELECT v.name AS virtual_table_column,
+       t.name AS table_column
+FROM v JOIN t
+  ON t.cid = v.cid - (SELECT COUNT(*) FROM v) + (SELECT COUNT(*) FROM t)
+WHERE v.cid >= (SELECT COUNT(*) FROM v) - (SELECT COUNT(*) FROM t)
+  AND v.name <> t.name;
+EOF
+)
+        gufi_vt_db "${sql}" "${INDEXROOT}/db.db"
+    done
+
     echo "# Make sure all types work"
     "${func}" "SELECT name, size, size * 1.0, CAST(name AS BLOB), NULL FROM gufi_vt_pentries('${INDEXROOT}', ${THREADS}) WHERE name == '.hidden';"
 

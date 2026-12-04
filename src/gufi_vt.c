@@ -854,6 +854,7 @@ static int gufi_vtConnect(sqlite3 *db, void *pAux,
     "uid INT64, gid INT64, size INT64, blksize INT64, blocks INT64, "             \
     "atime INT64, mtime INT64, ctime INT64, "                                     \
     "linkname TEXT, xattr_names BLOB, "                                           \
+    "crtime INT64, "                                                              \
     "totfiles INT64, totlinks INT64, "                                            \
     "minuid INT64, maxuid INT64, mingid INT64, maxgid INT64, "                    \
     "minsize INT64, maxsize INT64, totzero INT64, "                               \
@@ -882,7 +883,7 @@ static int gufi_vtConnect(sqlite3 *db, void *pAux,
     "dsize INT64, dblksize INT64, dblocks INT64, "                                \
     "datime INT64, dmtime INT64, dctime INT64, "                                  \
     "dlinkname TEXT, "                                                            \
-    "dtotfile INT64, dtotlinks INT64, "                                           \
+    "dtotfiles INT64, dtotlinks INT64, "                                          \
     "dminuid INT64, dmaxuid INT64, dmingid INT64, dmaxgid INT64, "                \
     "dminsize INT64, dmaxsize INT64, dtotzero INT64, "                            \
     "dtotltk INT64, dtotmtk INT64, "                                              \
