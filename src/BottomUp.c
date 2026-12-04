@@ -330,7 +330,8 @@ static int descend_to_bottom(QPTPool_ctx_t *ctx, void *data) {
         child.stat_called = STAT_NOT_CALLED;
 
         int is_dir = 0;
-        if (entry->d_type == DT_UNKNOWN) {
+        if ((entry->d_type == DT_UNKNOWN) ||
+            ((entry->d_type == DT_LNK) && !(ua->nofollow_symlink & AT_SYMLINK_NOFOLLOW))) {
             struct entry_data ed;
             ed.parent_fd = dir_fd;
 

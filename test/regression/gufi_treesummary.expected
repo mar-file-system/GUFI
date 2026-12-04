@@ -110,6 +110,19 @@ prefix
 prefix/directory
 prefix/leaf_directory
 
+# Follow a symlink to a second index root
+$ mkdir -p "search2"
+
+$ ln -s "../prefix" "search2/prefix"
+
+$ gufi_treesummary "search2/prefix"
+totals:
+totfiles 111 totlinks 2
+totsize 1049673
+totzero 1 totltk 11 totmtk 1 totltm 12 totmtm 0 totmtg 0 totmtt 0
+totxattr 7
+totextdbs 1
+
 # Find file sizes in range
 $ gufi_query -d " " -T "SELECT '' FROM tree.treesummary WHERE (minsize <= 0) and (10 <= maxsize);" -E "SELECT rpath(sname, sroll, name), size FROM vrpentries WHERE (0 <= size) AND (size <= 10) ORDER BY size ASC;" prefix
 prefix/old_file 0

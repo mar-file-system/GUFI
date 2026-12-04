@@ -90,7 +90,19 @@ static struct work *try_skip_stat3_wrapper(struct dirent *entry, struct work *wo
             work->statuso.st_mode = S_IFDIR;
             break;
         case DT_LNK:
-            work->statuso.st_mode = S_IFLNK;
+            /*
+             * Follow symlinks when stat3_wrapper resolves them (stat(2)).
+             * Callers using lstat(2) still see the link itself.
+             */
+            if (stat3_wrapper != lstat_wrapper) {
+                if (stat3_wrapper(work->name, &work->statuso, &work->crtime,
+                                  &work->stat_called, 1, no_print_errno) != 0) {
+                    return NULL;
+                }
+            }
+            else {
+                work->statuso.st_mode = S_IFLNK;
+            }
             break;
         case DT_REG:
             work->statuso.st_mode = S_IFREG;

@@ -65,6 +65,8 @@ set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
 OUTPUT="gufi_treesummary.out"
+# shellcheck disable=SC2153
+SEARCH2="${SEARCH}2"
 
 remove_extra() {
     run_no_sort "$@" | @SED@ '\%.*int.*%d; \%min.*%d; \%max.*%d; \%^$%d;'
@@ -82,6 +84,17 @@ keep_paths() {
 query() {
     run_sort "${GUFI_QUERY} -d \" \" -S \"SELECT '' FROM tree.sqlite_master WHERE (type == 'table') AND (name == 'treesummary');\" -E \"SELECT rpath(sname, sroll) FROM vrsummary WHERE isroot == 1;\" \"${INDEXROOT}\"" | @SED@ '\%^$%d;'
 }
+
+cleanup() {
+    rm -rf "${SEARCH2}"
+}
+
+cleanup_exit() {
+    cleanup
+    setup_cleanup
+}
+
+trap cleanup_exit EXIT
 
 (
 run_no_sort "${GUFI_TREESUMMARY} --help"
@@ -144,6 +157,13 @@ echo
 echo "# Still three treesummary tables"
 query
 echo
+
+echo "# Follow a symlink to a second index root"
+run_no_sort "mkdir -p \"${SEARCH2}\""
+run_no_sort "ln -s \"../${SEARCH}/prefix\" \"${SEARCH2}/prefix\""
+remove_extra "${GUFI_TREESUMMARY} \"${SEARCH2}/prefix\""
+echo
+cleanup
 
 echo "# Find file sizes in range"
 run_no_sort "${GUFI_QUERY} -d \" \" -T \"SELECT '' FROM tree.treesummary WHERE (minsize <= 0) and (10 <= maxsize);\" -E \"SELECT rpath(sname, sroll, name), size FROM vrpentries WHERE (0 <= size) AND (size <= 10) ORDER BY size ASC;\" ${INDEXROOT}" | @SED@ '\%^$%d;'
