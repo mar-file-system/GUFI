@@ -189,7 +189,10 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
 
 /*
  * Duplicate the path between the GUFI tree parent and the actual
- * index root. Empty db.db files are created.
+ * index root. If tdb is not NULL, empty db.db files are created.
+ * If tdb is NULL, only the directories are created because the
+ * db.db files belong to whichever process indexes those
+ * directories.
  *
  * index_parent should have been created before calling this function
  */
@@ -250,6 +253,12 @@ static int create_intermediate_paths(const str_t *index_parent, char *path,
                 fprintf(stderr, "Warning: Could not chown \"%s\": %s (%d)\n",
                         topath, strerror(err), err);
             }
+        }
+
+        if (!tdb) {
+            free(topath);
+            *p = '/';
+            continue;
         }
 
         /* restore db.db */
@@ -330,10 +339,15 @@ static int process_subtree_root(QPTPool_ctx_t *ctx, void *data) {
      * create directories up to parent with correct permissions and owners
      * so that processdir can maintain assumption that the parent directory
      * already exists
+     *
+     * empty db.db files are not created here - directories inside the tree
+     * are indexed by another process (e.g. the concurrent top-level job of
+     * gufi_dir2index_distributed), and with --use-exact-path, the stubs above
+     * the index root were already created by validate_source
      */
     const char *subtree_path = pa->in.use_exact_path?subtree_root->name:(subtree_root->name + subtree_root->root_parent.len);
     if (create_intermediate_paths(&pa->index_parent, (char *) subtree_path,
-                                  &pa->db) != 0) {
+                                  NULL) != 0) {
         free(subtree_root);
         return 1;
     }
