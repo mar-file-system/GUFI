@@ -305,6 +305,10 @@ def distribute_work(args, root, schedule_subtree_func,
 
     return jobids
 
+# flag to pass to the executable if --use-exact-path was set
+def use_exact_path(args):
+    return ['--use-exact-path'] if args.use_exact_path else []
+
 # argparse type for existing directories (i.e. source tree)
 def dir_arg(path):
     if not os.path.isdir(path):

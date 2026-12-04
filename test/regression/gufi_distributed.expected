@@ -367,6 +367,49 @@ prefix|1|1|0
 subdirectory|1|1|0
 unusual#? "directory ',|1|1|0
 
+# Index Source Tree using exact path
+$ gufi_dir2index_distributed --ssh "ssh" --gufi_dir2index "gufi_dir2index" --use-exact-path "find.sh" ssh "hostfile" 1 "prefix/directory" "search2" 2>/dev/null
+Splitting 1 paths into 5 groups of max size 1
+    Range 0: 1 path on localhost
+        subdirectory subdirectory
+    Process upper directories on 127.0.0.1
+Waiting for ssh jobs to complete
+
+$ find "search2"
+search2
+search2/db.db
+search2/prefix
+search2/prefix/db.db
+search2/prefix/directory
+search2/prefix/directory/db.db
+search2/prefix/directory/subdirectory
+search2/prefix/directory/subdirectory/db.db
+
+# Query the exact path index (exactly one row per directory)
+$ gufi_query -d "|" -S "SELECT rpath(sname, sroll) FROM vrsummary;" "search2/prefix"
+search2/prefix
+search2/prefix/directory
+search2/prefix/directory/subdirectory
+
+# Convert source tree to trace files using exact path
+$ gufi_dir2trace_distributed --ssh "ssh" --gufi_dir2trace "gufi_dir2trace" -d "|" --use-exact-path "find.sh" ssh "hostfile" 1 "prefix/directory" "traces"
+Splitting 1 paths into 5 groups of max size 1
+    Range 0: 1 path on localhost
+        subdirectory subdirectory
+    Process upper directories on 127.0.0.1
+Waiting for ssh jobs to complete
+Index can now be created from "traces.*"
+
+# Print contents of exact path traces files (exactly one line per path)
+$ cat traces.0.0 traces.0 | awk -F'|' '{ print substr($1, 5) }'
+prefix/directory
+prefix/directory/executable
+prefix/directory/readonly
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+prefix/directory/writable
+
 #####################################
 
 #####################################

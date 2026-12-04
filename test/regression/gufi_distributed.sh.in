@@ -302,6 +302,26 @@ run_no_sort "${GUFI_UNROLLUP_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_unrollup 
 echo "# Query the unrolled up index"
 run_sort "${GUFI_QUERY} -n ${THREADS} -d \"${DELIM}\" -T \"SELECT name, isroot, canrollup, isrolledup FROM summary;\" \"${INDEXROOT2}\""
 
+echo "# Index Source Tree using exact path"
+rm -rf "${SEARCH2}"
+run_no_sort "${GUFI_DIR2INDEX_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_dir2index \"${GUFI_DIR2INDEX}\" --use-exact-path \"${FIND_SH}\" ssh \"${HOSTFILE}\" ${DISTRIBUTED_LEVEL} \"${SRCDIR}/directory\" \"${SEARCH2}\" 2>/dev/null"
+run_sort "find \"${SEARCH2}\""
+
+echo "# Query the exact path index (exactly one row per directory)"
+run_sort "${GUFI_QUERY} -d \"${DELIM}\" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" \"${INDEXROOT2}\""
+
+echo "# Convert source tree to trace files using exact path"
+# shellcheck disable=SC2207
+traces=($(trace_files))
+rm -f "${traces[@]}"
+run_no_sort "${GUFI_DIR2TRACE_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_dir2trace \"${GUFI_DIR2TRACE}\" -d \"${DELIM}\" --use-exact-path \"${FIND_SH}\" ssh \"${HOSTFILE}\" ${DISTRIBUTED_LEVEL} \"${SRCDIR}/directory\" \"${TRACES}\""
+
+traces=("$(trace_files)")
+
+echo "# Print contents of exact path traces files (exactly one line per path)"
+# shellcheck disable=SC2145
+run_sort "cat ${traces[@]} | @AWK@ -F'${DELIM}' '{ print substr(\$1, 5) }'"
+
 echo "#####################################"
 echo
 echo "#####################################"

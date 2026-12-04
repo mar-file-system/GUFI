@@ -315,17 +315,22 @@ struct process_path_entry_args {
 static int process_path_entry(const char *path, size_t len, void *arg) {
     struct process_path_entry_args *cb = (struct process_path_entry_args *) arg;
 
-    /* trace each intermediate directory between root and this path-list entry */
-    ino_t pinode = 0;
-    for (char *p = strchr((char *) path + 1, '/'); p; p = strchr(p + 1, '/')) {
-        *p = '\0';
+    /*
+     * trace each intermediate directory between root and this path-list entry
+     *
+     * if a root was provided, the directories at and above --min-level - 1
+     * are traced by the top-level command (e.g. gufi_dir2trace_distributed
+     * runs it concurrently with the subtree commands), so tracing them here
+     * would duplicate them
+     */
+    char *first_sep = NULL;
+    if (!cb->root) {
+        first_sep = strchr((char *) path + 1, '/');
+    }
 
-        /* skip the root directory itself - traced by the top-level command */
-        if (cb->root && ((size_t)(p - path) == cb->root->name_len) &&
-            (strncmp(path, cb->root->name, cb->root->name_len) == 0)) {
-            *p = '/';
-            continue;
-        }
+    ino_t pinode = 0;
+    for (char *p = first_sep; p; p = strchr(p + 1, '/')) {
+        *p = '\0';
 
         struct stat st;
         /* lstat, not stat - don't follow symlinks in path components */
