@@ -71,62 +71,47 @@ OF SUCH DAMAGE.
 #include "print.h"
 #include "trie.h"
 
-#define TOP_INFO_NAME "info.db"
-#define TOP_INFO_NAME_LEN sizeof(TOP_INFO_NAME) - 1
-
 /* information stored at common index parent */
-#define TOP_INFO_TABLE "info"
-static const char TOP_INFO_CREATE[] =
-    "CREATE TABLE IF NOT EXISTS " TOP_INFO_TABLE "(\n"
-    "    name TEXT,\n"      /* subdirectory under common index parent */
+#define SYSINFO_TABLE "sysinfo"
+static const char SYSINFO_CREATE[] =
+    "CREATE TABLE IF NOT EXISTS " SYSINFO_TABLE "(\n"
+    "    name              TEXT,\n"   /* subdirectory under common index parent */
 
     /* indexing info */
-    "    start FLOAT,\n"    /* start time (seconds since epoch) */
-    "    end FLOAT,\n"      /* end time (seconds since epoch) */
-    "    duration FLOAT,\n" /* run time, not necessarily equal to end - start if clock jumped */
-    "    threads INT64,\n"  /* threads used to generate this specific index */
+    "    start             FLOAT,\n"  /* timestamp of indexing start (seconds since epoch) */
+    "    end               FLOAT,\n"  /* timestamp of index completion (seconds since epoch) */
+    "    duration          FLOAT,\n"  /* run time, not necessarily equal to end - start if clock jumped */
+    "    threads           INT64,\n"  /* threads used to generate this specific index */
+    "    dbdb_version      TEXT,\n"   /* db.db schema version */
+    "    extdb_version     TEXT,\n"   /* ext_*.db schema version*/
+    "    totdirs           INT64,\n"  /* total number of directories */
+    "    totfiles          INT64,\n"  /* total number of files */
+    "    totlinks          INT64,\n"  /* total number of symlinks */
+    "    totextdbref       INT64,\n"  /* total number of files with external table references for metadata */
+    "    totextdbtext      INT64,\n"  /* total number of files with external table references for text */
+    "    totextdbvec       INT64,\n"  /* total number of files with external table references for vec */
 
     /* source information */
-    "    src TEXT,\n"       /* source path */
-    "    system TEXT,\n"    /* system name */
-    "    OS TEXT,\n"        /* OS of system */
-    "    cpu TEXT,\n"       /* cpu info */
-    "    memory INT64,\n"   /* available memory (bytes) */
-    "    fstype TEXT,\n"    /* filesystem type */
-    "    storage TEXT,\n"   /* storage info */
+    "    src               TEXT,\n"   /* source path */
+    "    system            TEXT,\n"   /* system name */
+    "    OS                TEXT,\n"   /* OS of system */
+    "    cpu               TEXT,\n"   /* cpu info */
+    "    memory            INT64,\n"  /* available memory (bytes) */
+    "    memory_type       TEXT,\n"   /* type of memory */
+    "    fstype            TEXT,\n"   /* filesystem type */
+    "    storage           TEXT,\n"   /* storage info */
 
-    "    notes TEXT\n"       /* user notes */
+    /* model info */
+    "    models            BLOB"      /* JSON */
+    "        CHECK (json_valid(models)),\n"
+
+    "    notes TEXT\n"                /* other notes */
     ");";
 
-/*
- * try to make sure the info isn't being placed in a random location in the index
- *
- * returns 0 on good path
- *         1 on bad path/error
- */
-static int check_at_top(const str_t *path) {
-    char *dbname = NULL;
-    SNFORMAT_S_ALLOC(&dbname, 3,
-                     path->data, path->len,
-                     "/", (size_t) 1,
-                     DBNAME, DBNAME_LEN);
-
-    /* make sure there is a db.db file */
-    sqlite3 *db = opendb(dbname, SQLITE_OPEN_READWRITE, 0, 0, NULL, NULL);
-    if (!db) {
-        free(dbname);
-        return 1;
-    }
-
-    closedb(db);
-    free(dbname);
-    return 0;
-}
-
-static int create_top_info_table(const char *name, sqlite3 *db, void *args) {
+static int create_sysinfo_table(const char *name, sqlite3 *db, void *args) {
     (void) args;
 
-    return (create_table_wrapper(name, db, TOP_INFO_TABLE, TOP_INFO_CREATE) != SQLITE_OK);
+    return (create_table_wrapper(name, db, SYSINFO_TABLE, SYSINFO_CREATE) != SQLITE_OK);
 }
 
 /* insert 1 row with given key-value pairs */
@@ -149,7 +134,7 @@ static int add(sqlite3 *db, int argc, char **argv) {
 
         /* let sqlite3 handle duplicate keys */
 
-        write_with_resize(&cols, &cols_size, &cols_len, "%s, ", key);
+        write_with_resize(&cols, &cols_size, &cols_len, "\"%s\", ", key);
         write_with_resize(&vals, &vals_size, &vals_len, "'%s', ", val);
     }
 
@@ -160,11 +145,12 @@ static int add(sqlite3 *db, int argc, char **argv) {
         vals[vals_len - 2] = '\0';
 
         char sql[MAXSQL];
-        SNPRINTF(sql, sizeof(sql), "INSERT INTO " TOP_INFO_TABLE "(%s) VALUES (%s);" ,
+        SNPRINTF(sql, sizeof(sql), "INSERT INTO " SYSINFO_TABLE "(%s) VALUES (%s);" ,
                  cols, vals);
 
         char *err = NULL;
-        if (sqlite3_exec(db, sql, NULL, NULL, &err) == SQLITE_OK) {
+        rc = sqlite3_exec(db, sql, NULL, NULL, &err);
+        if (rc == SQLITE_OK) {
             sqlite3_int64 added = sqlite3_last_insert_rowid(db);
             fprintf(stdout, "Inserted row %lld\n", added);
         }
@@ -206,7 +192,7 @@ static int set(sqlite3 *db, int argc, char **argv) {
         changes[changes_len - 2] = '\0';
 
         char sql[MAXSQL];
-        SNPRINTF(sql, sizeof(sql), "UPDATE " TOP_INFO_TABLE " SET %s WHERE rowid == %s;" ,
+        SNPRINTF(sql, sizeof(sql), "UPDATE " SYSINFO_TABLE " SET %s WHERE rowid == %s;" ,
                  changes, argv[0]);
 
         printf("%s\n", sql);
@@ -229,7 +215,7 @@ static int del(sqlite3 *db, int argc, char **argv) {
 
     for (int i = 0; i < argc; i++) {
         char sql[MAXSQL];
-        SNPRINTF(sql, sizeof(sql), "DELETE FROM " TOP_INFO_TABLE " WHERE rowid == %s;",
+        SNPRINTF(sql, sizeof(sql), "DELETE FROM " SYSINFO_TABLE " WHERE rowid == %s;",
                  argv[i]);
 
         char *err = NULL;
@@ -265,7 +251,7 @@ static int show(sqlite3 *db, int argc, char **argv) {
         cols[cols_len - 2] = '\0';
 
         char sql[MAXSQL];
-        SNPRINTF(sql, sizeof(sql), "SELECT %s FROM " TOP_INFO_TABLE " WHERE rowid == %s;" ,
+        SNPRINTF(sql, sizeof(sql), "SELECT %s FROM " SYSINFO_TABLE " WHERE rowid == %s;" ,
                  cols, argv[0]);
 
         struct PrintArgs print = {
@@ -320,13 +306,13 @@ static int dump(sqlite3 *db, int argc, char **argv) {
     };
 
     char *err = NULL;
-    if (sqlite3_exec(db, "SELECT * FROM " TOP_INFO_TABLE " LIMIT 1;", print_headers, &print, &err) != SQLITE_OK) {
+    if (sqlite3_exec(db, "SELECT * FROM " SYSINFO_TABLE " LIMIT 1;", print_headers, &print, &err) != SQLITE_OK) {
         sqlite_print_err_and_free(err, stderr, "Error: Failed to print headers \"%s\": %s\n",
                                   sqlite3_filename_database(sqlite3_db_filename(db, "main")), err);
         return 1;
     }
 
-    if (sqlite3_exec(db, "SELECT * FROM " TOP_INFO_TABLE ";", print_uncached, &print, &err) != SQLITE_OK) {
+    if (sqlite3_exec(db, "SELECT * FROM " SYSINFO_TABLE ";", print_uncached, &print, &err) != SQLITE_OK) {
         sqlite_print_err_and_free(err, stderr, "Error: Failed to dump \"%s\": %s\n",
                                   sqlite3_filename_database(sqlite3_db_filename(db, "main")), err);
         return 1;
@@ -347,7 +333,7 @@ static const struct OpWrapper SHOW = { .func = show };
 static const struct OpWrapper DUMP = { .func = dump };
 
 static void sub_help(void) {
-    printf("GUFI_root        root of the GUFI tree (not index root)\n");
+    printf("db               path to database file\n");
     printf("op:\n");
     printf("    add/insert [key value]...\n");
     printf("    set/modify rowid [key value]...\n");
@@ -357,7 +343,7 @@ static void sub_help(void) {
     printf("\n");
     printf("The keys are the SQL column names of the table:\n");
     printf("\n");
-    printf("%s\n", TOP_INFO_CREATE);
+    printf("%s\n", SYSINFO_CREATE);
     printf("\n");
 }
 
@@ -369,7 +355,7 @@ int main(int argc, char *argv[]) {
     };
 
     struct input in;
-    process_args_and_maybe_exit(options, 2, "GUFI_root op [op args]", &in);
+    process_args_and_maybe_exit(options, 2, "db op [op args]", &in);
 
     int rc = EXIT_SUCCESS;
 
@@ -378,21 +364,19 @@ int main(int argc, char *argv[]) {
     INSTALL_STR(&path, argv[idx++]);
     INSTALL_STR(&op,   argv[idx++]);
 
-    char *dbname = NULL;
-
-    if (check_at_top(&path) != 0) {
-        rc = EXIT_FAILURE;
-        goto cleanup;
+    /* create the sysinfo file if it does not exist; do not overwrite existing data */
+    sqlite3 *db = NULL;
+    if (sqlite3_open_v2(path.data, &db, SQLITE_OPEN_READWRITE, GUFI_SQLITE_VFS) != SQLITE_OK) {
+        sqlite3_close(db);
+        db = NULL;
     }
 
-    SNFORMAT_S_ALLOC(&dbname, 3,
-                     path.data, path.len,
-                     "/", (size_t) 1,
-                     TOP_INFO_NAME, TOP_INFO_NAME_LEN);
-
-    /* create the info file if it does not exist; do not overwrite existing data */
-    sqlite3 *db = opendb(dbname, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE, 0, 0, create_top_info_table, NULL);
     if (!db) {
+        db = opendb(path.data, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE,
+                    0, 0, create_sysinfo_table, NULL);
+    }
+    if (!db) {
+        rc = EXIT_FAILURE;
         goto cleanup;
     }
 
@@ -423,7 +407,6 @@ int main(int argc, char *argv[]) {
     closedb(db);
 
   cleanup:
-    free(dbname);
     input_fini(&in);
 
     return rc;
