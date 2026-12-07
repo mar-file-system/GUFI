@@ -106,7 +106,7 @@ query() {
 
 echo "# Get tree structure to generate modifications for"
 # shellcheck disable=SC2016
-run_no_sort "${PARALLEL_FIND} -n ${THREADS} --format \"%y %i %I %p\n\" \"${SRCDIR}\" | tee \"${PATHS}\" | sort -k 4" | @AWK@ 'NF > 0 { $2="inode"; $3="pinode" } { print }'
+run_no_sort "${PARALLEL_FIND} -n ${THREADS} --format \"%y %i %I %p\n\" \"${SRCDIR}\" | tee \"${PATHS}\" | sort -k 4 | @AWK@ '{ \$2=\"inode\"; \$3=\"pinode\" } { print }'"
 
 echo "# Generate some changes"
 run_no_sort "${GEN_FS_CHANGES} -n ${THREADS} --ops ${OP_COUNT} --create 1 --move 1 --delete 1 --dir 1 --nondir 1 --paths \"${PATHS}\" > \"${OPS}\" 2>/dev/null" | @SED@ 's%(.*, .*)%(inode, pinode)%g;'

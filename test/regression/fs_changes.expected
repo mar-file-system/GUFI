@@ -1,5 +1,5 @@
 # Get tree structure to generate modifications for
-$ inode pinode 2 --format "%y %i %I %p\n" "prefix" | tee "paths" | sort -k 4
+$ parallel_find -n 2 --format "%y %i %I %p\n" "prefix" | tee "paths" | sort -k 4 | awk '{ $2="inode"; $3="pinode" } { print }'
 d inode pinode prefix
 f inode pinode prefix/.hidden
 f inode pinode prefix/1KB

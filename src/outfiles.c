@@ -62,6 +62,7 @@ OF SUCH DAMAGE.
 
 
 
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -122,7 +123,11 @@ int outfiles_fin(FILE **files, const size_t end) {
     for (size_t i = 0; i < end; i++) {
         fflush(files[i]);
         if (files[i] != stdout) {
-            fclose(files[i]);
+            if (fclose(files[i]) != 0) {
+                const int err = errno;
+                fprintf(stderr, "Error: Failed to close output file: %s (%d)\n",
+                        strerror(err), err);
+            }
         }
     }
     free(files);

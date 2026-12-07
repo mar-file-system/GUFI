@@ -674,7 +674,7 @@ static int apply_update(QPTPool_ctx_t *ctx, void *data) {
         return 0; /* do not stop query from continuing */
     }
 
-    struct Permissions perms;
+    struct Permissions perms = {0};
     char *err = NULL;
     if (sqlite3_exec(db, "SELECT mode, uid, gid FROM " SUMMARY ";",
                      get_permissions_callback, &perms, &err) != SQLITE_OK) {

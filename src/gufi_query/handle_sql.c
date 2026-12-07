@@ -194,7 +194,7 @@ static int gen_types(struct input *in) {
             return -1;
         }
 
-        struct work work;
+        struct work work = {0};
         aqfctx_t ctx = {
             .in = in,
             .work = &work,

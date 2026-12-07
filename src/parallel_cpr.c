@@ -441,7 +441,7 @@ int main(int argc, char * argv[]) {
             QPTPool_enqueue(ctx, cpr_dir, work);
         }
         else if (S_ISLNK(st.st_mode)) {
-            struct entry_data ed;
+            struct entry_data ed = {0};
 
             /* see man 2 readlink */
             const ssize_t link_len = readlink(work->name, ed.linkname, sizeof(ed.linkname));
