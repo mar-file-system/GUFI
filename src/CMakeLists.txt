@@ -167,7 +167,7 @@ set(C_SOURCES
   gufi_rollup.c
   gufi_rollup_topdown.c
   gufi_sqlite3.c          # simple wrapper around sqlite3 to enable GUFI modifications
-  gufi_top_info.c
+  gufi_sysinfo.c
   gufi_trace2dir.c
   gufi_trace2index.c
   gufi_treesummary.c

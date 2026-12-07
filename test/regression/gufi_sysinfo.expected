@@ -1,0 +1,141 @@
+$ gufi_sysinfo --help
+usage: gufi_sysinfo [options] db op [op args]
+options:
+  -h, --help                        help
+  -H, --debug                       show assigned input values (debugging)
+  -v, --version                     version
+
+db               path to database file
+op:
+    add/insert [key value]...
+    set/modify rowid [key value]...
+    del/delete/remove [rowid ...]
+    show rowid [key]...
+    dump
+
+The keys are the SQL column names of the table:
+
+CREATE TABLE IF NOT EXISTS sysinfo(
+    name              TEXT,
+    start             FLOAT,
+    end               FLOAT,
+    duration          FLOAT,
+    threads           INT64,
+    dbdb_version      TEXT,
+    extdb_version     TEXT,
+    totdirs           INT64,
+    totfiles          INT64,
+    totlinks          INT64,
+    totextdbref       INT64,
+    totextdbtext      INT64,
+    totextdbvec       INT64,
+    src               TEXT,
+    system            TEXT,
+    OS                TEXT,
+    cpu               TEXT,
+    memory            INT64,
+    memory_type       TEXT,
+    fstype            TEXT,
+    storage           TEXT,
+    models            BLOB        CHECK (json_valid(models)),
+    notes TEXT
+);
+
+
+# Add a row
+$ gufi_sysinfo "search/sysinfo.db" add name test1 start 1 end 1 threads 2 system regression models '{"model1": 1024, "model2": 384}'
+Inserted row 1
+
+# Add another row
+$ gufi_sysinfo "search/sysinfo.db" add name test2 start 2 end 2 threads 2 system regression models '{"model3": 1536, "model4": 768}'
+Inserted row 2
+
+# Ignore ordering when adding row
+$ gufi_sysinfo "search/sysinfo.db" add rowid 10 name test10 start 10 end 10 threads 2 system regression
+Inserted row 10
+
+# Update row
+$ gufi_sysinfo "search/sysinfo.db" set 10 CPU cpu
+UPDATE sysinfo SET CPU = 'cpu' WHERE rowid == 10;
+
+# Show keys for row 1
+$ gufi_sysinfo "search/sysinfo.db" show 1 name start end
+test1,1.0,1.0
+
+# Show keys for row 2
+$ gufi_sysinfo "search/sysinfo.db" show 2 name start end
+test2,2.0,2.0
+
+# Show keys for row 10
+$ gufi_sysinfo "search/sysinfo.db" show 10 name start end
+test10,10.0,10.0
+
+# Delete row 2
+$ gufi_sysinfo "search/sysinfo.db" delete 2
+
+# Empty add
+$ gufi_sysinfo "search/sysinfo.db" insert
+
+# Empty set
+$ gufi_sysinfo "search/sysinfo.db" modify 0
+
+# Empty delete
+$ gufi_sysinfo "search/sysinfo.db" remove
+
+# Dump database
+$ gufi_sysinfo "search/sysinfo.db" dump
+name,start,end,duration,threads,dbdb_version,extdb_version,totdirs,totfiles,totlinks,totextdbref,totextdbtext,totextdbvec,src,system,OS,cpu,memory,memory_type,fstype,storage,models,notes
+test1,1.0,1.0,,2,,,,,,,,,,regression,,,,,,,{"model1": 1024, "model2": 384},
+test10,10.0,10.0,,2,,,,,,,,,,regression,,cpu,,,,,,
+
+# Modify non-existant row
+$ gufi_sysinfo "search/sysinfo.db" set 2 CPU cpu
+UPDATE sysinfo SET CPU = 'cpu' WHERE rowid == 2;
+
+$ gufi_sysinfo "search/sysinfo.db" dump
+name,start,end,duration,threads,dbdb_version,extdb_version,totdirs,totfiles,totlinks,totextdbref,totextdbtext,totextdbvec,src,system,OS,cpu,memory,memory_type,fstype,storage,models,notes
+test1,1.0,1.0,,2,,,,,,,,,,regression,,,,,,,{"model1": 1024, "model2": 384},
+test10,10.0,10.0,,2,,,,,,,,,,regression,,cpu,,,,,,
+
+# Pull data using sqlite3
+$ sqlite3 "search/sysinfo.db" "SELECT name, json_extract(models, '$.model1') AS dimensions FROM sysinfo WHERE dimensions IS NOT NULL;"
+test1|1024
+
+#####################################
+# Invalid Inputs                    #
+#####################################
+# Non-existent path
+$ gufi_sysinfo "prefix/non-existent/sysinfo.db" op
+
+# Bad op
+$ gufi_sysinfo "search/sysinfo.db" op
+Error: Unknown op: op
+
+# Bad key
+$ gufi_sysinfo "search/sysinfo.db" add bad_key value
+Error: Failed to insert new row: table sysinfo has no column named bad_key
+
+# Missing add value
+$ gufi_sysinfo "search/sysinfo.db" add name
+Error: add requires key-value pairs
+
+# Missing set id
+$ gufi_sysinfo "search/sysinfo.db" set
+Error: set requires a id followed by key-value pairs
+
+# Missing set value
+$ gufi_sysinfo "search/sysinfo.db" set 0 name
+Error: set requires a id followed by key-value pairs
+
+# Missing show id
+$ gufi_sysinfo "search/sysinfo.db" show
+Error: show requires a id followed by keys
+
+# Cannot overwrite existing row - must used update
+$ gufi_sysinfo "search/sysinfo.db" add rowid 10
+Error: Failed to insert new row: UNIQUE constraint failed: sysinfo.rowid
+
+# Invalid models (JSON)
+$ gufi_sysinfo "search/sysinfo.db" add name "invalid models" models '{abc}'
+Error: Failed to insert new row: CHECK constraint failed: json_valid(models)
+
