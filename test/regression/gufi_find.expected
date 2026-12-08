@@ -780,18 +780,18 @@ $ gufi_query -a 1 -w -E "UPDATE entries SET inode = 0, uid = 1001, gid = 1001;" 
 
 
 $ gufi_find "prefix" -printf "%% %a %b %c %d %k [%g %G %u %U] %D %f %h %H %i %l %m %M %n %p %P %s %t %y\n" -type f
-% 0 0 0 1 0 [group 1001 user 1001] - old_file prefix/old_file prefix 0 664 -rw-rw-r-- 1 prefix/old_file e 0 0 f
-% 1 0 1 2 0 [group 1001 user 1001] - executable prefix/directory/executable prefix 0 777 -rwsrwxrwx 1 prefix/directory/executable ry/executable 1 1 f
-% 2 0 2 2 0 [group 1001 user 1001] - readonly prefix/directory/readonly prefix 0 444 -r--r--r-- 1 prefix/directory/readonly ry/readonly 2 2 f
-% 3 0 3 2 0 [group 1001 user 1001] - writable prefix/directory/writable prefix 0 666 -rw-rw-rwT 1 prefix/directory/writable ry/writable 3 3 f
-% 5 0 5 3 0 [group 1001 user 1001] - repeat_name prefix/directory/subdirectory/repeat_name prefix 0 664 -rw-rw-r-- 1 prefix/directory/subdirectory/repeat_name ry/subdirectory/repeat_name 5 5 f
-% 10 0 10 1 0 [group 1001 user 1001] - .hidden prefix/.hidden prefix 0 664 -rw-rw-r-- 1 prefix/.hidden 10 10 f
-% 11 0 11 2 0 [group 1001 user 1001] - leaf_file1 prefix/leaf_directory/leaf_file1 prefix 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file1 rectory/leaf_file1 11 11 f
-% 12 0 12 2 0 [group 1001 user 1001] - leaf_file2 prefix/leaf_directory/leaf_file2 prefix 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file2 rectory/leaf_file2 12 12 f
-% 14 0 14 1 0 [group 1001 user 1001] - repeat_name prefix/repeat_name prefix 0 664 -rw-rw-r-- 1 prefix/repeat_name name 14 14 f
-% 15 0 15 2 0 [group 1001 user 1001] - unusual, 'name?#" prefix/unusual#? "directory ',/unusual, 'name?#" prefix 0 664 -rw-rw-r-- 1 prefix/unusual#? "directory ',/unusual, 'name?#" #? "directory ',/unusual, 'name?#" 15 15 f
-% 1024 0 1024 1 0 [group 1001 user 1001] - 1KB prefix/1KB prefix 0 664 -rw-rw-r-- 1 prefix/1KB 1024 1024 f
-% 1048576 0 1048576 1 0 [group 1001 user 1001] - 1MB prefix/1MB prefix 0 664 -rw-rw-r-- 1 prefix/1MB 1048576 1048576 f
+% 0 0 0 1 0 [group 1001 user 1001] - old_file prefix/old_file prefix 0 664 -rw-rw-r-- 1 prefix/old_file old_file 0 0 f
+% 1 0 1 2 0 [group 1001 user 1001] - executable prefix/directory/executable prefix 0 777 -rwsrwxrwx 1 prefix/directory/executable directory/executable 1 1 f
+% 2 0 2 2 0 [group 1001 user 1001] - readonly prefix/directory/readonly prefix 0 444 -r--r--r-- 1 prefix/directory/readonly directory/readonly 2 2 f
+% 3 0 3 2 0 [group 1001 user 1001] - writable prefix/directory/writable prefix 0 666 -rw-rw-rwT 1 prefix/directory/writable directory/writable 3 3 f
+% 5 0 5 3 0 [group 1001 user 1001] - repeat_name prefix/directory/subdirectory/repeat_name prefix 0 664 -rw-rw-r-- 1 prefix/directory/subdirectory/repeat_name directory/subdirectory/repeat_name 5 5 f
+% 10 0 10 1 0 [group 1001 user 1001] - .hidden prefix/.hidden prefix 0 664 -rw-rw-r-- 1 prefix/.hidden .hidden 10 10 f
+% 11 0 11 2 0 [group 1001 user 1001] - leaf_file1 prefix/leaf_directory/leaf_file1 prefix 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file1 leaf_directory/leaf_file1 11 11 f
+% 12 0 12 2 0 [group 1001 user 1001] - leaf_file2 prefix/leaf_directory/leaf_file2 prefix 0 664 -rw-rw-r-- 1 prefix/leaf_directory/leaf_file2 leaf_directory/leaf_file2 12 12 f
+% 14 0 14 1 0 [group 1001 user 1001] - repeat_name prefix/repeat_name prefix 0 664 -rw-rw-r-- 1 prefix/repeat_name repeat_name 14 14 f
+% 15 0 15 2 0 [group 1001 user 1001] - unusual, 'name?#" prefix/unusual#? "directory ',/unusual, 'name?#" prefix 0 664 -rw-rw-r-- 1 prefix/unusual#? "directory ',/unusual, 'name?#" unusual#? "directory ',/unusual, 'name?#" 15 15 f
+% 1024 0 1024 1 0 [group 1001 user 1001] - 1KB prefix/1KB prefix 0 664 -rw-rw-r-- 1 prefix/1KB 1KB 1024 1024 f
+% 1048576 0 1048576 1 0 [group 1001 user 1001] - 1MB prefix/1MB prefix 0 664 -rw-rw-r-- 1 prefix/1MB 1MB 1048576 1048576 f
 
 $ gufi_find -empty path_after_expression 2>&1 | grep "RuntimeError:"
 RuntimeError: gufi_find: unknown predicate `path_after_expression'

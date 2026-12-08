@@ -445,7 +445,7 @@ def parse_escape(fmt, i):
 
     return '\'{0}\''.format(gufi_common.single_quotes(ret)), i + 1
 
-def parse_directives(fmt, fmt_len, i, path):
+def parse_directives(fmt, fmt_len, i, path, indexroot_len):
     # pylint: disable=too-many-branches,too-many-statements
     # unterminated directive prints ''; behavior is undefined in GNU find
     if i >= fmt_len:
@@ -504,7 +504,12 @@ def parse_directives(fmt, fmt_len, i, path):
     elif ret == 'p':
         ret = path
     elif ret == 'P':
-        ret = 'printf(\'%{{0}}s\', substr({0}, length(starting_point()) + 2))'.format(path) # 2 because indexes start at 1
+        # path already has indexroot/ stripped by INDEXROOT_LEN (= len(indexroot) + 2).
+        # starting_point() returns indexroot/basename. We want to strip basename/ from path.
+        #   len(basename) = length(starting_point()) - len(indexroot) - 1  (the -1 is the slash between them)
+        #   start position = len(basename) + 2                              (skip basename + slash, +1 for 1-indexing)
+        #   = length(starting_point()) - INDEXROOT_LEN + 3
+        ret = 'printf(\'%{{0}}s\', substr({0}, length(starting_point()) - {1}))'.format(path, indexroot_len - 3)
     elif ret == 's':
         ret = 'printf(\'%{0}u\', size)'
     elif ret == 'S':
@@ -533,7 +538,7 @@ def parse_directives(fmt, fmt_len, i, path):
 
     return ret.format(width), i + 1
 
-def build_output(args, name):
+def build_output(args, name, indexroot_len):
     '''Build the output columns SELECT clause'''
     output = [name]
 
@@ -552,7 +557,7 @@ def build_output(args, name):
                 column, i = parse_escape(fmt, i + 1)
                 cols += [column]
             elif fmt[i] == '%':
-                column, i = parse_directives(fmt, fmt_len, i + 1, name)
+                column, i = parse_directives(fmt, fmt_len, i + 1, name, indexroot_len)
                 cols += [column]
             else:
                 cols += ['\'{0}\''.format(gufi_common.single_quotes(fmt[i]))]
@@ -903,7 +908,7 @@ def gen_cmd(config, args, paths, extra_query_flags=None):
                                     build_order_by(args),
                                     args.num_results))
 
-        G = gufi_common.build_query(build_output(args, 'name'),
+        G = gufi_common.build_query(build_output(args, 'name', INDEXROOT_LEN),
                                     [gufi_common.AGGREGATE_NAME],
                                     None,
                                     build_group_by(args),
@@ -922,14 +927,14 @@ def gen_cmd(config, args, paths, extra_query_flags=None):
             '-G', G
         ]
     else:
-        S = gufi_common.build_query(build_output(args, VRSUMMARY_NAME),
+        S = gufi_common.build_query(build_output(args, VRSUMMARY_NAME, INDEXROOT_LEN),
                                     [gufi_common.VRSUMMARY],
                                     build_where(args, gufi_common.VRSUMMARY, basename),
                                     build_group_by(args),
                                     build_order_by(args),
                                     args.num_results)
 
-        E = gufi_common.build_query(build_output(args, VRPENTRIES_NAME),
+        E = gufi_common.build_query(build_output(args, VRPENTRIES_NAME, INDEXROOT_LEN),
                                     [gufi_common.VRPENTRIES],
                                     build_where(args, gufi_common.VRPENTRIES, basename),
                                     build_group_by(args),
