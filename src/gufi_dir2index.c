@@ -466,7 +466,7 @@ int main(int argc, char *argv[]) {
 
         /* miscellaneous flags */
         FLAG_EXTERNAL_ATTACH_VALIDATE, FLAG_PLUGIN,
-        FLAG_USE_EXACT_PATH, FLAG_NO_ENTRIES,
+        FLAG_USE_EXACT_PATH, FLAG_NO_ENTRIES, FLAG_SKIP_INDEX_PARENT,
 
         /* memory usage flags */
         FLAG_TARGET_MEMORY, FLAG_SWAP_PREFIX, FLAG_SUBDIR_LIMIT,
@@ -516,20 +516,22 @@ int main(int argc, char *argv[]) {
         goto cleanup;
     }
 
-    /*
-     * create empty db.db in index parent (this file is placed in
-     * "${dst}/db.db"; index is placed in "${dst}/$(basename ${src}))"
-     * so that when querying "${dst}", no error is printed
-     */
-    if (create_empty_dbdb(&pa.db, &pa.index_parent, geteuid(), getegid()) != 0) {
-        rc = EXIT_FAILURE;
-        goto free_db;
-    }
+    if (!pa.in.skip_index_parent) {
+        /*
+         * create empty db.db in index parent (this file is placed in
+         * "${dst}/db.db"; index is placed in "${dst}/$(basename ${src}))"
+         * so that when querying "${dst}", no error is printed
+         */
+        if (create_empty_dbdb(&pa.db, &pa.index_parent, geteuid(), getegid()) != 0) {
+            rc = EXIT_FAILURE;
+            goto free_db;
+        }
 
-    /* insert a summary row for the index parent so treesummary works at that level */
-    if (insert_index_parent_summary(&pa.index_parent) != 0) {
-        rc = EXIT_FAILURE;
-        goto free_db;
+        /* insert a summary row for the index parent so treesummary works at that level */
+        if (insert_index_parent_summary(&pa.index_parent) != 0) {
+            rc = EXIT_FAILURE;
+            goto free_db;
+        }
     }
 
     init_template_db(&pa.xattr);

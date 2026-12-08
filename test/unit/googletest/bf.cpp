@@ -116,6 +116,7 @@ static const std::string no_print_errno              = "--no-print-errno"; stati
 static const std::string no_print_sql_on_err         = "--no-print-sql-on-err";
 static const std::string old_trace_format            = "--old-trace-format";
 static const std::string use_exact_path              = "--use-exact-path";
+static const std::string skip_index_parent           = "--skip-index-parent";
 static const std::string global_db                   = "--global-db";
 static const std::string global_db_arg0 = "CREATE TABLE global(i INTEGER);";
 static const std::string global_db_arg1 = "INSERT INTO  global VALUES (1);";
@@ -216,6 +217,7 @@ static void check_input(const int /* argc */, const char **argv,
     EXPECT_EQ(in->no_print_sql_on_err,                        flags);
     EXPECT_EQ(in->old_trace_format,                           flags);
     EXPECT_EQ(in->use_exact_path,                             flags);
+    EXPECT_EQ(in->skip_index_parent,                          flags);
     #if HAVE_ZLIB
     EXPECT_EQ(in->compress,                                   flags);
     #endif
@@ -405,7 +407,7 @@ TEST(parse_cmd_line, debug) {
         FLAG_TERSE, FLAG_DRY_RUN, FLAG_NO_ENTRIES, FLAG_ROLLUP_LIMIT,
         FLAG_ROLLUP_DELETE_BELOW, FLAG_SKIP_FILE, FLAG_DONT_REPROCESS, FLAG_NO_PRINT_ERRNO,
         FLAG_NO_PRINT_SQL_ON_ERR, FLAG_OLD_TRACE_FORMAT,
-        FLAG_USE_EXACT_PATH, FLAG_GLOBAL_DB, FLAG_TARGET_MEMORY,
+        FLAG_USE_EXACT_PATH, FLAG_SKIP_INDEX_PARENT, FLAG_GLOBAL_DB, FLAG_TARGET_MEMORY,
         FLAG_SUBDIR_LIMIT, FLAG_SWAP_PREFIX, FLAG_PATH_LIST,
         #ifdef HAVE_ZLIB
         FLAG_COMPRESS,
@@ -460,6 +462,7 @@ TEST(parse_cmd_line, debug) {
         no_print_sql_on_err.c_str(),
         old_trace_format.c_str(),
         use_exact_path.c_str(),
+        skip_index_parent.c_str(),
         global_db.c_str(), global_db_arg0.c_str(), global_db_arg1.c_str(),
         target_memory.c_str(), target_memory_arg.c_str(),
         subdir_limit.c_str(), subdir_limit_arg.c_str(),
@@ -498,7 +501,7 @@ TEST(parse_cmd_line, flags) {
         FLAG_SUSPECT_STAT, FLAG_KEEP_MATIME, FLAG_READ_WRITE,
         FLAG_TERSE, FLAG_DRY_RUN, FLAG_NO_ENTRIES, FLAG_DONT_REPROCESS,
         FLAG_NO_PRINT_SQL_ON_ERR, FLAG_OLD_TRACE_FORMAT,
-        FLAG_USE_EXACT_PATH,
+        FLAG_USE_EXACT_PATH, FLAG_SKIP_INDEX_PARENT,
         #ifdef HAVE_ZLIB
         FLAG_COMPRESS,
         #endif
@@ -523,6 +526,7 @@ TEST(parse_cmd_line, flags) {
         no_print_sql_on_err.c_str(),
         old_trace_format.c_str(),
         use_exact_path.c_str(),
+        skip_index_parent.c_str(),
         #ifdef HAVE_ZLIB
         compress.c_str(),
         #endif

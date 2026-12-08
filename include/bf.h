@@ -265,6 +265,10 @@ extern "C" {
 #define FLAG_NO_ENTRIES_LONG "no-entries"
 #define FLAG_NO_ENTRIES {FLAG_NO_ENTRIES_LONG, no_argument, NULL, FLAG_NO_ENTRIES_SHORT}
 
+#define FLAG_SKIP_INDEX_PARENT_SHORT (FLAG_GROUP_MISC + 22)
+#define FLAG_SKIP_INDEX_PARENT_LONG "skip-index-parent"
+#define FLAG_SKIP_INDEX_PARENT {FLAG_SKIP_INDEX_PARENT_LONG, no_argument, NULL, FLAG_SKIP_INDEX_PARENT_SHORT}
+
 /* memory utilization flags */
 
 #define FLAG_OUTPUT_BUFFER_SIZE_SHORT (FLAG_GROUP_MEM + 0)
@@ -537,6 +541,7 @@ struct input {
     int  no_print_sql_on_err;      /* if there is an SQL error, do not print the SQL in the error message */
     int  old_trace_format;         /* used to read old traces only - do not generate new traces with the old format */
     int use_exact_path;            /* create index at <search>/<path>, not <search>/$(basename <path>)*/
+    int skip_index_parent;         /* omit db.db in the destination directory */
     struct {                       /* globally accessible in-memory database */
         str_t create;              /* need to split so that inserts do not get called during */
         str_t insert;              /* column discovery in gufi_query/handle_sql and gufi_vt */

@@ -211,6 +211,10 @@ Splitting 4 paths into 5 groups of max size 1
     Process upper directories on 127.0.0.1
 Waiting for ssh jobs to complete
 
+# Count root summaries in the index parent
+$ sqlite3 "search2/db.db" 'SELECT COUNT(*) FROM summary WHERE isroot = 1;'
+1
+
 # Query Index
 $ gufi_query_distributed --ssh "ssh" --gufi_query "gufi_query" --threads 2 --delim "|" "find.sh" ssh "hostfile" 1 "search2/prefix" -S "SELECT rpath(sname, sroll), mtime FROM vrsummary;" -E "SELECT rpath(sname, sroll, name), mtime FROM vrpentries;" --output_prefix "output"
 Splitting 4 paths into 5 groups of max size 1
@@ -306,6 +310,10 @@ Using existing files
     Range 4: Contents of path_list.4 on localhost
     Process upper directories on 127.0.0.1
 Waiting for ssh jobs to complete
+
+# Report an SSH worker failure when a group file is missing
+$ gufi_treesummary_all_distributed --ssh "ssh" --gufi_treesummary_all "gufi_treesummary_all" --use-existing-group-files "parallel_find.sh" ssh "hostfile" 1 "search2/prefix" >/dev/null 2>&1 || echo $?
+1
 
 # Generate treesummary tables
 $ gufi_treesummary_all_distributed --ssh "ssh" --gufi_treesummary_all "gufi_treesummary_all" --use-existing-group-files "parallel_find.sh" ssh "hostfile" 1 "search2/prefix" 2>/dev/null

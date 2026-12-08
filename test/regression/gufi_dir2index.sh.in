@@ -184,6 +184,8 @@ echo "# partial indexing (first half)"
 run_no_sort "rm -r \"${SEARCH}\""
 run_no_sort "cat \"${DISTRIBUTED_0}\""
 run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} --path-list \"${DISTRIBUTED_0}\" --min-level ${DISTRIBUTED_LEVEL} \"${SRCDIR}\" \"${SEARCH}\""
+# A subtree worker owns only the databases below the index root.
+run_sort "find \"${INDEXROOT}\" -name db.db"
 run_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${INDEXROOT}\""
 echo "# ######################################"
 echo

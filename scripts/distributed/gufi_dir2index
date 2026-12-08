@@ -63,13 +63,16 @@
 
 import gufi_distributed
 
-def subtree_cmd(args, filename, _idx, _target):
+def subtree_cmd(args, filename, idx, _target):
+    # The upper-directory job owns the destination db.db. At level zero
+    # there is no upper-directory job, so the first subtree job owns it.
+    parent_flags = ['--skip-index-parent'] if args.level or idx else []
     return [
         args.gufi_dir2index,
         '--threads', str(args.threads),
         '--min-level', str(args.level),
         '--path-list', filename,
-    ] + gufi_distributed.use_exact_path(args) + [
+    ] + parent_flags + gufi_distributed.use_exact_path(args) + [
         args.input_dir,
         args.output_dir,
     ]

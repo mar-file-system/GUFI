@@ -157,7 +157,11 @@ cleanup() {
     rm -rf "${SEARCH2}" "${HOSTFILE}" "${PATH_LIST}" "${groups[@]}" "${slurm_files[@]}" "slurm.fake-5.out" "${ssh_files[@]}" "${traces[@]}"
 }
 
+SBATCH_QUEUE="$(mktemp -d)"
+export SBATCH_QUEUE
+
 cleanup_exit() {
+    rm -rf "${SBATCH_QUEUE}"
     cleanup
     setup_cleanup
 }
@@ -254,6 +258,9 @@ generate_hostfile
 echo "# Index Source Tree"
 run_no_sort "${GUFI_DIR2INDEX_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_dir2index \"${GUFI_DIR2INDEX}\" \"${PARALLEL_FIND_SH}\" ssh \"${HOSTFILE}\" ${DISTRIBUTED_LEVEL} \"${SRCDIR}\" \"${SEARCH2}\" 2>/dev/null"
 
+echo "# Count root summaries in the index parent"
+run_no_sort "${SQLITE3} \"${SEARCH2}/db.db\" 'SELECT COUNT(*) FROM summary WHERE isroot = 1;'"
+
 echo "# Query Index"
 run_no_sort "${GUFI_QUERY_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_query \"${GUFI_QUERY}\" --threads ${THREADS} --delim \"${DELIM}\" \"${FIND_SH}\" ssh \"${HOSTFILE}\" ${DISTRIBUTED_LEVEL} \"${INDEXROOT2}\" -S \"SELECT rpath(sname, sroll), mtime FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name), mtime FROM vrpentries;\" --output_prefix \"output\""
 
@@ -283,6 +290,12 @@ run_no_sort "@DIFF@ <(${GUFI_QUERY} -d \"${DELIM}\" -S \"SELECT rpath(sname, sro
 
 echo "# Use existing group files (path_list.4 does not exist)"
 run_no_sort "${GUFI_DIR2INDEX_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_dir2index \"${GUFI_DIR2INDEX}\" --use-existing-group-files \"${FIND_SH}\" ssh \"${HOSTFILE}\" ${DISTRIBUTED_LEVEL} \"${SRCDIR}\" \"${SEARCH2}\" 2>/dev/null | tail -n 9"
+
+echo "# Report an SSH worker failure when a group file is missing"
+run_no_sort "${GUFI_TREESUMMARY_ALL_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_treesummary_all \"${GUFI_TREESUMMARY_ALL}\" --use-existing-group-files \"${PARALLEL_FIND_SH}\" ssh \"${HOSTFILE}\" ${DISTRIBUTED_LEVEL} \"${INDEXROOT2}\" >/dev/null 2>&1 || echo \$?"
+
+# The fifth worker has no paths in the successful runs below.
+touch "${PATH_LIST}.4"
 
 echo "# Generate treesummary tables"
 run_no_sort "${GUFI_TREESUMMARY_ALL_DISTRIBUTED} --ssh \"${SSH_FAKE}\" --gufi_treesummary_all \"${GUFI_TREESUMMARY_ALL}\" --use-existing-group-files \"${PARALLEL_FIND_SH}\" ssh \"${HOSTFILE}\" ${DISTRIBUTED_LEVEL} \"${INDEXROOT2}\" 2>/dev/null"

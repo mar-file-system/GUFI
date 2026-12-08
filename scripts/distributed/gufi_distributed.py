@@ -109,13 +109,15 @@ def handle_slurm_procs(args, jobids):
                 '--nodes=1',
                 '--nodelist={0}'.format(args.hosts[1])]
     if len(after) != 0:
-        wait_cmd += ['--dependency', 'after:' + after]
+        wait_cmd += ['--dependency', 'afterany:' + after]
     wait_cmd += ['--wait', '/dev/stdin']
 
     with subprocess.Popen(wait_cmd,
                           stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE) as wait:
-        wait.communicate(input=' '.join(['#!/usr/bin/env', 'bash']).encode('utf-8'))
+        wait.communicate(input=b'#!/usr/bin/env bash\n')
+        if wait.returncode:
+            raise subprocess.CalledProcessError(wait.returncode, wait_cmd)
 
     return jobids
 
@@ -141,6 +143,9 @@ def handle_ssh_procs(_args, procs):
                 continue
 
             jobids += [proc.pid]
+
+    if len(jobids) != len(procs):
+        sys.exit(1)
 
     return jobids
 
@@ -361,7 +366,7 @@ def parse_args(name, desc):
     parser.add_argument('--group-file-prefix',   metavar='path',
                         type=str,
                         default='path_list',
-                        help='Prefix for file containing paths to be processed by one node')
+                        help='Group file prefix. Use a distinct prefix for each concurrent run in the same directory.')
 
     group = parser.add_mutually_exclusive_group()
 

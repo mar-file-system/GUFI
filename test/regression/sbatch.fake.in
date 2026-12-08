@@ -67,47 +67,75 @@ set -e
 
 # https://stackoverflow.com/a/14203146
 # Bruno Bronosky
-POSITIONAL=()
+deps=()
 while [[ $# -gt 0 ]]
 do
-key="$1"
+    key="$1"
 
-case $key in
-    --nodes=*|--nodelist=*|--wait)
-        ;;
-    --nodes|--nodelist|--dependency)
-        shift # past value
-        ;;
-    *)    # unknown option
-        POSITIONAL+=("$1") # save it in an array for later
-        ;;
-esac
+    case ${key} in
+        --nodes=*|--nodelist=*|--wait)
+            ;;
+        --nodes|--nodelist)
+            shift # past value
+            ;;
+        --dependency)
+            if [[ "$2" != afterany:* ]]
+            then
+                exit 1
+            fi
+            IFS=: read -r -a deps <<< "${2#afterany:}"
+            shift # past value
+            ;;
+        *) # start of the job command
+            break
+            ;;
+    esac
     shift # past flag
 done
-set -- "${POSITIONAL[@]}" # restore positional parameters
 
 prefix="slurm.fake-"
 suffix=".out"
 
-# tests only expect up to 5 files
-jobid=0
-while (( jobid < 5 ))
-do
-    if [[ ! -f "${prefix}${jobid}${suffix}" ]]
-    then
-        break
-    fi
-
-    jobid=$(( jobid + 1 ))
-done
-
-out="${prefix}${jobid}${suffix}"
-
 if [[ "$1" == "/dev/stdin" ]]
 then
-    bash </dev/stdin
-else
-    "$@"
-fi > "${out}" || true # always return a job id
+    # check every dependency before starting any jobs
+    for jobid in "${deps[@]}"
+    do
+        if [[ ! "${jobid}" =~ ^[0-9]+$ || ! -f "${SBATCH_QUEUE}/${jobid}" ]]
+        then
+            exit 1
+        fi
+    done
 
-echo "${jobid}"
+    # start the whole group before waiting for any job
+    pids=()
+    for jobid in "${deps[@]}"
+    do
+        out="${prefix}${jobid}${suffix}"
+        bash "${SBATCH_QUEUE}/${jobid}" </dev/null > "${out}" 2>&1 &
+        pids+=("$!")
+    done
+
+    for pid in "${pids[@]}"
+    do
+        wait "${pid}" || true # afterany includes failed jobs
+    done
+
+    for jobid in "${deps[@]}"
+    do
+        rm "${SBATCH_QUEUE}/${jobid}"
+    done
+
+    # run the stdin script once its dependencies have finished
+    bash
+else
+    jobid=0
+    while [[ -e "${SBATCH_QUEUE}/${jobid}" ]]
+    do
+        jobid=$(( jobid + 1 ))
+    done
+
+    # quote each argument so the wait invocation can run the original command
+    printf '%q ' "$@" > "${SBATCH_QUEUE}/${jobid}"
+    echo "${jobid}" # always return a job id for a submission
+fi

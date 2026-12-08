@@ -14,6 +14,7 @@ options:
       --plugin <entrypoint>:<path>  plugin library for modifying tree processing
       --use-exact-path              create the index under the exact source path that was passed in instead of just the basename
       --no-entries                  do not index file entries
+      --skip-index-parent           skip the destination directory's db.db
       --target-memory <bytes>       target memory utilization (soft limit)
       --swap-prefix <path>          File name prefix for swap files
       --subdir-limit <count>        Number of subdirectories allowed to be enqueued for parallel processing. Any remainders will be processed serially
@@ -277,6 +278,11 @@ $ gufi_dir2index -n 2 --path-list "distributed.0" --min-level 1 "prefix" "search
 Creating GUFI tree search with 2 threads
 Total Dirs:          3
 Total Non-Dirs:      5
+
+$ find "prefix" -name db.db
+prefix/directory/db.db
+prefix/directory/subdirectory/db.db
+prefix/empty_directory/db.db
 
 $ gufi_query -d " " -S "SELECT rpath(sname, sroll) FROM vrsummary;" -E "SELECT rpath(sname, sroll, name) FROM vrpentries;" "prefix"
 prefix/directory
