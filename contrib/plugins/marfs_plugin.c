@@ -575,10 +575,25 @@ static int cleanup_marfs_index(void) {
     const str_t rn_base = get_basename(g_state.root_namespace);
     const str_t mm_base = get_basename(g_state.marfs_mountpoint);
 
-        if (rename_index_root(rn_base, mm_base, 0) != 0) {
-            return -1;
-        }
-    
+    char* rn_path = join_path(g_state.index_parent, rn_base);
+    char* mm_path = join_path(g_state.index_parent, mm_base);
+
+    if (!mm_path || !rn_path) {
+        fprintf(stderr, "join_path failed\n");
+        free(mm_path);
+        free(rn_path);
+        return -1;
+    }
+
+    if (rename(rn_path, mm_path) != 0) {
+        fprintf(stderr, "rename('%s' -> '%s') failed: %s\n", rn_path, mm_path, strerror(errno));
+        free(mm_path);
+        free(rn_path);
+        return -1;
+    }
+
+    free(mm_path);
+    free(rn_path);
 
     return ret;
 }
@@ -621,9 +636,6 @@ static int revert_marfs_index(void) {
 
         free(source_path);
     }
-
-    free(mm_path);
-    free(rn_path);
 
     return ret;
 }
