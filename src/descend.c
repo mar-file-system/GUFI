@@ -74,8 +74,8 @@ OF SUCH DAMAGE.
 #ifdef QPTPOOL_SWAP
 static int work_serialize_and_free(const int fd, QPTPool_f func, void *work, size_t *size) {
     struct work *w = (struct work *) work;
-    const size_t len = w->compressed.yes?w->compressed.len:sizeof(*w);
-
+    const size_t len = w->compressed.yes?w->compressed.len:struct_work_size(w);
+    
     return QPTPool_generic_serialize_and_free(fd, func, work, len, size);
 }
 #endif
