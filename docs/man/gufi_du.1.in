@@ -65,7 +65,7 @@
 .Os Linux
 .Sh NAME
 .Nm gufi_du
-.Nd estimate file space usage
+.Nd estimate indexed file space usage like GNU du
 .Sh SYNOPSIS
 .Nm
 .Op options
@@ -82,8 +82,8 @@ gufi_du differs from
 
 Note that a treesummary table MUST be available at the input path.
 .Xr gufi_du 1 does not recurse down into the tree to get sizes of an individual subtree. treesummary tables are meant to amortize that cost. Run
-.Xr gufi_treesummary 1
-.Xr gufi_treesummary_all 1 or
+.Xr gufi_treesummary 1 ,
+.Xr gufi_treesummary_all 1 , or
 .Xr gufi_rollup 1 to generate treesummary tables.
 
 If a treesummary table is not available,
@@ -99,25 +99,25 @@ The input arguments and output are intended to be reminiscent of GNU
 .Bl -tag -width -indent
 .It Fl -help
 show this help message and exit
-.It Fl v, -version
+.It Fl v , Fl -version
 show program's version number and exit
 .It Fl -apparent-size
 print apparent sizes, rather than disk usage; although the apparent size is usually
 smaller, it may be larger due to holes in ('sparse') files, internal fragmentation,
 indirect blocks, and the like
-.It Fl B\ SIZE, -block-size\ SIZE
+.It Fl B , Fl -block-size Li <SIZE>
 scale sizes by SIZE before printing them
-.It Fl c, -total
+.It Fl c , Fl -total
 produce a grand total
-.It Fl h, -human-readable
+.It Fl h , Fl -human-readable
 print sizes in human readable format (e.g., 1K 234M 2G)
 .It Fl -inodes
 list inode usage information instead of block usage
-.It Fl S, -separate-dirs
+.It Fl S , Fl -separate-dirs
 for directories do not include size of subdirectories
-.It Fl s, -summarize
+.It Fl s , Fl -summarize
 display only a total for each argument
-.It Fl V, -verbose
+.It Fl V , Fl -verbose
 Show the gufi_query being executed
 .El
 

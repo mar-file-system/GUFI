@@ -82,6 +82,7 @@ is highly parallelizable.
 
 \subsection{Directly Indexing a Filesystem}
 \input{sections/gufi_dir2index}
+
 \subsection{Indirectly Indexing a Filesystem}
 \input{sections/tracefile}
 \input{sections/gufi_dir2trace}
@@ -92,21 +93,22 @@ In addition to indirectly indexing a filesystem by creating trace
 files and then moving them to another node before constructing the
 index, it is also possible to stream trace files to another node and
 create the index. If the trace name passed into \gufidirtrace is
-``-'', its output will be written to \stdout. If the trace name passed
-into \gufitraceindex is ``-'', it will read from \stdin. This allows
-for the index of trees to be placed on a different node in a single
-line: \\
+\doublequoted{-}, its output will be written to \stdout. If the trace
+name passed into \gufitraceindex is \doublequoted{-}, it will read
+from \stdin. This allows for the index of trees to be placed on a
+different node in a single line: \\
 
-\noindent \texttt{ssh} \texttt{remote "} \gufidirtrace \texttt{dir... -" > } \gufitraceindex \texttt{- GUFI\_tree\_parent}
+\begin{verbatim}
+ssh remote 'gufi_dir2trace dir -' | gufi_trace2index - index_root
+\end{verbatim}
 
 \subsection{Index Placement}
-The output (final positional) argument to \gufidirindex and
-\gufitraceindex does not point to the directory where the index
-starts. Rather, it points to the parent directory of where the index
-starts\footnote{An empty db.db file is also placed here.}. This was
-done in order to allow for users to pick the name of their GUFI search
-space while leaving the index's top-most directory with the same name
-as the source tree's top-most directory.
+The last argument to \gufidirindex and \gufitraceindex names the
+index root under which the GUFI tree is built. This lets users choose
+the name of their GUFI search space while keeping the source
+directory's name at the root of the GUFI tree. For example,
+\gufidirindex \texttt{dir index\_root} places the GUFI tree root at
+\texttt{index\_root/dir}.
 
 Placing multiple indexes under the same prefix is as simple as
 maintaining the same output argument with different inputs

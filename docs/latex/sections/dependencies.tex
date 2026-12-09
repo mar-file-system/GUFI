@@ -78,7 +78,9 @@ optional features.
   AI packages are built) \\
   \hline
   C++ Compiler & No & C++17 support - g++ 11, clang++-5, or newer
-  \hfill \\
+  (needed for googletest and AI modules) \hfill \\
+  \hline
+  OpenMP & No & Required only when \texttt{DEP\_AI=On} \\
   \hline
   CMake & Yes & Version 3.20 or higher \\
   \hline
@@ -91,7 +93,7 @@ optional features.
   flock & Yes & \\
   \hline
   getfattr & Yes & attr package \\
-  & & \texttt{xattr -w} on OSX \\
+  & & \texttt{xattr -p} on OSX \\
   \hline
   git & No & Only needed if configuring with \texttt{DEP\_AI=On} \\
   \hline

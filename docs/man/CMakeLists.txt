@@ -62,22 +62,32 @@
 
 set(LOCAL_REMOTE_MAN_PAGES
   gufi_du.1
-  gufi_getfattr.1
   gufi_find.1
+  gufi_getfattr.1
   gufi_ls.1
   gufi_query.1
+  gufi_query_multiple_remotes.1
   gufi_stat.1
   gufi_stats.1
 )
 
 set(LOCAL_MAN_PAGES
   gufi_dir2index.1
+  gufi_dir2index_distributed.1
   gufi_dir2trace.1
   gufi_incremental_update.1
+  gufi_index2dir.1
+  gufi_rollup.1
+  gufi_rollup_topdown.1
   gufi_sqlite3.1
+  gufi_trace2dir.1
   gufi_trace2index.1
   gufi_treesummary.1
   gufi_treesummary_all.1
+  gufi_unrollup.1
+  parallel_cpr.1
+  parallel_find.1
+  parallel_rmr.1
   querydbs.1
 )
 
@@ -85,9 +95,9 @@ set(LOCAL_MAN_PAGES
 foreach(MAN_PAGE ${LOCAL_MAN_PAGES} ${LOCAL_REMOTE_MAN_PAGES})
   set(MAN_PAGE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/${MAN_PAGE}.in")
   set(MAN_PAGE_DST "${CMAKE_CURRENT_BINARY_DIR}/${MAN_PAGE}")
+  set(INSTALL_CONFIG "${CONFIG}")
   configure_file("${MAN_PAGE_SRC}" "${MAN_PAGE_DST}" @ONLY)
   string(REGEX MATCH "[^.]+$" SECTION "${MAN_PAGE}")
-  set(INSTALL_CONFIG "${CONFIG}")
   install(FILES "${MAN_PAGE_DST}"
     DESTINATION "${MAN}/man${SECTION}"
     COMPONENT Local)
@@ -97,14 +107,25 @@ endforeach()
 foreach(MAN_PAGE ${LOCAL_REMOTE_MAN_PAGES})
   set(MAN_PAGE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/${MAN_PAGE}.in")
   set(MAN_PAGE_DST "${CMAKE_CURRENT_BINARY_DIR}/remote_${MAN_PAGE}")
+  set(INSTALL_CONFIG "${REMOTE_CONFIG}")
   configure_file("${MAN_PAGE_SRC}" "${MAN_PAGE_DST}" @ONLY)
   string(REGEX MATCH "[^.]+$" SECTION "${MAN_PAGE}")
-  set(INSTALL_CONFIG "${REMOTE_CONFIG}")
   install(FILES "${MAN_PAGE_DST}"
     DESTINATION "${REMOTE_MAN}/man${SECTION}"
     COMPONENT Remote
     RENAME "${MAN_PAGE}"
     EXCLUDE_FROM_ALL)  # do not install man pages a second time if running 'make install'
+endforeach()
+
+foreach(MAN_ALIAS
+    gufi_dir2trace_distributed
+    gufi_query_distributed
+    gufi_rollup_distributed
+    gufi_treesummary_all_distributed
+    gufi_unrollup_distributed
+)
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/gufi_dir2index_distributed.1"
+    DESTINATION "${MAN}/man1" COMPONENT Local RENAME "${MAN_ALIAS}.1")
 endforeach()
 
 # CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION needs to be sent all the way to the root scope

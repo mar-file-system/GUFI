@@ -67,9 +67,10 @@
 \gufiquery processes each directory in parallel, passing user provided
 SQL statements to the current directory's database. Because of this,
 callers will need to know about GUFI's database and table schemas. We
-expect only ``advanced'' users such as administrators and developers
-to use \gufiquery directly. Users who do not know how GUFI functions
-may call \gufiquery, but might not be able to use it properly.
+expect only \doublequoted{advanced} users such as administrators and
+developers to use \gufiquery directly. Users who do not know how GUFI
+functions may call \gufiquery, but might not be able to use it
+properly.
 
 \subsubsection{Flags}
 
@@ -83,26 +84,27 @@ may call \gufiquery, but might not be able to use it properly.
   \hline
   -v, -{}-version & version \\
   \hline
-  -n, -{}-threads \textless n\textgreater & number of threads (default: 1) \\
+  -n, -{}-threads \textless n\textgreater & number of threads \\
+  \hline
+  -{}-global-db & SQL to set up global table(s) that will be \\
+  \ \ \ \textless Create SQL\textgreater & accessible at all times.
+    ATTACH-ed with \\
+  \ \ \ \textless Insert SQL\textgreater & \singlequoted{global}
+    namespace \\
   \hline
   -I \textless SQL\_init\textgreater & SQL init \\
   \hline
-  -T \textless SQL tsum\textgreater & SQL for tree-summary table \\
+  -T \textless SQL\_tsum\textgreater & SQL for tree-summary table \\
   \hline
-  -S \textless SQL sum\textgreater & SQL for summary table \\
+  -S \textless SQL\_sum\textgreater & SQL for summary table \\
   \hline
-  -E \textless SQL ent\textgreater & SQL for entries table \\
+  -E \textless SQL\_ent\textgreater & SQL for entries table \\
   \hline
-  -J \textless SQL\_interm\textgreater & SQL for intermediate
-    results (no default. ex.: \texttt{INSERT INTO \textless
-    aggregate table name\textgreater \ SELECT * FROM \textless
-    intermediate table name\textgreater}) \\
+  -J \textless SQL\_interm\textgreater & SQL for intermediate results \\
   \hline
   -K \textless create aggregate\textgreater & SQL to create the final aggregation table \\
   \hline
-  -G \textless SQL\_aggregate\textgreater & SQL for aggregated
-    results (no default. ex.: \texttt{SELECT * FROM
-    \textless aggregate table name\textgreater}) \\
+  -G \textless SQL\_aggregate\textgreater & SQL for aggregated results \\
   \hline
   -F \textless SQL\_fin\textgreater & SQL cleanup \\
   \hline
@@ -116,9 +118,9 @@ may call \gufiquery, but might not be able to use it properly.
   & 1 - skip T, run S and E whether or not a row was returned (old -a) \\
   & 2 - run T, S, and E whether or not a row was returned \\
   \hline
-  -{}-min-level \textless n\textgreater & minimum level to descend to \\
+  -{}-min-level \textless n\textgreater & minimum level to go down \\
   \hline
-  -{}-max-level \textless n\textgreater & maximum level to descend to \\
+  -{}-max-level \textless n\textgreater & maximum level to go down \\
   \hline
   -{}-path-list \textless filename\textgreater & File containing paths at
   single level to walk (not including starting path). If -{}-min-level
@@ -134,11 +136,17 @@ may call \gufiquery, but might not be able to use it properly.
   \ \ \ \textless template\textgreater.\textless table\textgreater & template + table name, \\
   \ \ \ \textless view\textgreater & and the resultant view \\
   \hline
+  -{}-internal-copy & Test SQL should return at least one row in order to \\
+  \ \ \ \textless Test SQL\textgreater & indicate that the Copy SQL
+    should be run. Results \\
+  \ \ \ \textless Copy SQL\textgreater & from Test SQL are not printed \\
+  \hline
   -{}-external-copy & Copy data from external databases in \\
   \ \ \ \textless basename pattern\textgreater & current directory into an in-memory \\
   \ \ \ \textless SQL\textgreater & table created in -I \\
   \hline
-  -{}-plugin \textless entrypoint\textgreater:\textless path\textgreater & plugin library for modifying db entries \\
+  -{}-plugin \textless entrypoint\textgreater:\textless path\textgreater &
+    plugin library for modifying tree processing \\
   \hline
   -w, -{}-read-write & open the database files in read-write mode instead of read only mode \\
   \hline
@@ -146,30 +154,38 @@ may call \gufiquery, but might not be able to use it properly.
   \hline
   -{}-skip-file \textless filename\textgreater & file containing directory names to skip \\
   \hline
-  -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use `x' for \texttt{\textbackslash x1E}] \\
+  -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use
+    \singlequoted{x} for \texttt{0x1E}] \\
   \hline
-  -{}-newline \textless c\textgreater & character used to separate lines (default: '\textbackslash n') [use 0 for NULL character] \\
+  -{}-newline \textless c\textgreater & character used to separate
+    lines (default: \singlequoted{\textbackslash n}) [use 0 for NULL
+    character] \\
   \hline
   -{}-suppress-newline & do not print the line separator \\
   \hline
-  -o, -{}-output-file \textless out\_fname\textgreater & output file (one-per thread, with thread-id suffix) \\
+  -o, -{}-output-file \textless out\_fname\textgreater & output file
+    (one-per-thread, with thread-id suffix) \\
   \hline
   -O, -{}-output-db \textless out\_DB\textgreater & output DB \\
   \hline
   -{}-print-tlv & prefix row with 1 int column count and each column with 1 octet type and 1 size\_t length \\
   \hline
   -{}-setup-res-col-types \textless SQL\textgreater & SQL statement(s)
-  for setting up a temporary environment to make
-  namespaces/tables/columns available for getting result column types
-  when calling --print-tlv \\
+    for setting up temporary environment to make
+    namespaces/tables/columns available for getting result column
+    types when calling -{}-print-tlv \\
   \hline
   -{}-terse & print the information in terse form \\
   \hline
-  -{}-no-print-errno \textless int\textgreater & errno value in the range 1--255 whose messages should not be printed; may be repeated \\
+  -{}-no-print-errno \textless int\textgreater & one errno value (e.g.
+    2 for ENOENT; range: [1, 255]) to not print errors for when
+    encounted. Use multiple times to hide multiple error message
+    types \\
   \hline
   -{}-no-print-sql-on-err & do not print SQL with error messages \\
   \hline
-  -{}-output-buffer-size \textless buffer size\textgreater & size of each thread's output buffer in bytes \\
+  -{}-output-buffer-size \textless bytes\textgreater & size of each
+    thread's output buffer in bytes \\
   \hline
   -{}-target-memory \textless bytes\textgreater & target memory utilization (soft limit) \\
   \hline
@@ -244,17 +260,18 @@ file sizes is 1KB to 5KB, there is no need to run the \texttt{-E}
 query to get rows, since no rows will match in any case.
 
 To turn off short circuiting and always run all queries for each
-directory, pass the \texttt{-a} flag to \gufiquery.
+directory, pass \texttt{-a 2} to \gufiquery.
 
 \subsubsection{User String Replacement}
 \label{sec:user_strings}
 Queries may have string replacements done to them before being run on
 a particular directory.
 
-After calling \texttt{setstr(`key', value)} in one SQL input argument,
-\texttt{\{key\}} can be used in a later SQL input argument to do
-string replacements. The key can be any string with at least 1
-character. Duplicate keys will replace previously defined values.
+After calling \texttt{setstr(\singlequoted{key}, value)} in one SQL
+input argument, \texttt{\{key\}} can be used in a later SQL input
+argument to do string replacements. The key can be any string with at
+least 1 character. Duplicate keys will replace previously defined
+values.
 
 Note that the key and value will only be available to the thread where
 it was processed. Each thread should set their own instances of the
@@ -264,7 +281,7 @@ key.
 \begin{table}[H]
   \centering
   \begin{tabular}{ll}
-    \gufiquery & \texttt{-S "SELECT setstr(`key', (SELECT 123));"} \\
+    \gufiquery & \texttt{-S "SELECT setstr(\singlequoted{key}, (SELECT 123));"} \\
                & \texttt{-E "SELECT \{key\};"} \\
                & \indexroot \\
   \end{tabular}
@@ -278,7 +295,7 @@ by \sqlite before replacements can happen. \\
 \begin{table}[H]
   \centering
   \begin{tabular}{ll}
-    \gufiquery & \texttt{-S "SELECT setstr(`key', (SELECT 123)); SELECT \{key\};"} \\
+    \gufiquery & \texttt{-S "SELECT setstr(\singlequoted{key}, (SELECT 123)); SELECT \{key\};"} \\
                & \indexroot \\
   \end{tabular}
 \end{table}
@@ -311,12 +328,12 @@ processing.
 \subsubsection{Extended Attributes}
 \label{sec:query_xattrs}
 When querying for xattrs, pass \texttt{-x} to \gufiquery to build the
-\xattrs view for querying. This view is a SQL \texttt{UNION} of rolled
-in xattrs and any external xattr databases that successfully
-attaches. Attaching the database files checks the permissions of the
-xattrs. \texttt{UNION} removes duplicate entries that showed up in
-multiple external databases, leaving a unique set of xattrs accessible
-by the caller.
+\xattrs view. This view is a SQL \texttt{UNION} of rolled-in xattrs
+from \texttt{db.db} and the per-uid and per-gid xattr files the caller
+can read. Attaching the xattr files checks the permissions of the
+xattrs. SQL \texttt{UNION} removes duplicate xattr rows that showed up
+in multiple sources, leaving a unique set of xattrs accessible by the
+caller.
 
 The \xentries, \xpentries, \xsummary, \vrxpentries, and \vrxsummary
 views are convenience views generated so that users do not have to
@@ -372,8 +389,8 @@ Example Usage:
 \begin{table}[H]
   \centering
   \begin{tabular}{ll}
-    \gufiquery & \texttt{-I "ATTACH template.db AS template;"} \\
-               & \texttt{-{}-external-attach "external.db" "table" "template.table" "ext"} \\
+    \gufiquery & \texttt{-I "ATTACH \singlequoted{template.db} AS template;"} \\
+               & \texttt{-{}-external-attach "external.db" "<table>" "template.<table>" "ext"} \\
                & \texttt{-E "SELECT * FROM evrpentries} \\
                & \texttt{\ \ \ \ LEFT JOIN ext ON (evrpentries.name == ext.name)} \\
                & \texttt{\ \ \ \ AND (evrpentries.type == ext.type);"} \\
@@ -390,10 +407,10 @@ Multiple External Databases Example:
 \begin{table}[H]
   \centering
   \begin{tabular}{ll}
-    \gufiquery & \texttt{-I "ATTACH template1.db AS template1;} \\
-               & \texttt{\ \ \ \ ATTACH template2.db AS template2;"} \\
-               & \texttt{-{}-external-attach "externall.db" "table" "template1.table" "ext1"} \\
-               & \texttt{-{}-external-attach "external2.db" "table" "template2.table" "ext2"} \\
+    \gufiquery & \texttt{-I "ATTACH \singlequoted{template1.db} AS template1;} \\
+               & \texttt{\ \ \ \ ATTACH \singlequoted{template2.db} AS template2;"} \\
+               & \texttt{-{}-external-attach "external1.db" "<table>" "template1.<table>" "ext1"} \\
+               & \texttt{-{}-external-attach "external2.db" "<table>" "template2.<table>" "ext2"} \\
                & \texttt{-E "SELECT * FROM evrpentries} \\
                & \texttt{\ \ \ \ LEFT JOIN ext1 ON (evrpentries.name == ext1.name)} \\
                & \texttt{\ \ \ \ AND (evrpentries.type == ext1.type)} \\
@@ -403,9 +420,10 @@ Multiple External Databases Example:
   \end{tabular}
 \end{table}
 
-\textbf{Important Note}: SQLite 3 has an \texttt{ATTACH} limit of
-125. This has been increased to 254 in GUFI. However, 254 \texttt{ATTACH}es
-may still not be enough, so be careful with external attached databases.
+\textbf{Important Note}: GUFI raises the compile-time limit in its
+bundled \sqlite from 125 to 254 attached databases per connection.
+GUFI's own attachments count toward this limit, so a query that
+attaches many external databases can still exhaust it.
 
 \subsubsection{Copied External Databases}
 Another way to pull in external data is with the copied external
@@ -415,15 +433,14 @@ instance. This method does not have that limitation, with the tradeoff
 being potentially large amounts of data being copied into memory.
 
 After indexing, external database files should be placed directly into
-the index\footnote{Currently, this method does not use the external
-database tables and views shared by the attached external database and
-extended attribute mechanisms.}. When querying, users pass in regular
-expression (\texttt{PCRE2}) patterns to match against the basenames of
-those external database files and a SQL string for copying the
-external database file contents into memory. Each file or symlink
-basename match will be \texttt{ATTACH}ed, have its data copied using
-the user provided SQL, and \texttt{DETACH}ed, resulting in a total of
-one extra attach at any given time.
+the index\footnote{Files copied this way need no attachment record.}.
+When querying, users pass in regular expression (\texttt{PCRE2})
+patterns to match against the basenames of those external database
+files and a SQL string for copying the external database file contents
+into memory. Each file or symlink basename match will be
+\texttt{ATTACH}ed, have its data copied using the user provided SQL,
+and \texttt{DETACH}ed, resulting in a total of one extra attach at any
+given time.
 
 As with attached external databases, \texttt{-I} is required, but in
 this case to create a table for copying data into. Multiple tables may
@@ -445,6 +462,22 @@ Example Usage:
                & \indexroot \\
   \end{tabular}
 \end{table}
+
+\subsubsection{Copying from an index database}
+Use \texttt{-{}-internal-copy} to copy rows from a table or view in
+the current index database into a per-thread table. The current index
+database is attached as \texttt{tree}. If the test SQL returns a row,
+\gufiquery runs the copy SQL. After reading the rows, clear the
+per-thread table so they do not appear in results for the next
+directory.
+
+\begin{verbatim}
+gufi_query \
+  -I 'CREATE TABLE copied(tag TEXT);' \
+  --internal-copy "SELECT 1 FROM tree.sqlite_master WHERE name='tags';" \
+                  'INSERT INTO copied SELECT tag FROM tree.tags;' \
+  -S 'SELECT tag FROM copied; DELETE FROM copied;' search
+\end{verbatim}
 
 \subsubsection{Aggregation}
 There are cases where independent per-thread results are not
@@ -487,7 +520,9 @@ further processing.
 
 \begin{table}[H]
   \centering
-  \caption{Parallel Results}
+  \caption[Parallel Results]{Parallel Results. For convenience, the
+    header shows the index path first. When running a command, put the
+    index paths after all flags and their arguments.}
   \begin{tabular}{|l|l|}
     \hline
     Output     & \gufiquery \indexroot \\
@@ -497,9 +532,10 @@ further processing.
     Per-thread & \texttt{-E "SELECT * FROM \vrpentries;"} \\
     Files      & \texttt{-o results} \\
     \hline
-    Per-thread & \texttt{-I "CREATE  TABLE results(name TEXT, size INT64);"} \\
-    Database   & \texttt{-S "INSERT INTO results SELECT name, size FROM \vrsummary;"} \\
-    Files      & \texttt{-E "INSERT INTO results SELECT name, size FROM \vrpentries;"} \\
+    Per-thread & \texttt{-a 1} \\
+    Database   & \texttt{-I "CREATE TABLE results(name TEXT, size INT64);"} \\
+    Files      & \texttt{-S "INSERT INTO results SELECT name, size FROM \vrsummary;"} \\
+               & \texttt{-E "INSERT INTO results SELECT name, size FROM \vrpentries;"} \\
                & \texttt{-O results} \\
     \hline
   \end{tabular}
@@ -507,7 +543,9 @@ further processing.
 
 \begin{table}[H]
   \centering
-  \caption{Aggregate Results}
+  \caption[Aggregate Results]{Aggregate Results. For convenience, the
+    header shows the index path first. When running a command, put the
+    index paths after all flags and their arguments.}
   \begin{tabular}{|l|l|}
     \hline
     Output   & \gufiquery \indexroot \\
@@ -515,21 +553,22 @@ further processing.
     \stdout  & \texttt{-I "CREATE TABLE intermediate(name TEXT, size INT64);"} \\
              & \texttt{-S "INSERT INTO intermediate SELECT name, size FROM \vrsummary;"} \\
              & \texttt{-K "CREATE TABLE aggregate(name TEXT, size INT64);"} \\
-             & \texttt{-J "INSERT INSERT aggregate SELECT * FROM intermediate;"} \\
+             & \texttt{-J "INSERT INTO aggregate SELECT * FROM intermediate;"} \\
              & \texttt{-G "SELECT * FROM aggregate ORDER BY size DESC;"} \\
     \hline
     Single   & \texttt{-I "CREATE TABLE intermediate(name TEXT, size INT64);"} \\
     File     & \texttt{-E "INSERT INTO intermediate SELECT name, size FROM \vrpentries;"} \\
              & \texttt{-K "CREATE TABLE aggregate(name TEXT, size INT64);"} \\
-             & \texttt{-J "INSERT INSERT aggregate SELECT * FROM intermediate;"} \\
+             & \texttt{-J "INSERT INTO aggregate SELECT * FROM intermediate;"} \\
              & \texttt{-G "SELECT * FROM aggregate ORDER BY size DESC;"} \\
              & \texttt{-o results} \\
     \hline
-    Single   & \texttt{-I "CREATE TABLE intermediate(name TEXT, size INT64);"} \\
-    Database & \texttt{-S "INSERT INTO intermediate SELECT name, size FROM \vrsummary;"} \\
-    File     & \texttt{-E "INSERT INTO intermediate SELECT name, size FROM \vrpentries;"} \\
+    Single   & \texttt{-a 1} \\
+    Database & \texttt{-I "CREATE TABLE intermediate(name TEXT, size INT64);"} \\
+    File     & \texttt{-S "INSERT INTO intermediate SELECT name, size FROM \vrsummary;"} \\
+             & \texttt{-E "INSERT INTO intermediate SELECT name, size FROM \vrpentries;"} \\
              & \texttt{-K "CREATE TABLE aggregate(name TEXT, size INT64);"} \\
-             & \texttt{-J "INSERT INSERT aggregate SELECT * FROM intermediate;"} \\
+             & \texttt{-J "INSERT INTO aggregate SELECT * FROM intermediate;"} \\
              & \texttt{-O results} \\
     \hline
   \end{tabular}
@@ -540,9 +579,9 @@ When \gufiquery detects that a directory being processed has been
 rolled up, the thread processing that directory does not enqueue work
 to descend further down into the tree, as all of the data underneath
 the current directory is available in the current directory. While
-this may seem to only reduce tree traversal by ``some" amount, in
-practise, rolling up indexes of real filesystems reduces the number of
-directories (and thus the bottlenecks listed in
+this may seem to only reduce tree traversal by \doublequoted{some}
+amount, in practise, rolling up indexes of real filesystems reduces
+the number of directories (and thus the bottlenecks listed in
 Section~\ref{subsec:bottlenecks}) that need to be processed by over
 99\%, significantly reducing index query time.
 
@@ -570,10 +609,11 @@ traverse and process an index.
 \end{figure}
 
 \paragraph{\querydb}
-The \querydb macro is used to execute SQL statements and handle errors.
+The \querydb function is used to execute SQL statements and handle
+errors.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/querydb_macro.png}
-  \caption{\querydb macro workflow}
+  \caption{\querydb function workflow}
 \end{figure}

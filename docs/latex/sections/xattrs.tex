@@ -80,8 +80,8 @@ xattrs without violating their permissions.
 
 \subsubsection{Roll In}
 Extended attributes that are readable by all who have access to the
-directory are stored in the \xattrspwd table in the main
-database. These xattrs are referred to as ``rolled in''.
+directory are stored in the \xattrspwd table in the main database.
+These xattrs are referred to as \doublequoted{rolled in}.
 
 The rules that determine whether or not an xattr pair can roll in are
 as follows:
@@ -99,16 +99,15 @@ as follows:
 \end{itemize}
 
 Extended attributes that cannot be read by all who can read the
-directory are stored in external per-uid and per-gid databases set
-with \texttt{uid:nobody} and \texttt{nobody:gid} owners
-respectively. This makes it so that non-admin users cannot access the
-xattrs stored in external databases that they do not have permissions
-to access.
+directory are stored in per-uid and per-gid xattr files owned by
+\texttt{uid:nobody} and \texttt{nobody:gid}, respectively. File
+permissions determine which xattrs a user can read.
 
 \subsubsection{Schema}
 \label{sec:xattr_schema}
-The main database and all external databases contain the following
-tables and views with the 3 columns \texttt{inode}, \texttt{name}, and
+The directory's \texttt{db.db} and its per-uid and per-gid xattr files
+store xattrs in the following tables. Both tables and their combined
+view have the columns \texttt{inode}, \texttt{name}, and
 \texttt{value}:
 
 \begin{itemize}

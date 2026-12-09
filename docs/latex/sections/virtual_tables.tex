@@ -125,7 +125,7 @@ Example Usage:
 \begin{verbatim}
 (
     echo ".load /path/to/gufi_vt" # do not provide extension
-    echo "SELECT * FROM gufi_vt_pentries(`/path/to/index', 2);"
+    echo "SELECT * FROM gufi_vt_pentries('/path/to/index', 2);"
 ) | sqlite3
 \end{verbatim}
 
@@ -135,8 +135,8 @@ for arbitrary queries to be run on an index. However, because the
 resultant table schema is not known beforehand, a virtual table must
 be set up before being used.
 
-The \gufivt arguments are mostly the same as those of \gufivtstar. The
-difference are:
+Most \gufivt arguments correspond to those of \gufivtstar. The
+following rules apply to \gufivt:
 
 \begin{itemize}
 \item Arguments are \texttt{key=value} pairs
@@ -162,13 +162,25 @@ argument table in order to better reflect the command that is run.
   & & \\
   & & Multiple are allowed \\
   \hline
-  \# of threads & Positive Integer & \\
+  n or threads & Positive Integer & \\
+  \hline
+  gufi\_query & Path & Executable to run. \\
   \hline
   min\_level & Non-negative Integer & \\
+  \hline
+  max\_level & Non-negative integer & Maximum traversal depth. \\
+  \hline
+  a & 0, 1 or 2 & Query short-circuit mode. \\
   \hline
   dir\_match\_uid & UID & Not available in \gufivtstar \\
   \hline
   dir\_match\_gid & GID & Not available in \gufivtstar \\
+  \hline
+  global\_db\_create & SQL & Create shared tables accessible as
+    global.table. \\
+  \hline
+  global\_db\_insert & SQL & Populate the shared tables before
+    traversal. \\
   \hline
   setup\_res\_col\_type & SQL & Set up temporary environment to make
   namespaces/tables/columns available for getting result column
@@ -179,6 +191,21 @@ argument table in order to better reflect the command that is run.
   path\_list & File Path & \\
   \hline
   p & Directory Path & Source path for use with \texttt{spath()} \\
+  \hline
+  Q or external\_attach & String & Space-separated basename, table,
+    template.table and view. Repeat for more attachments. \\
+  \hline
+  external\_copy & String & Supply a basename pattern followed by the
+    SQL statement that copies the data. You can repeat this argument. \\
+  \hline
+  internal\_test & SQL & Test for a row before running the matching
+    copy SQL. \\
+  \hline
+  internal\_copy & SQL & Supply one copy per test. Each test must
+    precede its copy. \\
+  \hline
+  no\_print\_errno & Integer & Suppress messages for the specified
+    error number (1--255). You can repeat this argument. \\
   \hline
   plugin & Formatted String & \textless
   entrypoint\textgreater:\textless gufi\_query plugin library
@@ -202,10 +229,24 @@ Example Usage:
 (
     echo ".load /path/to/gufi_vt" # do not provide extension
     echo "CREATE VIRTUAL TABLE temp.output" \
-         "USING gufi_vt(index=`/path/to/index', threads=2," \
-         "E=`SELECT rpath(sname, sroll, name), size FROM vrpentries;');"
+         "USING gufi_vt(index='/path/to/index', threads=2," \
+         "E='SELECT rpath(sname, sroll, name), size FROM vrpentries;');"
     echo "SELECT * FROM output;"
 ) | sqlite3
+\end{verbatim}
+
+The paired keys for optional per-directory data can be used directly
+in the SQLite client.
+
+\begin{verbatim}
+CREATE VIRTUAL TABLE temp.tags_view USING gufi_vt(
+  index='search',
+  I='CREATE TABLE copied(tag TEXT);',
+  internal_test="SELECT 1 FROM tree.sqlite_master WHERE name='tags'",
+  internal_copy='INSERT INTO copied SELECT tag FROM tree.tags;',
+  S='SELECT tag FROM copied; DELETE FROM copied;'
+);
+SELECT * FROM tags_view;
 \end{verbatim}
 
 \subsubsection{Remote Querying}
@@ -234,11 +275,11 @@ Example~Usage:
 (
     echo ".load /path/to/gufi_vt" # do not provide extension
     echo "CREATE VIRTUAL TABLE temp.output" \
-         "USING gufi_vt(remote_cmd=`ssh', remote_arg=`<server>', \
-         remote_arg=`-l', remote_arg=`<login_name>', \
-         remote_arg=`-p', remote_arg=`<port>', \
-         index=`/path/to/index', threads=2," \
-         "E=`SELECT rpath(sname, sroll, name), size FROM vrpentries;');"
+         "USING gufi_vt(remote_cmd='ssh', remote_arg='<server>', \
+         remote_arg='-l', remote_arg='<login_name>', \
+         remote_arg='-p', remote_arg='<port>', \
+         index='/path/to/index', threads=2," \
+         "E='SELECT rpath(sname, sroll, name), size FROM vrpentries;');"
     echo "SELECT * FROM output;"
 ) | sqlite3
 \end{verbatim}
@@ -259,8 +300,8 @@ Example Usage:
 (
     echo ".load /path/to/run_vt" # do not provide extension
     echo "CREATE VIRTUAL TABLE temp.output " \
-         "USING run_vt(cmd=`cat file.csv', " \
-         "d=`,', cols=`name, size');"
+         "USING run_vt(cmd='cat file.csv', " \
+         "d=',', cols='name, size');"
     echo "SELECT * FROM output;"
 ) | sqlite3
 \end{verbatim} 

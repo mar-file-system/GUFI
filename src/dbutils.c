@@ -1427,7 +1427,7 @@ int insert_index_parent_summary(const str_t *index_parent) {
     struct work work = {0};
     if (stat(index_parent->data, &work.statuso) != 0) {
         const int err = errno;
-        fprintf(stderr, "Error: Cannot stat index parent \"%s\": %s (%d)\n",
+        fprintf(stderr, "Error: Cannot stat index root \"%s\": %s (%d)\n",
                 index_parent->data, strerror(err), err);
         return 1;
     }

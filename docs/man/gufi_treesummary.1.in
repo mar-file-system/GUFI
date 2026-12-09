@@ -74,19 +74,22 @@ GUFI_tree
 .Sh DESCRIPTION
 Walks breadth first below the input directory path and summarizes all directories below it into a tree summary table record by reading all the directory summaries in the tree below.
 
+An existing summary in a child database supplies the totals for that
+subtree. Only the starting directory receives a new tree summary.
+
 .Sh OPTIONS
 .Bl -tag -width -indent
-.It Fl h, -help
+.It Fl h , Fl -help
 help
-.It Fl H
+.It Fl H , Fl -debug
 show assigned input values (debugging)
-.It Fl v, -version
+.It Fl v , Fl -version
 version
-.It Fl n, -threads\ <threads>
+.It Fl n , Fl -threads Li <n>
 number of threads
 .It Fl P
 print directories as they are encountered
-.It Fl d, -delim\ <delim>
+.It Fl d , Fl -delim Li <c>
 delimiter (one char)  [use 'x' for 0x1E]
 .It Fl -dry-run
 Dry run
@@ -119,4 +122,4 @@ Dry run
  open/create and write tree summary record into treesummary table that summarizes all the directories below it
 
 .Sh SEE ALSO
-.Xr gufi_treesummary_all
+.Xr gufi_treesummary_all 1

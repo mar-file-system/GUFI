@@ -68,47 +68,52 @@
 .Nd generate trace files from a source tree
 .Sh SYNOPSIS
 .Nm
-.Op options
-dir...
-trace
-
+.Op Ar options
+.Ar directory ... trace-prefix
+.Nm
+.Op Ar options
+.Fl -path-list Li <filename>
+.Op Ar directory
+.Ar trace-prefix
 .Sh DESCRIPTION
 Generate per-thread trace files by walking the source directory breadth first. These files may be used by
 .Xr gufi_trace2index 1 directly or concatenated and then used by
-.Xr gufi_trace2index 1 . Alternatively, output_prefix may be "-", causing the trace output to be written to stdout, which may be consumed by
-.Xr gufi_trace2index 1 with a trace name of "-".
+.Xr gufi_trace2index 1 .
+Use "-" as the trace prefix to write to standard output.
+To read the stream, pass "-" as the trace name to
+.Xr gufi_trace2index 1 .
 
 .Sh OPTIONS
 .Bl -tag -width -indent
-.It Fl h, -help
+.It Fl h , Fl -help
 help
-.It Fl H
+.It Fl H , Fl -debug
 show assigned input values (debugging)
-.It Fl v, -version
+.It Fl v , Fl -version
 version
-.It Fl n, -threads\ <threads>
+.It Fl n , Fl -threads Li <n>
 number of threads
-.It Fl -min-level\ <min level>
+.It Fl -min-level Li <n>
 minimum level to go down
-.It Fl -max-level\ <max level>
+.It Fl -max-level Li <n>
 maximum level to go down
 .It Fl -path-list\ <filename>
-File containing paths at single level to index (not including starting path). Must also use --min-level
-.It Fl x, -index-xattrs
+File containing paths at single level to walk (not including starting path). If --min-level > 0, prepend each line of the file with the index path.
+.It Fl x , Fl -index-xattrs
 index xattrs
-.It Fl -skip-file\ <filename>
+.It Fl -skip-file Li <filename>
 file containing directory names to skip
-.It Fl q, -external-attach-validate
+.It Fl q , Fl -external-attach-validate
 check that external databases are valid before tracking during indexing
 .It Fl -use-exact-path
 create the output paths under the exact source path that was passed in instead of just the basename
-.It Fl d, -delim\ <delim>
+.It Fl d , Fl -delim Li <c>
 delimiter (one char)  [use 'x' for 0x1E]
-.It Fl -target-memory\ <bytes>
+.It Fl -target-memory Li <bytes>
 target memory utilization (soft limit)
-.It Fl -swap-prefix\ <path>
+.It Fl -swap-prefix Li <path>
 File name prefix for swap files
-.It Fl -subdir-limit\ <count>
+.It Fl -subdir-limit Li <count>
 Number of subdirectories allowed to be enqueued for parallel processing. Any remainders will be processed serially
 .It Fl -compress
 compress work items
@@ -132,21 +137,15 @@ was once part of the executable "bfwi".
 \# .Sh BUGS
 \# .Sh EXAMPLE
 
-.Sh FLOW
- threads are started
- input directory is put on a queue
- loop assigning work (directories) from queue to threads
-   Open the directory
-   Create the corresponding directory in the GUFI tree
-   Create and open an empty database file
-   for each entry in the source directory
-     Subdirectories are pushed onto the queue
-     Non directories are staged for insertion into the database
-   Execute the insertions
-   Close the database file
-   Change the permissions and owners of the database file
-   Close the directory
- end
+.Sh EXAMPLES
+Stream directory stanzas directly into an index:
+.Bd -literal -offset indent
+gufi_dir2trace source - | gufi_trace2index - search
+.Ed
+.Pp
+With --use-exact-path, tracing a/b/c also emits stanzas for its ancestors a
+and a/b.
+Replaying the trace places the subtree at search/a/b/c.
 
 .Sh SEE ALSO
 .Xr gufi_dir2index 1 ,

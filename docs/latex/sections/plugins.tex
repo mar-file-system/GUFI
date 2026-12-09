@@ -92,14 +92,13 @@ to the plugin library file, separated by a colon:
 the \texttt{-{}-plugin} flag and \gufivt has the \texttt{plugin}
 argument.
 
-Multiple plugins may be passed into the tools that can handle
-plugins. They will be initialized (at two places:
-\texttt{global\_init} in \texttt{main} and then \texttt{ctx\_init} at
-each directory) in the order they are passed into the tool and will
-destruct in reverse order. Note that if \texttt{global\_init} for a
-plugin errors, the destructors of all previously initialized plugins
-will be called (but not for that plugin, as it did not successfully
-initialize), and error.
+Multiple plugins may be passed into the tools that can handle plugins.
+The lifecycle has hooks for the run (\texttt{global\_init}), each
+worker (\texttt{thread\_init}), and each directory context
+(\texttt{ctx\_init}). Initialization follows the command-line order.
+Corresponding exit hooks run in reverse plugin order. If a plugin's
+\texttt{global\_init} fails, GUFI calls the exit hooks for the plugins
+that initialized successfully and reports the error.
 
 Example plugins may be found in \texttt{contrib/plugins} and
 \texttt{test/test\_*\_plugin.c}.

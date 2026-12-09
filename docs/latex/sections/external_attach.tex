@@ -73,19 +73,21 @@ in.
 \subsubsection{Usage}
 All external database files for a set of data should have the same
 basename. The files should be listed in a simple text file called
-``external.gufi'' that is in the directory where a subset of the data
-will be joined with GUFI data. If the path is relative, it will be
-concatentated with the parent directory's path to produce an absolute
-path.
+\doublequoted{external.gufi} that is in the directory where a subset
+of the data will be joined with GUFI data. If the path is relative, it
+will be concatentated with the parent directory's path to produce an
+absolute path.
 
 \texttt{-q} may be passed in during indexing in order to verify that
-an entry listed in ``external.gufi'' is indeed a database file.
+an entry listed in \doublequoted{external.gufi} is indeed a database
+file.
 
 One more more additional database files, referred to as the
-``schema template", or ``template", containing a copy of the same
-schema as each external database table should be maintained somewhere
-for usage when querying. The template file should generally have empty
-tables, but nothing prevents non-empty tables from being provided.
+\doublequoted{schema template}, or \doublequoted{template}, containing
+a copy of the same schema as each external database table should be
+maintained somewhere for usage when querying. The template file should
+generally have empty tables, but nothing prevents non-empty tables
+from being provided.
 
-Note that ``external.gufi'' will also be included as an entry in the
-index (this may change in the future).
+Note that \doublequoted{external.gufi} will also be included as an
+entry in the index (this may change in the future).

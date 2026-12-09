@@ -71,7 +71,7 @@ SQL_FLAGS = ['I', 'T', 'S', 'E', 'K', 'J', 'G', 'F']
 
 def parse_args(argv):
     parser = argparse.ArgumentParser('gufi_query_multiple_remotes',
-                                     description='run gufi_query (via gufi_vt) across multiple remotes and join results',
+                                     description='Query remote GUFI trees and combine the results',
                                      add_help=False)
 
     gufi_common.add_help_version(parser)

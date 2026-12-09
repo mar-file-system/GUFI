@@ -163,6 +163,12 @@ last-ditch attempt to prevent OOM-ing, and should not occur too often.
   it, \texttt{max(queue.size * numerator / denominator, 1)} work items
   are taken from the front of the queue.
 
+  When \texttt{stop\_on\_error} is zero, workers continue processing
+  queued work after a work function returns a nonzero value. To enable
+  stop-on-error behavior, call
+  \texttt{QPTPool\_set\_stop\_on\_error(ctx)} before starting the
+  pool.
+
 \item Getting Properties:
 
   Properties may be extracted from the context using the

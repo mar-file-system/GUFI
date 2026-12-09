@@ -75,7 +75,7 @@ operations:
   \item \texttt{opendir(3)}
   \item \texttt{readdir(3)} (Looped)
   \item \texttt{sqlite3\_open\_v2}
-  \item \texttt{sqlite3\_exec\_v2}
+  \item \texttt{sqlite3\_exec}
   \item \texttt{sqlite3\_close(3)}
   \item \texttt{closedir(3)}
 \end{itemize}
@@ -87,6 +87,7 @@ amortized.
 
 \subsubsection{Rules}
 \label{sec:rolluprules}
+
 \paragraph{Whether or not a directory {\it CAN} roll up} ~\\
 In order for a child directory to be allowed to roll up into its
 parent directory, it must follow two rules. First, all of its children
@@ -119,8 +120,8 @@ allowed to roll up without limit, some databases will become
 significantly larger than others, causing large amounts of tail
 latency.
 
-The \gufirollup executable has the \texttt{-L} flag that limits the number
-of entries that may be found within a single directory.
+Use the \texttt{-{}-limit} flag to set the maximum number of entries
+that \gufirollup may combine into one directory.
 
 \subsubsection{Steps}
 The processing of rolling up involves a number of steps that update

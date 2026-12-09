@@ -83,16 +83,17 @@ Alternatively, two pre-built RPMs are attached to the assets of
 the gufi RPM, not the gufi-remote RPM. The Python3 library files
 required by the user facing tools
 (Section~\ref{sec:user_facing_tools}) will be installed into the
-site-packages directory.
+configured local library directory.
 
 Then, skip to Section~\ref{sec:usage}.
 
 Note that the RPMs on GitHub are specific to those releases/commits
-and do not get updated. To get the latest changes into RPM(s),
-configure and build GUFI from source. However, instead of running
-\texttt{make install}, install \texttt{rpmbuild}, rerun CMake so that
-\texttt{rpmbuild} is picked up, and run \texttt{make package}. The
-RPM(s) will be placed into the build directory.
+and do not get updated. To get the latest changes into RPM(s), install
+\texttt{rpmbuild}, then configure and build GUFI from source. From the
+configured build directory, run \texttt{contrib/CI/licenses.sh} to
+download the dependency licenses, then run \texttt{make package}. The
+RPMs will be placed in the build directory. To omit the license files,
+configure with \texttt{-DPACKAGE\_LICENSES=OFF} and skip the script.
 
 \section{Dependencies}
 GUFI is known to build on Linux, macOS, and Windows (via cygwin).
@@ -105,6 +106,7 @@ download dependencies. Windows dependencies are listed in the GitHub
 Actions YAML file located in \texttt{.github/workflows/test.yml}.
 
 \section{Build and Install}
+
 \subsection{Build Directory}
 Create a directory to configure and build GUFI. The recommended build
 directory name is \texttt{build} under the source tree root. It can be
@@ -180,13 +182,7 @@ but are used in later text, and so are defined here:
   \end{tabularx}
 \end{table}
 
-Configuring CMake on macOS has the caveat that the system tools and
-libraries should be provided by \texttt{brew}, not the ones that come
-with macOS (see \texttt{contrib/CI/macos.sh}). After installing the
-\texttt{brew} packages, explicitly set \texttt{CC} and \texttt{CXX}
-with \texttt{brew} provided compilers and add one extra flag: \\
-\texttt{-DCMAKE\_OSX\_SYSROOT=macosx}. See the latest macOS CMake
-configuration in \texttt{.github/workflows/test.yml}.
+For macOS build instructions, see \texttt{gufi\_quickstart\_mac.pdf}.
 
 Configuring CMake on cygwin requires turning features off. cygwin does
 not have a built-in \texttt{sudo} replacement, so set
@@ -242,19 +238,17 @@ subsections (there is a third way, but has been intentionally left out
 here because it is not necessary to get GUFI running).
 
 \subsection{Phase 1: Index a Filesystem Tree}
-There are 4 executables that can be used to index a filesystem
-tree. Only \gufidirindex is described here. The common inputs are \\
+Use \gufidirindex to index a filesystem tree directly. A typical
+invocation is shown below. \\
 
-\indent \gufidirindex \texttt{--threads <n> --index-xattrs tree GUFI\_tree\_parent} \\
+\indent \gufidirindex \texttt{--threads <n> --index-xattrs tree index\_root} \\
 
-where \texttt{tree} is the root of a filesystem tree to be
-indexed. The basename of the directory path will be used to create the
-index. \texttt{GUFI\_tree\_parent} is the directory above where the
-index for this tree should be found. For example, passing in
-\texttt{tree=a/b/c} and \texttt{GUFI\_tree\_parent=search} will result
-in the index being generated in \texttt{search/c}. \texttt{GUFI\_tree\_parent}
-was designed this way so that all calls to \gufidirindex can point to
-a unified index location.
+Here, \texttt{tree} is the root of the filesystem tree to index.
+\gufidirindex uses the basename of that path to name the GUFI tree
+it creates under \texttt{index\_root}. For example, if
+\texttt{tree=a/b/c} and \texttt{index\_root=search}, the GUFI tree
+root is \texttt{search/c}. To keep multiple GUFI trees in one place,
+pass the same \texttt{index\_root} on each call to \gufidirindex.
 
 \subsubsection{Post-Indexing Optimizations}
 There are a few operations that can be done after indexing a tree to
@@ -262,20 +256,19 @@ help increase search performance. Applying these operations is
 optional (there is one exception - see
 Section~\ref{sec:gufi_du_treesummary}). The executables used to do
 them are listed here, but are not elaborated upon: \gufitreesummary,
-\gufitreesummaryall, and \gufirollup.
+\gufitreesummaryall, \gufirollup, and \gufirolluptopdown.
 
 \subsection{Phase 2: Querying}
-Querying a GUFI tree is is done through either \gufiquery or the user
-facing tools.
+Use \gufiquery or the user-facing tools to query a GUFI tree.
 
 \subsubsection{\gufiquery}
 The primary command line tool for querying a GUFI tree is
 \gufiquery. There are others, but this is the one to know about.
 
 Using \gufiquery requires knowledge of the internals of GUFI (such as
-the schema of GUFI databases), and thus only ``advanced'' users are
-expected to use it. The 3 primary flags used for passing in SQL,
-\texttt{-T}, \texttt{-S}, and \texttt{-E}, correspond to the
+the schema of GUFI databases), and thus only \doublequoted{advanced}
+users are expected to use it. The 3 primary flags used for passing in
+SQL, \texttt{-T}, \texttt{-S}, and \texttt{-E}, correspond to the
 tables/views that should be queried by them: the (optional)
 \treesummary table, the (\texttt{directory})\summary table, and the
 \entries table. Because the \treesummary table is optional, it will
@@ -307,7 +300,8 @@ called (explanations can be found in the other \LaTeX documentation).
   and \entries/\pentries).
 \end{itemize}
 
-A simple \gufiquery call might look something like: \\
+Pass the flags and their arguments first, followed by the index paths.
+A simple \gufiquery call looks like this: \\
 
 \gufiquery \texttt{--threads <n>} \textbackslash \\
 \indent \indent \texttt{-S "SELECT ... FROM vrsummary ... ;"} \textbackslash \\
@@ -352,11 +346,10 @@ up. Look in the \texttt{CONFIG} parent directory. There should be a
 file called \texttt{config.example}. Copy this file to \texttt{CONFIG}
 and modify any values that need changing. At minimum,
 \texttt{IndexRoot} will likely need to be changed to point to
-\texttt{GUFI\_tree\_parent}\footnote{These need to be renamed to the
-same variable name at some point.} or a subdirectory. An absolute path
-is recommended. \\
+\texttt{index\_root} or a subdirectory. An absolute path is
+recommended. \\
 
-\indent \texttt{IndexRoot=<GUFI\_tree\_parent>} \\
+\indent \texttt{IndexRoot=<index\_root>} \\
 \indent ... \# other configuration values \\
 
 The user facing tools will prefix every path passed to them with
@@ -368,16 +361,16 @@ The user facing tools will prefix every path passed to them with
 \texttt{c} \\
 
 will return all paths visible to the caller under
-\texttt{<GUFI\_tree\_parent>/c/d}. Note that \gufifind has the same
-quirk as \texttt{find(1)} where the input path(s) must come first in
-the argument list. However, flag ordering does not matter. \\
+\texttt{<index\_root>/c/d}. Note that \gufifind has the same quirk as
+\texttt{find(1)} where the input path(s) must come first in the
+argument list. However, flag ordering does not matter. \\
 
 Similarly, \\
 
 \gufils \texttt{-al c/d} \\
 
 will print all directories, files, and links immediately under
-\texttt{<GUFI\_tree\_parent>/c/d} formatted similarly to
+\texttt{<index\_root>/c/d} formatted similarly to
 \texttt{ls(1)~-al}. \\
 
 Note that while all of the other user facing tools listed above will

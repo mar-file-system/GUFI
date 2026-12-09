@@ -70,12 +70,19 @@ and database files found in an index tree. Trace files are generated
 by \gufidirtrace and ingested by \gufitraceindex (and \gufitracedir).
 
 In a trace file, each directory is represented by a group of lines
-called a ``stanza''. A stanza starts with a line of directory metadata
-followed by zero or more lines of regular file and symbolic link
-metadata. Stanzas can appear in any order within a trace file and can
-be placed in any of the per-thread trace files that are generated.
-Traces files can be concatenated together if doing so is necessary or
-more convenient.
+called a \doublequoted{stanza}. A stanza starts with a line of
+directory metadata followed by zero or more lines of regular file and
+symbolic link metadata. Stanzas can appear in any order within a trace
+file and can be placed in any of the per-thread trace files that are
+generated. Traces files can be concatenated together if doing so is
+necessary or more convenient.
+
+A stanza may also contain external database records. These contain
+a length-prefixed path and the type \texttt{e}, each followed by the
+field delimiter. The normal metadata fields below apply to directory,
+file and link records. For legacy delimiter-only traces without the
+device field or string lengths, pass \texttt{-{}-old-trace-format} to
+the reader.
 
 The columns of a trace file are listed below in the order they appear
 in a line. In the code, this data is stored in \texttt{struct~work}
@@ -88,6 +95,8 @@ and \texttt{struct~entry\_data} (defined in \texttt{include/bf.h}).
   name & \texttt{char *} & 4 hex character big endian length + name of entry from the starting path \\
   \hline
   type & \texttt{char} & d[irectory], f[ile], or [sym]l[ink] \\
+  \hline
+  dev & \texttt{dev\_t} & Device ID (\texttt{st\_dev}) \\
   \hline
   inode & \texttt{ino\_t} & Stored into \texttt{struct stat} \\
   \hline

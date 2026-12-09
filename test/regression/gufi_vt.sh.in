@@ -481,10 +481,13 @@ gufi_vt "${query}"
 
 echo "# normal internal-copy use case"
 query=$(
-    echo -n "CREATE VIRTUAL TABLE gufi USING gufi_vt(\"${INDEXROOT}\", internal_test=\"${TEST_SQL}\", internal_copy=\"${COPY_SQL}\", I=\"${I}\", S=\"SELECT rpath(sname, sroll) AS name, i, j FROM vrsummary JOIN copied ON vrsummary.inode == copied.j; DELETE FROM copied;\");"
+    echo -n "CREATE VIRTUAL TABLE gufi USING gufi_vt(\"${INDEXROOT}\", internal_test=\"${TEST_SQL%;}\", internal_copy=\"${COPY_SQL}\", I=\"${I}\", S=\"SELECT rpath(sname, sroll) AS name, i, j FROM vrsummary JOIN copied ON vrsummary.inode == copied.j; DELETE FROM copied;\");"
     echo -n "SELECT name, i, j FROM gufi;"
 )
 gufi_vt "${query}"
+
+echo "# single-quoted argument ending in a double-quoted identifier"
+query_vt "CREATE VIRTUAL TABLE gufi USING gufi_vt('${INDEXROOT}', S='SELECT inode FROM \"vrsummary\"'); SELECT COUNT(*) > 0 FROM gufi;"
 
 echo "# test and copy arguments separated by another argument"
 query=$(
@@ -497,6 +500,15 @@ echo "# ######################################"
 echo "# errors"
 
 set +e
+echo "# missing or mismatched closing quote in a virtual table argument"
+for sql in "'SELECT 1" '"SELECT 1' "'SELECT 1\"" "\"SELECT 1'"; do
+    query="CREATE VIRTUAL TABLE gufi USING gufi_vt('${INDEXROOT}', S=${sql});"
+    echo "${query}"
+    "${GUFI_SQLITE3}" :memory: "${query}" 2>&1
+    echo "exit status: $?"
+done
+echo
+
 echo "# Missing indexroot"
 query_vt "SELECT name FROM gufi_vt_pentries();"
 

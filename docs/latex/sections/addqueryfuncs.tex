@@ -61,6 +61,7 @@
 
 
 \clearpage
+
 \subsection{User Defined Functions}
 Convenience \href{https://www.sqlite.org/appfunc.html}{user defined functions} are added into \sqlite by GUFI.
 
@@ -103,21 +104,21 @@ Convenience \href{https://www.sqlite.org/appfunc.html}{user defined functions} a
                                       \hline
                                       Call                    & Output \\
                                       \hline
-                                      blocksize(1024, `1000') & 2 \\
+                                      blocksize(1024, \singlequoted{1000}) & 2 \\
                                       \hline
-                                      blocksize(1024, `1024') & 1 \\
+                                      blocksize(1024, \singlequoted{1024}) & 1 \\
                                       \hline
-                                      blocksize(1024, `K')    & 1K \\
+                                      blocksize(1024, \singlequoted{K})    & 1K \\
                                       \hline
-                                      blocksize(1024, `1K')   & 1 \\
+                                      blocksize(1024, \singlequoted{1K})   & 1 \\
                                       \hline
-                                      blocksize(1024, `KB')   & 2KB \\
+                                      blocksize(1024, \singlequoted{KB})   & 2KB \\
                                       \hline
-                                      blocksize(1024, `1KB')  & 2 \\
+                                      blocksize(1024, \singlequoted{1KB})  & 2 \\
                                       \hline
-                                      blocksize(1024, `KiB')  & 1KiB \\
+                                      blocksize(1024, \singlequoted{KiB})  & 1KiB \\
                                       \hline
-                                      blocksize(1024, `1KiB') & 1 \\
+                                      blocksize(1024, \singlequoted{1KiB}) & 1 \\
                                       \hline
                                     \end{tabular} \\
                                     & \\
@@ -125,6 +126,9 @@ Convenience \href{https://www.sqlite.org/appfunc.html}{user defined functions} a
   \texttt{human\_readable\_size(bytes)} & Converts a size to a human readable string \\
   \hline
   \texttt{basename(str)} & Return the basename of a path \\
+  \hline
+  \texttt{rpad(text, width)} & Pad the string on the right with spaces
+    to the requested width. Longer strings are returned intact. \\
   \hline
   \texttt{ext(str)} & Return the (last) extension of the input string. \\
   \hline
@@ -158,6 +162,10 @@ Convenience \href{https://www.sqlite.org/appfunc.html}{user defined functions} a
     \texttt{mode\_count\_hist(value)} & See Table~\ref{tab:sqlhist} \\
     \hline
     \texttt{stdevp(numeric column)} & Population standard deviation \\
+    \hline
+    \texttt{stdev\_from\_parts} & Compute the standard deviation from
+      the sum of squares, the sum, the count, and the sample flag
+      (zero for population). \\
     \hline
     \texttt{stdevs(numeric column)} & Sample standard deviation \\
     \hline
@@ -233,12 +241,17 @@ Convenience \href{https://www.sqlite.org/appfunc.html}{user defined functions} a
                                   & \\
                                   & which is equivalent to: \\
                                   & \\
-                                  & \texttt{SELECT rpath(sname, sroll) || `/' || name} \\
+                                  & \texttt{SELECT rpath(sname, sroll) || \singlequoted{/} || name} \\
                                   & \texttt{FROM} \vrpentries /\vrxpentries; \\
                                   & \\
                                   & Same for \spath \\
     \hline
     \texttt{level()} & Depth of the current directory from the starting directory \\
+    \hline
+    \texttt{spath(sname, sroll[, name])} & Return the directory or
+      entry path under the source prefix supplied with \texttt{-p}. \\
+    \hline
+    \texttt{pinode()} & Return the parent inode for the current traversal context. \\
     \hline
     \texttt{starting\_point()} & Path of the starting directory \\
     \hline

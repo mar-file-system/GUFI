@@ -1,5 +1,5 @@
 $ gufi_trace2index --help
-usage: gufi_trace2index [options] trace... GUFI_tree_parent
+usage: gufi_trace2index [options] trace... indexroot
 options:
   -h, --help                        help
   -H, --debug                       show assigned input values (debugging)
@@ -12,7 +12,7 @@ options:
       --swap-prefix <path>          File name prefix for swap files
 
 trace...          parse one or more trace files to produce the GUFI tree
-GUFI_tree_parent  build GUFI tree under here
+indexroot         build GUFI tree under here
 
 
 # generate the tree

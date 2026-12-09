@@ -452,7 +452,7 @@ static int validate_source(str_t *index_parent, const char *path, struct work **
 
 static void sub_help(void) {
    printf("dir...            walk one or more trees to produce GUFI tree\n");
-   printf("GUFI_tree_parent  build GUFI tree under here\n");
+   printf("indexroot         build GUFI tree under here\n");
    printf("\n");
 }
 
@@ -478,7 +478,7 @@ int main(int argc, char *argv[]) {
     };
 
     struct PoolArgs pa;
-    process_args_and_maybe_exit(options, 1, "dir... GUFI_tree_parent", &pa.in);
+    process_args_and_maybe_exit(options, 1, "dir... indexroot", &pa.in);
 
     if (plugins_check_type(&pa.in.plugins, PLUGIN_INDEX) != pa.in.plugins.count) {
         input_fini(&pa.in);

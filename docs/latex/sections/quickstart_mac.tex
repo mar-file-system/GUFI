@@ -67,6 +67,7 @@ to the primary quickstart guide and non-quickstart guides for more
 details.
 
 \section{Build From Source}
+
 \subsection{Dependencies}
 While macOS comes with some software for building code, much of it is
 set up in ways that make building and using GUFI difficult, if not
@@ -89,7 +90,7 @@ override them with the environment variables \texttt{CC} and
 Configuring GUFI on macOS requires one extra flag that is not required
 in other environments: \texttt{-DCMAKE\_OSX\_SYSROOT=macosx}. If
 \texttt{cmake} is unable to find OpenMP, try also passing in
-\texttt{-DOpenMP\_Root="\$(brew --prefix libomp)"}.
+\texttt{-DOpenMP\_ROOT="\$(brew --prefix libomp)"}.
 \\\\
 There are some additional flags that may be used when building on
 macOS:
@@ -114,8 +115,8 @@ macOS:
   \hline
   \texttt{-DCONFIG=<file>} & Path to file that user facing
   scripts (\gufifind, \gufils, etc.) need. Defaults to
-  \texttt{/usr/local/etc/GUFI/config}. Change if installing as
-  non-root-user. \\
+  \texttt{etc/config} (relative to the working directory at runtime).
+  Choose a writable path when installing as an unprivileged user. \\
   \hline
 \end{longtable}
 
@@ -147,6 +148,7 @@ repository root. The script was not set up to be sourced, so do not
 source it as a shortcut to getting the environment variables.
 
 \subsection{Install}
+
 \subsubsection{Run Directly Out of \texttt{build}}
 GUFI tools may be run from the \texttt{build} directory. Some values
 should be added to environment variables:
@@ -171,11 +173,10 @@ should be added to environment variables:
   \item Add \texttt{\$(realpath build/scripts)} to \texttt{PYTHONPATH}
   \item Make sure the configuration file path exists. Since
     \texttt{make install} was not run,
-    \texttt{\$(dirname~<CONFIG>)/config.example} won't exist
-    yet for copying to \texttt{CONFIG}. Either reconfigure
-    with an existing \texttt{CONFIG} or set the \texttt{PATH}
-    variable in \texttt{build/scripts/gufi\_config.py} to the desired
-    path.
+    \texttt{\$(dirname~<CONFIG>)/config.example} won't exist yet. Copy
+    the generated \texttt{build/config.example} to the configured path
+    and set \texttt{IndexRoot}, \texttt{Query}, \texttt{Sqlite3}, and
+    \texttt{Stat} for this build.
 \end{itemize}
 
 \subsubsection{\texttt{make install}}
@@ -202,11 +203,15 @@ not set during configuration, \texttt{sudo} will be required.
 
 \subsubsection{PKGs}
 \label{sec:pkgs}
-Generate the primary PKG with
+From the configured build directory, download the dependency licenses
+and generate the primary PKG:
 \begin{verbatim}
-cpack -G productbuild -DCPACK_COMPONENTS_ALL=Local -B build
+contrib/CI/licenses.sh
+cpack -G productbuild -DCPACK_COMPONENTS_ALL=Local
 \end{verbatim}
-The PKG will be placed in the \texttt{build} directory under the name
+To omit the license files, configure with
+\texttt{-DPACKAGE\_LICENSES=OFF} and skip the script. The PKG will be
+placed in the \texttt{build} directory under the name
 \\\texttt{GUFI-<VERSION>-Darwin.pkg}. If \texttt{productbuild} is not
 found, run
 \begin{verbatim}
@@ -228,8 +233,8 @@ recommended because \texttt{installer} always requires \texttt{sudo}.
 If the PKG is installed for all users (requires \texttt{sudo}), the
 files will be placed into \texttt{PREFIX=/usr/local}.
 \\\\
-If the ``Install for me only" option is selected, the files will be
-placed into \texttt{PREFIX=\$\{HOME\}/usr/local}. Add
+If the \doublequoted{Install for me only} option is selected, the
+files will be placed into \texttt{PREFIX=\$\{HOME\}/usr/local}. Add
 \texttt{\$\{PREFIX\}/bin} to \texttt{PATH}.
 \\\\
 For either installation destination, do the following:

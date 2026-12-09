@@ -61,17 +61,27 @@
 
 
 \section{Install}
+
 \subsection{make}
 To install GUFI from the source build, run \texttt{[sudo] make
   install} from the build directory.
 
-Only the core files are installed by \texttt{make}. The remote files,
-whose only purpose is to forward commands to a server where GUFI is
-installed on and print results, are only installable through the
-remote RPM. This was done because installing the remote files with
-\texttt{make} causes weirdness in the CMake configuration and the
-resulting install.
+The default install includes the Local component. To install the
+Remote component from the same build, run \texttt{cmake -{}-install .
+-{}-component Remote} on the client. Alternatively, stage the
+installation in a separate directory. The client wrappers have the
+same installed names as the server commands.
 
 \subsection{RPMs}
+\label{sec:build_rpms}
 \texttt{make package} will be available for generating RPMs if
-\texttt{rpmbuild} was found at configuration time.
+\texttt{rpmbuild} was found at configuration time. From the configured
+build directory, download the dependency licenses and build the
+packages:
+\begin{verbatim}
+contrib/CI/licenses.sh
+make package
+\end{verbatim}
+The script saves the files in the build directory's \texttt{licenses/}
+subdirectory. To omit them, configure GUFI with
+\texttt{-DPACKAGE\_LICENSES=OFF} and skip the script.

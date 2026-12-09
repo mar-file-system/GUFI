@@ -108,10 +108,11 @@ search both indexes at once, or \texttt{search/projects} or
 \texttt{db.db} (the tables exist but are all empty) file in it.
 
 \subsection{RPMs}
-\texttt{make~package} will produce two RPMs instead of one. The
-primary RPM will contain the actual GUFI implementation. The remote
-RPM will contain renamed and modified \gufiremote wrapper
-scripts. These RPMs should be installed on their respective nodes.
+Follow Section~\ref{sec:build_rpms} to collect the dependency licenses
+and build two RPMs. The primary RPM will contain the actual GUFI
+implementation. The remote RPM will contain renamed and modified
+\gufiremote wrapper scripts. These RPMs should be installed on their
+respective nodes.
 
 \subsubsection{Wrapper Scripts}
 \gufiquery provides the core GUFI functionality. However, it is not
@@ -126,10 +127,9 @@ renamed to the corresponding script's name.
 
 \subsection{Runtime Configuration}
 The wrapper scripts on both the server and client require a valid GUFI
-configuration file to function correctly. The path to the
-configuration file can be set at configure time with the
-\texttt{CONFIG} and \texttt{REMOTE\_CONFIG} CMake
-variable (both default to \guficonfigfile). The configuration file
+configuration file to function correctly. Set the server's
+configuration path with the \texttt{CONFIG} CMake variable and the
+client's path with \texttt{REMOTE\_CONFIG}. The configuration file
 will be readable by all users but should only be writable by the
 administrators (664 permissions) in order to prevent non-admin users
 from changing how GUFI runs.
@@ -157,8 +157,9 @@ GUFI.
   \hline
   Stat & File Path & The absolute path of \gufistatbin. \\
   \hline
-  IndexRoot & Directory Path & The absolute path of a GUFI tree \\
-  & & (or parent of multiple indexes). \\
+  IndexRoot & Directory Path & The absolute path of an index root to
+    query multiple GUFI trees, \\
+  & & or of a GUFI tree root to query a single tree. \\
   \hline
   OutputBuffer & Non-negative Integer & The size of each per-thread
   buffer \\
@@ -181,10 +182,9 @@ GUFI.
 \end{tabular}
 
 \subsubsection{Colocating the Server and Client}
-Installing both the server and client on the same node with either the
-RPMs or \texttt{make~install} results in a bad setup where either the
-wrapper scripts overwrite the remote scripts or vice versa and should
-not be done.
+The default \texttt{make install} installs the Local component.
+Installing the Remote component to the same binary directory replaces
+local commands with identically named forwarding scripts.
 
 The only time when it makes sense for both the local and remote code
 to be the same node is during testing. When testing, the remote

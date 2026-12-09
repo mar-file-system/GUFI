@@ -76,17 +76,19 @@ db
 
 .Sh DESCRIPTION
 Run an SQL query against output databases from
-.Xr gufi_query 1 . Given output database file names, the program will union the tables from each of the database files into a view named v<table_name>.
+.Xr gufi_query 1 .
+The program attaches the input databases and combines their tables in a
+temporary view named v<table_name>.
 
 .Sh OPTIONS
 .Bl -tag -width -indent
-.It Fl h, -help
+.It Fl h , Fl -help
 help
-.It Fl d\ <delim>
+.It Fl d Li <c>
 delimiter
-.It Fl -attach-prefix
+.It Fl -attach-prefix Li <name>
 name when attaching dbs
-.It Fl -verbose, V
+.It Fl V , Fl -verbose
 Show the equivalent shell command passing raw SQL into gufi_sqlite3
 .El
 
@@ -98,6 +100,7 @@ Show the equivalent shell command passing raw SQL into gufi_sqlite3
 .Pp
 .Sh FILES
 .Bl -tag -width -compact
+.It @INSTALL_CONFIG@
 .It querydbs
 .El
 

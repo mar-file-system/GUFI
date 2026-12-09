@@ -68,12 +68,17 @@
 .Nd Breadth first walk of a GUFI tree
 .Sh SYNOPSIS
 .Nm
-.Op options
-GUFI_tree
-.Op ...
+.Op Ar options
+.Ar index ...
 .Sh DESCRIPTION
 .Nm
-performs queries on the contents of a GUFI tree in a parallel manner. Users supply their own SQL queries to run on the entries table, directory table, and, if generated, the tree summary table. Output usually writes to stdout, but can be redirected to per-thread files or per-thread databases.
+queries GUFI directories in parallel using SQL statements supplied by the
+caller.
+Place all flags and their arguments before the index paths.
+Queries can read the entries and summary tables and, when present, the
+treesummary table.
+Results go to standard output by default.
+The caller can also write results to per-thread files or databases.
 
 .Xr gufi_du 1 ,
 .Xr gufi_getfattr 1 ,
@@ -90,87 +95,93 @@ is meant to be a Swiss Army knife utility for advanced GUFI users. Databases can
 
 .Sh OPTIONS
 .Bl -tag -width -indent
-.It Fl h, -help
+.It Fl h , Fl -help
 help
-.It Fl H
+.It Fl H , Fl -debug
 show assigned input values (debugging)
-.It Fl -v, -version
+.It Fl v , Fl -version
 version
-.It Fl n, -threads\ <threads>
+.It Fl n , Fl -threads Li <n>
 number of threads
-.It Fl I\ <SQL_init>
+.It Fl -global-db Li "<Create SQL>" "<Insert SQL>"
+SQL to set up global table(s) that will be accessible at all
+times. ATTACH-ed with 'global' namespace
+.It Fl I Li <SQL_init>
 SQL init
-.It Fl T\ <SQL_tsum>
+.It Fl T Li <SQL_tsum>
 SQL for tree-summary table
-.It Fl S\ <SQL_sum>
+.It Fl S Li <SQL_sum>
 SQL for summary table
-.It Fl E\ <SQL_ent>
+.It Fl E Li <SQL_ent>
 SQL for entries table
-.It Fl J\ <SQL_interm>
+.It Fl J Li <SQL_interm>
 SQL for intermediate results
-.It Fl K\ <create aggregate>
+.It Fl K Li "<create aggregate>"
 SQL to create the final aggregation table
-.It Fl G\ <SQL_aggregate>
+.It Fl G Li <SQL_aggregate>
 SQL for aggregated results
-.It Fl F\ <SQL_fin>
+.It Fl F Li <SQL_fin>
 SQL cleanup
-.It Fl a\ <0|1|2>
+.It Fl a Li <0|1|2>
 0 - if returned row, run next SQL, else stop (continue descent) (default)
 
 1 - skip T, run S and E whether or not a row was returned (old -a)
 
 2 - run T, S, and E whether or not a row was returned
-.It Fl -min-level\ <min\ level>
+.It Fl -min-level Li <n>
 minimum level to go down
-.It Fl -max-level\ <max\ level>
+.It Fl -max-level Li <n>
 maximum level to go down
 .It Fl -path-list\ <filename>
-File containing paths at single level to index (not including starting path). Must also use --min-level
+File containing paths at single level to walk (not including starting path). If --min-level > 0, prepend each line of the file with the index path.
 .It Fl -dir-match-uid[=uid]
 only traverse directories owned by uid; without a value, use the effective user ID
 .It Fl -dir-match-gid[=gid]
 only traverse directories owned by gid; without a value, use the effective group ID
-.It Fl p, -path\ <path>
+.It Fl p , Fl -path Li <path>
 Source path prefix for %s in SQL
-.It Fl x, -query-xattrs
+.It Fl x , Fl -query-xattrs
 query xattrs
-.It Fl Q, -external-attach\ <basename>\ <table>\ <template.table>\ <view>
+.It Fl Q , Fl -external-attach Li <basename> <table> <template>.<table> <view>
 External database file basename, per-attach table name, template + table name, and the resultant view
-.It Fl -external-copy\ <basename pattern>\ <SQL>
+.It Fl -external-copy Li "<basename pattern>" <SQL>
 Copy data from external databases in current directory into an in-memory table created in -I
-.It Fl -plugin\ <entrypoint>:<path>
+.It Fl -internal-copy Li "<Test SQL>" "<Copy SQL>"
+Test SQL should return at least one row in order to indicate that the Copy
+SQL should be run. Results from Test SQL are not printed
+.It Fl -plugin Li <entrypoint>:<path>
 plugin library for modifying tree processing
-.It Fl w, -read-write
+.It Fl w , Fl -read-write
 open the database files in read-write mode instead of read only mode
 .It Fl -keep-matime
 Keep mtime and atime same on the database files
-.It Fl -skip-file\ <filename>
+.It Fl -skip-file Li <filename>
 file containing directory names to skip
-.It Fl d, -delim\ <delim>
+.It Fl d , Fl -delim Li <c>
 delimiter (one char)  [use 'x' for 0x1E]
-.It Fl -newline\ <c>
+.It Fl -newline Li <c>
 character used to separate lines (default: '\n') [use 0 for NULL character]
 .It Fl -suppress-newline
 do not print the line separator
-.It Fl o, -output-file\ <out_fname>
+.It Fl o , Fl -output-file Li <out_fname>
 output file (one-per-thread, with thread-id suffix)
-.It Fl O, -output-db\ <out_DB>
+.It Fl O , Fl -output-db Li <out_DB>
 output DB
 .It Fl -print-tlv
 prefix row with 1 int column count and each column with 1 octet type and 1 size_t length
-.It Fl -setup-res-col-types\ <SQL>
+.It Fl -setup-res-col-types Li <SQL>
 SQL statement(s) for setting up a temporary environment to make namespaces/tables/columns available for getting result column types when calling --print-tlv
 .It Fl -terse
 print the information in terse form
-.It Fl -output-buffer-size\ <bytes>
+.It Fl -output-buffer-size Li <bytes>
 size of each thread's output buffer in bytes
-.It Fl -no-print-errno\ <int>
+.It Fl -no-print-errno Li <int>
 errno value in the range 1 through 255 whose messages should not be printed; may be repeated
 .It Fl -no-print-sql-on-err
 do not print SQL with error messages
-.It Fl -target-memory\ <bytes>
+.It Fl -target-memory Li <bytes>
 target memory utilization (soft limit)
-.It Fl -swap-prefix\ <path>
+.It Fl -swap-prefix Li <path>
 File name prefix for swap files
 .It Fl -compress
 compress work items
@@ -192,7 +203,8 @@ compress work items
 .Nm
 was once called "bfq".
 
-Databases are by default opened in read-only mode, so although the SQL queries are able to modify the databases in the GUFI tree, the –w flag must be used in order for writes to be successful.
+GUFI opens index databases in read-only mode by default.
+To modify an index database, use -w with a build that enables ALLOW_DB_WRITES.
 
 \# .Sh BUGS
 \# .Sh EXAMPLE

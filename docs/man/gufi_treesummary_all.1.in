@@ -76,20 +76,20 @@ Walk to the bottom of a GUFI tree and compute treesummary tables for each direct
 
 .Sh OPTIONS
 .Bl -tag -width -indent
-.It Fl h, -help
+.It Fl h , Fl -help
 help
-.It Fl H
+.It Fl H , Fl -debug
 show assigned input values (debugging)
-.It Fl v, -version
+.It Fl v , Fl -version
 version
-.It Fl n, -threads\ <threads>
+.It Fl n , Fl -threads Li <n>
 number of threads
-.It Fl -min-level\ <min level>
+.It Fl -min-level Li <n>
 minimum level to go down
-.It Fl -max-level\ <max level>
+.It Fl -max-level Li <n>
 maximum level to go down
 .It Fl -path-list\ <filename>
-File containing paths at single level to index (not including starting path). Must also use --min-level
+File containing paths at single level to walk (not including starting path). If --min-level > 0, prepend each line of the file with the index path.
 .It Fl -dont-reprocess
 if a directory was previously processed, skip descending the subtree
 .El
