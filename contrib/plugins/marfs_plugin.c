@@ -567,35 +567,18 @@ static int rename_index_root(str_t from_base, str_t to_base, int allow_missing) 
     return ret;
 }
 
-// cleanup_marfs_index renames the root directory to the basename of the specified mountpoint in the marfs config
+// cleanup_marfs_index renames the root directory to the basename of the specified mountpoint in the MarFS config when indexing the root namespace.
 static int cleanup_marfs_index(void) {
-    int ret = 0;
+    if (g_state.source_is_root) {
+        const str_t rn_base = get_basename(g_state.root_namespace);
+        const str_t mm_base = get_basename(g_state.marfs_mountpoint);
 
-    // rename the root namespace to the marfs mountpoint from the marfs config
-    const str_t rn_base = get_basename(g_state.root_namespace);
-    const str_t mm_base = get_basename(g_state.marfs_mountpoint);
-
-    char* rn_path = join_path(g_state.index_parent, rn_base);
-    char* mm_path = join_path(g_state.index_parent, mm_base);
-
-    if (!mm_path || !rn_path) {
-        fprintf(stderr, "join_path failed\n");
-        free(mm_path);
-        free(rn_path);
-        return -1;
+        if (rename_index_root(rn_base, mm_base, 0) != 0) {
+            return -1;
+        }
     }
 
-    if (rename(rn_path, mm_path) != 0) {
-        fprintf(stderr, "rename('%s' -> '%s') failed: %s\n", rn_path, mm_path, strerror(errno));
-        free(mm_path);
-        free(rn_path);
-        return -1;
-    }
-
-    free(mm_path);
-    free(rn_path);
-
-    return ret;
+    return 0;
 }
 
 /*
