@@ -770,7 +770,7 @@ struct work {
     size_t           name_len;               /* == strlen(name) - meaning excludes NUL! */
     char            *index_name;             /* points to memory located after struct work */
     size_t           index_name_len;         /* == strlen(index_name) - meaning excludes NUL! */
-    int              skip_index_dir;         /* omit this directory from the index hierarchy */
+    int              skip_index_dir;         /* omit this directory from the index */
     size_t           basename_len;           /* can usually get through readdir */
     struct stat      statuso;
     time_t           crtime;
