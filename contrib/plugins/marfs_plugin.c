@@ -76,34 +76,25 @@ OF SUCH DAMAGE.
  *    MARFS_SEC_ROOT. The selected GUFI source may be the sec-root, a
  *    configured namespace, or a normal directory below one.
  *
- * 2. Builds a sorted list of namespace pairs:
- *      - namespace:        the real namespace path under sec-root
- *      - index_namespace:  the corresponding path GUFI will see in the
- *                          temporary index tree
+ * 2. Builds a sorted list of configured namespace paths.
  *
- * 3. Before indexing begins, rewrites the on-disk index layout to match the
- *    MarFS namespace structure expected by this plugin. In particular, it
- *    restores MDAL_subspaces directories and renames the indexed root from
- *    the MarFS mountpoint back to the configured root namespace so repeated
- *    indexing runs work correctly.
+ * 3. When re-indexing from sec-root, renames the existing indexed root
+ *    from the MarFS mountpoint basename back to the sec-root basename.
  *
- * 4. During traversal, filters out MarFS internal directories and files
- *    (such as MDAL_* entries) so GUFI does not index MarFS metadata as user
- *    content. It also skips namespaces that exist on disk but are no longer
- *    present in the current MarFS config.
+ * 4. During traversal, omits MDAL_subspaces directories from the index
+ *    hierarchy while continuing to descend into their children. Other
+ *    MarFS internal directories and inactive namespaces are excluded
+ *    entirely from traversal.
  *
- * 5. While processing files, removes MarFS specific database entries,
- *    decrements link counts to account for MarFS metadata links, and strips
- *    MarFS xattrs from the stored xattr list.
+ * 5. While processing files, excludes MarFS internal files, removes
+ *    MarFS-specific xattrs, and adjusts link counts to account for
+ *    MarFS metadata links.
  *
- * 6. While processing directories, renames the indexed root namespace in the
- *    GUFI summary table so the final index presents the MarFS mountpoint name
- *    instead of the raw sec-root namespace name when indexing from sec-root.
+ * 6. When indexing from sec-root, updates the root directory's summary
+ *    table to use the MarFS mountpoint basename.
  *
- * 7. After indexing completes, restores the index tree into a cleaner final
- *    form by moving namespace directories up out of MDAL_subspaces, removing
- *    empty MDAL_subspaces directories, and renaming the indexed root back to
- *    the MarFS mountpoint basename.
+ * 7. After indexing completes, renames the indexed root directory to
+ *    the MarFS mountpoint basename when indexing from sec-root.
  *
  * build instruction:
  *
@@ -118,7 +109,7 @@ OF SUCH DAMAGE.
  * run example:
  * MARFS_CONFIG_PATH=/path/to/marfs/install/etc/marfs-config.xml \
  * MARFS_SEC_ROOT=/path/to/mdal-root/sec-root \
- *   src/gufi_dir2index \
+ *   src/gufi_dir2index -x \
  *   --plugin "GUFI_MARFS_PLUGIN:contrib/plugins/libmarfs_plugin.so" \
  *   /path/to/mdal-root/sec-root/MDAL_subspaces/ns1/subdir /home/$USER/gufi-index-dir
  */
@@ -148,22 +139,15 @@ static const size_t MARFS_SUBSPACES_NAME_LEN = sizeof(MARFS_SUBSPACES_NAME) - 1;
 static const char MARFS_XATTR_NAME[] = "user.MDAL_MARFS-FILE";
 static const size_t MARFS_XATTR_NAME_LEN = sizeof(MARFS_XATTR_NAME) - 1;
 static const size_t ROOT_NAMESPACE_LEVEL = 0;
-/* marfs dir mode used for temporary additions of marfs specific directories during re-indexing */
-static const mode_t MARFS_DIR_MODE = S_IRWXU | S_IXOTH;
 
 static const char* MARFS_CONFIG_ENV = "MARFS_CONFIG_PATH";
 static const char* MARFS_SEC_ROOT_ENV = "MARFS_SEC_ROOT";
 
-typedef struct {
-    str_t namespace;
-    str_t index_namespace;
-} namespace_pair;
-
 /* used for sorting namespaces */
 static int cmp_str_t_ptr(const void* a, const void* b) {
-    const namespace_pair* pa = (const namespace_pair*)a;
-    const namespace_pair* pb = (const namespace_pair*)b;
-    return str_cmp(&pa->namespace, &pb->namespace);
+    const str_t* pa = (const str_t*)a;
+    const str_t* pb = (const str_t*)b;
+    return str_cmp(pa, pb);
 }
 
 /* return a path with trailing slashes removed, except for "/" */
@@ -289,7 +273,7 @@ static str_t get_relative_path(str_t path, str_t root) {
 }
 
 struct marfs_plugin {
-    namespace_pair* namespaces;
+    str_t* namespaces;
     size_t namespaces_count;
 
     str_t index_parent; /* actual index is placed at <index parent>/$(basename <src>) */
@@ -298,7 +282,6 @@ struct marfs_plugin {
     str_t source;
 
     int source_is_root;
-    str_t source_base;
 
     marfs_config* marfs_cfg;
 };
@@ -308,8 +291,7 @@ static struct marfs_plugin g_state;
 static void marfs_plugin_cleanup(void) {
     if (g_state.namespaces) {
         for (size_t i = 0; i < g_state.namespaces_count; i++) {
-            str_free_existing(&g_state.namespaces[i].namespace);
-            str_free_existing(&g_state.namespaces[i].index_namespace);
+            str_free_existing(&g_state.namespaces[i]);
         }
         free(g_state.namespaces);
     }
@@ -350,8 +332,8 @@ static size_t count_ns_paths(marfs_ns* ns) {
     return total;
 }
 
-/* retrieve the namespace paths from the marfs config and build namespace pairs */
-static int collect_ns_paths(marfs_ns* ns, str_t parent_path, namespace_pair* paths, size_t* index,
+/* Collect the configured namespace paths from the MarFS config. */
+static int collect_ns_paths(marfs_ns* ns, str_t parent_path, str_t* paths, size_t* index,
                             str_t root_namespace) {
     if (!ns || !paths || !index || !root_namespace.data) {
         return -1;
@@ -391,57 +373,29 @@ static int collect_ns_paths(marfs_ns* ns, str_t parent_path, namespace_pair* pat
 
         /* build namespace path */
         {
-            namespace_pair* pair = &paths[*index];
+            str_t* namespace = &paths[*index];
             const size_t namespace_len = root_namespace.len + 1 + MARFS_SUBSPACES_NAME_LEN + 1 + path.len;
 
-            if (!str_alloc_existing(&pair->namespace, namespace_len)) {
+            if (!str_alloc_existing(namespace, namespace_len)) {
                 str_free_existing(&path);
                 return -1;
             }
 
-            SNFORMAT_S(pair->namespace.data, namespace_len + 1, 5, root_namespace.data, root_namespace.len, "/",
-                       (size_t)1, MARFS_SUBSPACES_NAME, MARFS_SUBSPACES_NAME_LEN, "/", (size_t)1, path.data, path.len);
+            SNFORMAT_S(namespace->data, namespace_len + 1, 5,
+                       root_namespace.data, root_namespace.len,
+                       "/", (size_t)1,
+                       MARFS_SUBSPACES_NAME, MARFS_SUBSPACES_NAME_LEN,
+                       "/", (size_t)1, path.data, path.len);
         }
 
         (*index)++;
 
         if (collect_ns_paths(child, path, paths, index, root_namespace) != 0) {
-            (*index)--;
-            str_free_existing(&paths[*index].namespace);
             str_free_existing(&path);
             return -1;
         }
 
         str_free_existing(&path);
-    }
-
-    return 0;
-}
-
-/* build index paths only for configured namespaces below the selected source */
-static int build_index_namespace_paths(void) {
-    for (size_t i = 0; i < g_state.namespaces_count; i++) {
-        namespace_pair* pair = &g_state.namespaces[i];
-
-        /* the selected source is already the index root and does not need to be moved */
-        if (path_eq(pair->namespace, g_state.source)) {
-            continue;
-        }
-
-        const str_t relative = get_relative_path(pair->namespace, g_state.source);
-        if (!str_exists(&relative)) {
-            continue;
-        }
-
-        const size_t index_namespace_len = g_state.index_parent.len + 1 + g_state.source_base.len + 1 + relative.len;
-
-        if (!str_alloc_existing(&pair->index_namespace, index_namespace_len)) {
-            return -1;
-        }
-
-        SNFORMAT_S(pair->index_namespace.data, index_namespace_len + 1, 5, g_state.index_parent.data,
-                   g_state.index_parent.len, "/", (size_t)1, g_state.source_base.data, g_state.source_base.len, "/",
-                   (size_t)1, relative.data, relative.len);
     }
 
     return 0;
@@ -482,7 +436,7 @@ static int validate_sec_root(void) {
     }
 
     /* check if one of the top namespaces is in the first MDAL_subspaces */
-    if ((stat(g_state.namespaces[0].namespace.data, &st) != 0) || !S_ISDIR(st.st_mode)) {
+    if ((stat(g_state.namespaces[0].data, &st) != 0) || !S_ISDIR(st.st_mode)) {
         goto cleanup;
     }
 
@@ -521,7 +475,7 @@ static int validate_source(void) {
     str_t owner = g_state.root_namespace;
 
     for (size_t i = 0; i < g_state.namespaces_count; i++) {
-        const str_t ns = g_state.namespaces[i].namespace;
+        const str_t ns = g_state.namespaces[i];
         if ((ns.len > owner.len) && path_is_at_or_below(g_state.source, ns)) {
             owner = ns;
         }
@@ -567,104 +521,8 @@ static int rename_index_root(str_t from_base, str_t to_base, int allow_missing) 
     return ret;
 }
 
-/*
- * cleanup_marfs_index will go through each namespace defined in the marfs config, move it up a directory, and delete
- * the empty MDAL_subspaces that remains. It also removes any empty MDAL_subspaces that exist within the namespace as
- * well as renaming the sec-root index to the basename of the specified mountpoint in the marfs config
- */
+// cleanup_marfs_index renames the root directory to the basename of the specified mountpoint in the MarFS config when indexing the root namespace.
 static int cleanup_marfs_index(void) {
-    int ret = 0;
-
-    /* loop through our index namespaces and move them up a directory and delete the unecessary MDAL_subspaces */
-    for (size_t i = g_state.namespaces_count; i-- > 0;) {
-        const str_t old = g_state.namespaces[i].index_namespace;
-        if (!str_exists(&old)) {
-            continue;
-        }
-
-        const str_t basename = get_basename(old);
-        const str_t parent = get_parent(old);
-        const str_t grandparent = get_parent(parent);
-
-        char* new_path = NULL;
-        char* parent_path = NULL;
-        char* child_subspaces = NULL;
-
-        /* check to see if there is an empty MDAL_subspaces within this namespace */
-        {
-            size_t child_subspaces_len =
-                old.len + 1 + MARFS_SUBSPACES_NAME_LEN + 1; /* old + "/" + MDAL_subspaces + NUL */
-            child_subspaces = malloc(child_subspaces_len);
-            if (!child_subspaces) {
-                fprintf(stderr, "malloc failed for child_subspaces\n");
-                ret = -1;
-                continue;
-            }
-
-            SNFORMAT_S(child_subspaces, child_subspaces_len, 3, old.data, old.len, "/", (size_t)1, MARFS_SUBSPACES_NAME,
-                       MARFS_SUBSPACES_NAME_LEN);
-            if (rmdir(child_subspaces) != 0) {
-                if ((errno != ENOTEMPTY) && (errno != ENOENT)) {
-                    fprintf(stderr, "rmdir('%s') failed: %s\n", child_subspaces, strerror(errno));
-                    ret = -1;
-                }
-            }
-            free(child_subspaces);
-        }
-
-        /* move this namespace up a directory (into its grandparent) */
-        {
-            size_t new_len = grandparent.len + 1 + basename.len + 1; /* gp + "/" + base + NUL */
-            new_path = malloc(new_len);
-            if (!new_path) {
-                fprintf(stderr, "malloc failed for new_path\n");
-                ret = -1;
-                continue;
-            }
-
-            if ((grandparent.len == 1) && (grandparent.data[0] == '/')) {
-                SNFORMAT_S(new_path, new_len, 2, "/", (size_t)1, basename.data, basename.len);
-            }
-            else {
-                SNFORMAT_S(new_path, new_len, 3, grandparent.data, grandparent.len, "/", (size_t)1, basename.data,
-                           basename.len);
-            }
-
-            if (rename(old.data, new_path) != 0) {
-                fprintf(stderr, "rename('%s' -> '%s') failed: %s\n", old.data, new_path, strerror(errno));
-                free(new_path);
-                ret = -1;
-                continue;
-            }
-            free(new_path);
-        }
-
-        /* attempt to remove the old "parent" of the namespace */
-        {
-            if (parent.len > 0) {
-                parent_path = malloc(parent.len + 1);
-                if (!parent_path) {
-                    fprintf(stderr, "malloc failed for parent_path\n");
-                    ret = -1;
-                    continue;
-                }
-
-                memcpy(parent_path, parent.data, parent.len);
-                parent_path[parent.len] = '\0';
-
-                if (rmdir(parent_path) != 0) {
-                    if (errno != ENOTEMPTY) {
-                        fprintf(stderr, "rmdir('%s') failed: %s\n", parent_path, strerror(errno));
-                        ret = -1;
-                    }
-                }
-            }
-
-            free(parent_path);
-        }
-    }
-
-    /* rename the root namespace to the marfs mountpoint from the marfs config */
     if (g_state.source_is_root) {
         const str_t rn_base = get_basename(g_state.root_namespace);
         const str_t mm_base = get_basename(g_state.marfs_mountpoint);
@@ -674,123 +532,25 @@ static int cleanup_marfs_index(void) {
         }
     }
 
-    return ret;
+    return 0;
 }
 
-/*
- * revert_marfs_index will undo everything that's in cleanup_marfs_index. This allows for indexing to be run over an
- * existing index tree without error
- */
+/* Restore the indexed root namespace name before re-indexing. */
 static int revert_marfs_index(void) {
-    int ret = 0;
-
-    /* rename the marfs mountpoint from the marfs config to the root namespace */
-    if (g_state.source_is_root) {
-        const str_t mm_base = get_basename(g_state.marfs_mountpoint);
-        const str_t rn_base = get_basename(g_state.root_namespace);
-
-        const int rc = rename_index_root(mm_base, rn_base, 1);
-        if (rc != 0) {
-            return rc < 0 ? -1 : 0;
-        }
-    }
-    else {
-        /* there is nothing to restore on the first indexing run */
-        char* source_path = join_path(g_state.index_parent, g_state.source_base);
-        struct stat st;
-
-        if (!source_path) {
-            fprintf(stderr, "join_path failed\n");
-            return -1;
-        }
-
-        if (stat(source_path, &st) != 0) {
-            if (errno != ENOENT) {
-                fprintf(stderr, "stat('%s') failed: %s\n", source_path, strerror(errno));
-                ret = -1;
-            }
-            free(source_path);
-            return ret;
-        }
-
-        free(source_path);
+    if (!g_state.source_is_root) {
+        return 0;
     }
 
-    /* loop through our index namespaces and add a subspaces into them. then move them down into each subspace */
-    for (size_t i = 0; i < g_state.namespaces_count; i++) {
-        const str_t old = g_state.namespaces[i].index_namespace;
-        if (!str_exists(&old)) {
-            continue;
-        }
+    const str_t mm_base = get_basename(g_state.marfs_mountpoint);
+    const str_t rn_base = get_basename(g_state.root_namespace);
 
-        const str_t basename = get_basename(old);
-        const str_t parent = get_parent(old);
-        const str_t grandparent = get_parent(parent);
-
-        char* indexed_path = NULL;
-        char* parent_path = NULL;
-
-        size_t new_len = grandparent.len + 1 + basename.len + 1; /* gp + "/" + base + NUL */
-        indexed_path = malloc(new_len);
-        if (!indexed_path) {
-            fprintf(stderr, "malloc failed for indexed_path\n");
-            ret = -1;
-            continue;
-        }
-
-        if ((grandparent.len == 1) && (grandparent.data[0] == '/')) {
-            SNFORMAT_S(indexed_path, new_len, 2, "/", (size_t)1, basename.data, basename.len);
-        }
-        else {
-            SNFORMAT_S(indexed_path, new_len, 3, grandparent.data, grandparent.len, "/", (size_t)1, basename.data,
-                       basename.len);
-        }
-
-        /* make an empty MDAL_subspaces in this namespace's parent */
-        {
-            /* parent is a slice, so make a real C string before mkdir() */
-            if (parent.len > 1) {
-                size_t parent_path_size = parent.len + 1;
-                parent_path = malloc(parent_path_size);
-                if (!parent_path) {
-                    fprintf(stderr, "malloc failed for parent_path\n");
-                    free(indexed_path);
-                    ret = -1;
-                    continue;
-                }
-
-                SNFORMAT_S(parent_path, parent_path_size, 1, parent.data, parent.len);
-
-                if (mkdir(parent_path, MARFS_DIR_MODE) != 0) {
-                    if ((errno != ENOTEMPTY) && (errno != EEXIST)) {
-                        free(parent_path);
-                        free(indexed_path);
-                        continue;
-                    }
-                }
-
-                free(parent_path);
-            }
-        }
-
-        /* move this namespace into the MDAL_subspaces we just made */
-        {
-            if (rename(indexed_path, old.data) != 0) {
-                fprintf(stderr, "rename('%s' -> '%s') failed: %s\n", indexed_path, old.data, strerror(errno));
-                free(indexed_path);
-                continue;
-            }
-
-            free(indexed_path);
-        }
-    }
-
-    return ret;
+    const int rc = rename_index_root(mm_base, rn_base, 1);
+    return rc < 0 ? -1 : 0;
 }
 
 /* marfs_indexing_global_init reads the marfs config and adds the namespaces to a global state. */
 static int marfs_indexing_global_init(struct input* in) {
-    pthread_mutex_t marfs_erasurelock = PTHREAD_MUTEX_INITIALIZER;
+    static pthread_mutex_t marfs_erasurelock = PTHREAD_MUTEX_INITIALIZER;
 
     size_t config_index = 0;
     int ret = -1;
@@ -806,8 +566,6 @@ static int marfs_indexing_global_init(struct input* in) {
     INSTALL_STR(&g_state.source, in->pos.argv[0]);
     trim_trailing_slashes_in_place(&g_state.index_parent);
     trim_trailing_slashes_in_place(&g_state.source);
-
-    g_state.source_base = get_basename(g_state.source);
 
     char* sec_root = getenv(MARFS_SEC_ROOT_ENV);
     if (!sec_root || (sec_root[0] == '\0')) {
@@ -845,7 +603,7 @@ static int marfs_indexing_global_init(struct input* in) {
         goto cleanup;
     }
 
-    g_state.namespaces = calloc(g_state.namespaces_count, sizeof(namespace_pair));
+    g_state.namespaces = calloc(g_state.namespaces_count, sizeof(str_t));
     if (!g_state.namespaces) {
         fprintf(stderr, "Error: namespace array allocation failed\n");
         goto cleanup;
@@ -877,11 +635,6 @@ static int marfs_indexing_global_init(struct input* in) {
         goto cleanup;
     }
 
-    if (build_index_namespace_paths() != 0) {
-        fprintf(stderr, "Error: build_index_namespace_paths failed\n");
-        goto cleanup;
-    }
-
     if (revert_marfs_index() != 0) {
         fprintf(stderr, "Error: revert_marfs_index failed\n");
         goto cleanup;
@@ -902,7 +655,7 @@ cleanup:
 /* simple check to determine if a provided file path is a namespace in the marfs config */
 static int is_namespace(str_t path) {
     for (size_t i = 0; i < g_state.namespaces_count; i++) {
-        str_t ns = g_state.namespaces[i].namespace;
+        str_t ns = g_state.namespaces[i];
         if (!ns.data) {
             continue;
         }
@@ -1024,51 +777,8 @@ static plugin_file_action marfs_pre_process_file(void* ptr, void* user_data) {
 }
 
 /*
- * marfs_process_dir renames the root namespace in the gufi db summary table to match the mountpoint in the marfs
- * config. The actual dir gets renamed in cleanup_marfs_index. It also fixes pinode values for directories whose
- * parent is an MDAL_subspaces directory that will be removed from the final index.
- */
-static void marfs_pre_process_dir(void* ptr, void* user_data) {
-    PCS_t* pcs = ptr;
-    (void)user_data;
-
-    const str_t path = REFSTR(pcs->work->name, pcs->work->name_len);
-    const str_t parent = get_parent(path);
-    const str_t parent_basename = get_basename(parent);
-
-    /* Fix pinode for directories whose parent is MDAL_subspaces (which will be removed) */
-    /* The pinode currently points to the MDAL_subspaces inode, but should point to the grandparent */
-    if (str_t_eq_cstr(parent_basename, MARFS_SUBSPACES_NAME, MARFS_SUBSPACES_NAME_LEN) && is_namespace(path) &&
-        !path_eq(path, g_state.source)) {
-        const str_t grandparent = get_parent(parent);
-
-        if (grandparent.data && (grandparent.len > 0)) {
-            size_t gp_path_size = grandparent.len + 1;
-            char* gp_path = malloc(gp_path_size);
-            if (gp_path) {
-                SNFORMAT_S(gp_path, gp_path_size, 1, grandparent.data, grandparent.len);
-
-                struct stat st;
-                if (stat(gp_path, &st) == 0) {
-                    pcs->work->pinode = (long long int)st.st_ino;
-                }
-                else {
-                    fprintf(stderr, "plugin: stat('%s') failed: %s\n", gp_path, strerror(errno));
-                }
-
-                free(gp_path);
-            }
-            else {
-                fprintf(stderr, "malloc failed for gp_path\n");
-            }
-        }
-    }
-}
-
-/*
- * marfs_process_dir renames the root namespace in the gufi db summary table to match the mountpoint in the marfs
- * config. The actual dir gets renamed in cleanup_marfs_index. It also fixes pinode values for directories whose
- * parent is an MDAL_subspaces directory that will be removed from the final index.
+ * Rename the root namespace in the GUFI summary table to match the MarFS mountpoint basename. 
+ * The index directory itself is renamed in cleanup_marfs_index().
  */
 static void marfs_post_process_dir(void* ptr, void* user_data) {
     PCS_t* pcs = ptr;
@@ -1121,7 +831,7 @@ struct plugin_operations GUFI_MARFS_PLUGIN = {
     .dir_action = marfs_dir_action,
     .ctx_init = NULL,
     .stat_file = NULL,
-    .pre_process_dir = marfs_pre_process_dir,
+    .pre_process_dir = NULL,
     .post_process_dir = marfs_post_process_dir,
     .pre_process_file = marfs_pre_process_file,
     .post_process_file = NULL,

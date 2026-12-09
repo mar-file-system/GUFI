@@ -245,7 +245,9 @@ static int format_output(struct work *work, struct entry_data *ed,
                     out += SNPRINTF(out, rem, "%s", work->name);
                     break;
                 case 'P': /* Starting-point removed from path */
-                    out += SNPRINTF(out, rem, "%s", work->name + work->orig_root.len);
+                    if (work->name_len > work->orig_root.len) {
+                        out += SNPRINTF(out, rem, "%s", work->name + work->orig_root.len);
+                    }
                     break;
                 /* case 'S': */
                 case 't':
