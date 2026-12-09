@@ -73,6 +73,8 @@ some of \getfattr 's functionality.
     \hline
     -{}-help & displays help menu \\
     \hline
+    -v, -{}-version & show program's version number and exit \\
+    \hline
     -{}-name NAME, -n NAME & Dump the values of the named extended
     attribute \\
     \hline
@@ -81,9 +83,10 @@ some of \getfattr 's functionality.
     \hline
     -{}-match PATTERN, -m PATTERN & Only include attributes with names
     matching the regular expression pattern. The default value for
-    pattern is ``\^user.", which includes all the attributes in the
-    user namespace. Specify ``-" for including all attributes. Refer
-    to \texttt{attr(5)} for a more detailed discussion of namespaces. \\
+    pattern is \doublequoted{\^user.}, which includes all the
+    attributes in the user namespace. Specify \doublequoted{-} for
+    including all attributes. Refer to \texttt{attr(5)} for a more
+    detailed discussion of namespaces. \\
     \hline
     -{}-only-values & Dump out the raw extended attribute value(s)
     without encoding them \\

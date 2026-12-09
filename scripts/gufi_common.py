@@ -556,7 +556,7 @@ def gen_cmds(config, args, paths, gen_cmd, severity='Warning'):
     if len(dirs) != 0:
         # If the index parent is among the directory paths, give it its own
         # invocation with --min-level 1. This skips the level-0 SQL query on
-        # ${SEARCH}/db.db, which would otherwise print the index-parent
+        # ${SEARCH}/db.db, which would otherwise print the index root
         # summary row inserted by insert_index_parent_summary() (needed for
         # treesummary/treesummary_all on ${SEARCH}). Other directories are
         # grouped together so --min-level (a global gufi_query flag) is not

@@ -1127,9 +1127,16 @@ prefix/directory|1234|7
 # normal internal-copy use case
 $ (
     echo ".load gufi_vt"
-    echo "CREATE VIRTUAL TABLE gufi USING gufi_vt("prefix", internal_test="SELECT name FROM tree.sqlite_master WHERE name == 'internal';", internal_copy="INSERT INTO copied SELECT i, j FROM tree.internal;", I="CREATE TABLE copied(i int, j TEXT);", S="SELECT rpath(sname, sroll) AS name, i, j FROM vrsummary JOIN copied ON vrsummary.inode == copied.j; DELETE FROM copied;");SELECT name, i, j FROM gufi;"
+    echo "CREATE VIRTUAL TABLE gufi USING gufi_vt("prefix", internal_test="SELECT name FROM tree.sqlite_master WHERE name == 'internal'", internal_copy="INSERT INTO copied SELECT i, j FROM tree.internal;", I="CREATE TABLE copied(i int, j TEXT);", S="SELECT rpath(sname, sroll) AS name, i, j FROM vrsummary JOIN copied ON vrsummary.inode == copied.j; DELETE FROM copied;");SELECT name, i, j FROM gufi;"
 ) | sqlite3
 prefix/directory|1234|7
+
+# single-quoted argument ending in a double-quoted identifier
+$ (
+    echo ".load gufi_vt"
+    echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', S='SELECT inode FROM "vrsummary"'); SELECT COUNT(*) > 0 FROM gufi;"
+) | sqlite3
+1
 
 # test and copy arguments separated by another argument
 $ (
@@ -1140,6 +1147,20 @@ prefix/directory|1234|7
 
 # ######################################
 # errors
+# missing or mismatched closing quote in a virtual table argument
+CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', S='SELECT 1);
+Error: SQL error: unrecognized token: "'SELECT 1);"
+exit status: 1
+CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', S="SELECT 1);
+Error: SQL error: unrecognized token: ""SELECT 1);"
+exit status: 1
+CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', S='SELECT 1");
+Error: SQL error: unrecognized token: "'SELECT 1");"
+exit status: 1
+CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', S="SELECT 1');
+Error: SQL error: unrecognized token: ""SELECT 1');"
+exit status: 1
+
 # Missing indexroot
 $ (
     echo ".load gufi_vt"

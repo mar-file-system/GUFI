@@ -573,7 +573,7 @@ def parse_args(argv, offset=1):
 or by sending an email to <gufi-lanl@lanl.gov>'''
 
     # parse the arguments
-    parser = argparse.ArgumentParser('gufi_find', description='GUFI version of find',
+    parser = argparse.ArgumentParser('gufi_find', description='Search a GUFI tree with GNU find tests and actions',
                                      epilog=EPILOG, formatter_class=argparse.RawTextHelpFormatter,
                                      add_help=False,
                                      exit_on_error=False) # new in Python 3.9

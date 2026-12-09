@@ -72,16 +72,20 @@
 [db [SQL]...]
 
 .Sh DESCRIPTION
-This replicates the SQLite3 CLI except for dot commands (e.g. .tables) and has GUFI mods built into it so that they do not have to be loaded by the user. SQL statements can be passed in after the database name. SQL can also be piped into
-.Xr gufi_sqlite3 1 via stdin, with the caveat that each line must be a complete SQL statement terminated by a semicolon. A database name is not needed when piping in SQL.
+This replicates the SQLite3 CLI except for dot commands (e.g. .tables) and
+has GUFI mods built into it so that they do not have to be loaded by the
+user. SQL statements can be passed in after the database name.
+With no SQL arguments, each line of stdin must contain complete SQL.
+If you omit the database argument, the program uses an in-memory database.
+It registers the gufi_vt and run_vt virtual table modules at startup.
 
 .Sh OPTIONS
 .Bl -tag -width -indent
-.It Fl h, -help
+.It Fl h , Fl -help
 help
-.It Fl v, -version
+.It Fl v , Fl -version
 version
-.It Fl d, -delim\ <delim>
+.It Fl d , Fl -delim Li <c>
 delimiter (one char)  [use 'x' for 0x1E]
 .El
 

@@ -65,9 +65,7 @@
 transferred to different locations rather than requiring entire trees
 to be copied around.
 
-\begin{table} [htb]
-  \centering
-  \begin{tabularx}{\textwidth}{|l|X|}
+\begin{longtable}{|p{0.41\linewidth}|p{0.51\linewidth}|}
     \hline
     Flag & Functionality \\
     \hline
@@ -79,9 +77,9 @@ to be copied around.
     \hline
     -n, -{}-threads \textless n\textgreater & number of threads \\
     \hline
-    -{}-min-level \textless n\textgreater & minimum level to descend to \\
+    -{}-min-level \textless n\textgreater & minimum level to go down \\
     \hline
-    -{}-max-level \textless n\textgreater & maximum level to descend to \\
+    -{}-max-level \textless n\textgreater & maximum level to go down \\
     \hline
     -{}-path-list \textless filename\textgreater & File containing paths at
     single level to walk (not including starting path). If -{}-min-level
@@ -91,11 +89,13 @@ to be copied around.
     \hline
     -{}-skip-file \textless filename\textgreater & file containing directory names to skip \\
     \hline
-    -q & check that external databases are valid before tracking during indexing \\
+    -q, -{}-external-attach-validate & check that external databases
+      are valid before tracking during indexing \\
     \hline
-    -{}-use-exact-path & create output paths under the exact source path passed in instead of its basename \\
+    -{}-use-exact-path & create the index under the exact source path
+      that was passed in instead of just the basename \\
     \hline
-    -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use `x' for \texttt{\textbackslash x1E}] \\
+    -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use \singlequoted{x} for \texttt{0x1E}] \\
     \hline
     -{}-target-memory \textless bytes\textgreater & target memory utilization (soft limit) \\
     \hline
@@ -105,10 +105,12 @@ to be copied around.
     \hline
     -{}-compress & compress work items \\
     \hline
-  \end{tabularx}
   \caption{\gufidirtrace Flags and Arguments}
-\end{table}
+\end{longtable}
 
 \paragraph{Usage} ~\\\\
 \gufidirtrace \texttt{[flags] dir... trace} \\\\
 Trace files with the name \texttt{\$\{trace\}.\$\{i\}}, where i $\in$ [0, number of threads), will be created.
+
+Use \texttt{-} as the trace prefix to write stanzas to standard
+output.

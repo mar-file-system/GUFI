@@ -70,41 +70,42 @@
 .Sh SYNOPSIS
 .Nm
 .Op options
-.Op path...
+.Ar path ...
 
 .Sh DESCRIPTION
 .Nm
 is a wrapper around
 .Xr gufi_query 1 , which performs queries on the contents of a GUFI tree in a parallel manner.
 
-The input arguments and output are intended to be reminiscent of
-.Xr getfattr 1 with --no-defereence --physical always set.
+The arguments and output follow the conventions of
+.Xr getfattr 1
+with --physical and --no-dereference in effect.
 
 .Sh OPTIONS
 
-.Bl -tag -width -indent
+.Bl -tag -width Ds
 .It Fl -help
 show this help message and exit
-.It Fl v, -version
+.It Fl v , Fl -version
 show program's version number and exit
-.It Fl n NAME, -name NAME
+.It Fl n , Fl -name Li <NAME>
 Dump the values of the named extended attribute
-.It Fl d, -dump
+.It Fl d , Fl -dump
 Dump the values of all extended attributes associated with pathname
-.It Fl m PATTERN, -match PATTERN
+.It Fl m , Fl -match Li <PATTERN>
 Only include attributes with names matching the regular expression pattern. The default
 value for pattern is "^user\.", which includes all the attributes in the user namespace.
 Specify "-" for including all attributes. Refer to attr(5) for a more detailed discussion
 of namespaces.
 .It Fl -only-values
 Dump out the raw extended attribute value(s) without encoding them
-.It Fl R -recursive
+.It Fl R , Fl -recursive
 List the attributes of all files and directories recursively
-.It Fl -delim\ c
+.It Fl -delim Li <c>
 Delimiter separating output columns
-.It Fl -skip-file\ filename
+.It Fl -skip-file Li <filename>
 Name of file containing directory basenames to skip
-.It Fl V, -verbose
+.It Fl V , Fl -verbose
 Show the gufi_query being executed
 .El
 

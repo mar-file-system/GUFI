@@ -1,6 +1,20 @@
 \ProvidesPackage{GUFIText}
 
-\usepackage{xspace}
+\RequirePackage{upquote}
+\RequirePackage{xspace}
+
+% OT1 draws underscores as rules, which PDF readers can copy as spaces.
+% Use the typewriter glyph directly in names. In other fonts, lift it
+% slightly so PDFKit copies the underscore on the same line as the text.
+\DeclareTextCommand{\textunderscore}{OT1}{%
+  \ifx\f@family\ttdefault
+    \char95\relax
+  \else
+    \leavevmode\raise.1ex\hbox{\ttfamily\char95}%
+  \fi}
+
+\newcommand{\singlequoted}[1]{\textquotesingle{}#1\textquotesingle{}}
+\newcommand{\doublequoted}[1]{\texttt{"}#1\texttt{"}}
 
 \setcounter{secnumdepth}{4}
 
@@ -59,6 +73,10 @@
 \newcommand{\xattrfilesrollup}{\texttt{xattrs\_files\_rollup}\xspace}
 \newcommand{\xattrfiles}{\texttt{xattrs\_files}\xspace}
 
+\newcommand{\externaldbspwd}{\texttt{external\_dbs\_pwd}\xspace}
+\newcommand{\externaldbsrollup}{\texttt{external\_dbs\_rollup}\xspace}
+\newcommand{\externaldbs}{\texttt{external\_dbs}\xspace}
+
 \newcommand{\xattrs}{\texttt{xattrs}\xspace}
 
 \newcommand{\xentries}{\texttt{xentries}\xspace}
@@ -69,8 +87,8 @@
 
 \newcommand{\esummary}{\texttt{esummary}\xspace}
 \newcommand{\epentries}{\texttt{epentries}\xspace}
-\newcommand{\exsummary}{\texttt{esummary}\xspace}
-\newcommand{\expentries}{\texttt{epentries}\xspace}
+\newcommand{\exsummary}{\texttt{exsummary}\xspace}
+\newcommand{\expentries}{\texttt{expentries}\xspace}
 \newcommand{\evrsummary}{\texttt{evrsummary}\xspace}
 \newcommand{\evrpentries}{\texttt{evrpentries}\xspace}
 \newcommand{\evrxpentries}{\texttt{evrxpentries}\xspace}

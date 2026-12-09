@@ -84,7 +84,7 @@ incremental update performed by the \gufiincrementalupdate executable.
   \hline
   -v, -{}-version & version \\
   \hline
-  -n, -{}-threads \textless n\textgreater & number of threads (default: 1) \\
+  -n, -{}-threads \textless n\textgreater & number of threads \\
   \hline
   -{}-suspect-stat & if an entry is suspect,
   stat it to get timestamps to compare against suspecttime \\
@@ -99,25 +99,45 @@ incremental update performed by the \gufiincrementalupdate executable.
   \hline
   -x, -{}-index-xattrs & index xattrs \\
   \hline
+  -{}-plugin \textless entrypoint\textgreater:\textless path\textgreater &
+    plugin library for modifying tree processing \\
+  \hline
   -{}-compress & compress work items \\
   \hline
-  -{}-max-subtrees \textless count\textgreater & maximum number of subtrees to process in parallel \\
+  -{}-max-subtrees \textless count\textgreater & maximum number of
+    subtrees to process in parallel (control maximum number of file
+    descriptors used) \\
   \hline
-  -{}-keep-artifacts \textless path\textgreater & place update artifacts in an existing directory instead of deleting them automatically \\
+  -{}-keep-artifacts \textless path\textgreater & place artifacts here
+    so they are not automatically deleted (provided path must already
+    exist) \\
   \hline
-  -{}-process-subtrees & try to find and operate on subtrees instead of the entire tree at once \\
+  -{}-process-subtrees & try to find and operate on subtrees instead
+    of operating on the entire tree at once \\
   \hline
 \end{longtable}
 
 \paragraph{Usage} ~\\\\
-\gufiincrementalupdate \texttt{[flags] GUFI\_tree tree snapshotdb
-parking\_lot} \
+\gufiincrementalupdate \texttt{[flags] GUFI\_tree dir parking\_lot}
 
-\texttt{GUFI\_tree} and \texttt{tree} may be the same
-path. \texttt{snapshotdb} is the filename prefix for where the results
-of the two scans and the diff databases will be placed. These three files
-are left as artifacts. The parking lot is a directory where database
-files and directories will be staged while updating the shape of the index.
+\texttt{GUFI\_tree} is the indexed directory and \texttt{dir} is its
+source directory. For example, after indexing \texttt{source} under
+\texttt{search}, update \texttt{search/source} from \texttt{source}.
+For an in-source index, both arguments may be the same path.
+\gufiincrementalupdate stages moved directories and replacement
+database files in \texttt{parking\_lot} while updating the directory
+structure of the index.
+
+When the index and source are separate, \gufiincrementalupdate saves
+the results of each scan in its own snapshot database and records the
+differences in a diff database. By default, these databases are
+created in the parking lot and removed after the update. To keep them,
+pass \texttt{-{}-keep-artifacts <path>}, where \texttt{<path>} is an
+existing writable directory.
+
+\gufiincrementalupdate can treat a missing source directory as a
+deletion. If it cannot open a source directory for another reason,
+such as insufficient permissions, it reports a scan failure.
 
 \subsubsection{Detailed Walk Through}
 
@@ -133,11 +153,13 @@ computing the changes required and then applying them.
 
     Directories that are suspected to have changed (can use log files
     or timestamps) are re-indexed, with the update database file
-    placed into the ``parking lot" with the name \texttt{<dir inode>}
-    (or directly into the index if the index is in the source tree)
+    placed into the \doublequoted{parking lot} with the name
+    \texttt{<dir inode>} (or directly into the index if the index is
+    in the source tree)
 
 \item Compare the directory listings to find directories that were
-  unchanged, renamed, deleted, or created
+  unchanged, renamed, deleted, or created.
+
   \begin{itemize}
     \item The query used to find directories that were unchanged,
       renamed, or deleted:
@@ -155,7 +177,7 @@ SELECT index.path    AS indexpath,
        tree.depth    AS treedepth,
        tree.suspect  AS treesuspect
 FROM   index_attach.snapshot AS index
-       LEFT OUTER JOIN tree_attach.snpashot AS tree
+       LEFT OUTER JOIN tree_attach.snapshot AS tree
                     ON index.inode == tree.inode
       \end{verbatim}
     \item The query used to find directories that were created:
@@ -203,14 +225,14 @@ WHERE  index.inode IS NULL
 
   \begin{itemize} % for indentation
     \item[] \begin{verbatim}
-CREATE TABLE INCR_DIFF
+CREATE TABLE INCR_DIFF AS
 SELECT *
 FROM   ALL_MATCHES
-WHERE  (indexpinode != treepinode) ;; rename (new parent)
-  OR   (indexpath   != treepath)   ;; rename (same parent)
-  OR   (indexinode  IS NULL)       ;; created
-  OR   (treeinode   IS NULL)       ;; deleted
-  OR   (treesuspect == 1)          ;; suspected to have changed
+WHERE  (indexpinode != treepinode) -- rename (new parent)
+  OR   (indexpath   != treepath)   -- rename (same parent)
+  OR   (indexinode  IS NULL)       -- created
+  OR   (treeinode   IS NULL)       -- deleted
+  OR   (treesuspect == 1)          -- suspected to have changed
     \end{verbatim}
   \end{itemize}
 \end{enumerate}

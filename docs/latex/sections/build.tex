@@ -95,6 +95,7 @@ Actions and might no longer work.
   \item[-] Ubuntu~20.04~(Focal)
   \item[+] Ubuntu~22.04~(Jammy)
   \item[+] Ubuntu~24.04~(Noble)
+  \item[+] Ubuntu~26.04~(Resolute)
   \end{itemize}
 \item macOS
   \begin{itemize}
@@ -124,7 +125,9 @@ Actions and might no longer work.
   \hline
   Setting & Description \\
   \hline
-  \texttt{CXX=false} & Disable building of C++ code \\
+  \texttt{CXX=false} & Disable compilation of C++ code. If
+    \texttt{DEP\_AI=On}, CMake configuration fails because the AI
+    modules require C++. \\
   \hline
 \end{tabularx}
 \end{table}
@@ -143,6 +146,12 @@ Actions and might no longer work.
   \hline
   \texttt{CMAKE\_BUILD\_TYPE=Debug}
   & Build with warnings and debugging symbols turned on \\
+  \hline
+  \texttt{PACKAGE\_LICENSES=<On|Off>}
+  & Include dependency license files in RPMs and macOS PKGs
+  (default: On). When enabled, run \texttt{contrib/CI/licenses.sh}
+  from the build directory before packaging. Set to \texttt{Off} to
+  skip this step and omit the files. \\
   \hline
 \end{tabularx}
 \end{table}
@@ -177,7 +186,9 @@ installed there.
                                      & and remote deployments place their configuration files \\
                                      & at different locations. \\
                                      & \\
-                                     & Both default to \guficonfigfile. \\
+                                     & Both default to \guficonfigfile
+                                       on non-macOS systems and
+                                       \texttt{etc/config} on macOS. \\
   \hline
   \texttt{ETC=<DIR>}         & Directory to install other files at. Separate from \texttt{CONFIG}. \\
                              & (default: etc) \\
@@ -207,7 +218,10 @@ installed there.
   found, they will not be downloaded. The default path points to the
   bundled dependencies. \\
   \hline
-  \texttt{DEP\_BUILD\_DIR\_PREFIX=<PATH>}
+  \texttt{DEP\_BUILD\_THREADS=<count>}
+  & Jobs used to build bundled dependencies (default: 1). \\
+  \hline
+  \texttt{DEP\_BUILD\_PREFIX=<PATH>}
   & Location to build dependencies. Defaults to \\
   & \$\{CMAKE\_BINARY\_DIR\}/builds \\
   \hline
@@ -261,7 +275,8 @@ have effect.
                                      & \texttt{/etc/bash\_completion.d} (default: On). \\
                                      & Useful when running \texttt{make install} without root.\\
   \hline
-  \texttt{ALLOW\_DB\_WRITES=<On|Off} & Whether or not to allow \gufiquery to write to databases \\
+  \texttt{ALLOW\_DB\_WRITES=<On|Off>} & Whether or not to allow
+    \gufiquery to write to databases \\
   \hline
 \end{tabularx}
 \end{table}
@@ -293,7 +308,8 @@ have effect.
   \texttt{-D<VAR>=<VALUE>} & Description \\
   \hline
   \texttt{LATEX\_BUILD=<On|Off>}
-  & Whether or not to build PDF documentation when \LaTeX is found
+  & Enable the \texttt{make pdf} target, which requires
+    \texttt{pdflatex} and ImageMagick \texttt{convert}
   (default: Off) \\
   \hline
 \end{tabularx}

@@ -278,7 +278,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
 
 static void sub_help(void) {
    printf("trace...          parse one or more trace files to produce the GUFI tree\n");
-   printf("GUFI_tree_parent  build GUFI tree under here\n");
+   printf("indexroot         build GUFI tree under here\n");
    printf("\n");
 }
 
@@ -299,7 +299,7 @@ int main(int argc, char *argv[]) {
     };
 
     struct PoolArgs pa;
-    process_args_and_maybe_exit(options, 2, "trace... GUFI_tree_parent", &pa.in);
+    process_args_and_maybe_exit(options, 2, "trace... indexroot", &pa.in);
 
     /* parse positional args, following the options */
     INSTALL_STR(&pa.index_parent, pa.in.pos.argv[pa.in.pos.argc - 1]);

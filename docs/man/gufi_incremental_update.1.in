@@ -65,11 +65,11 @@
 .Os Linux
 .Sh NAME
 .Nm gufi_incremental_update
-.Nd
+.Nd update an index from changes in its source tree
 .Sh SYNOPSIS
 .Nm
 .Op options
-GUFI_tree tree snapshotdb parking_lot
+.Ar GUFI_tree dir parking_lot
 
 .Sh DESCRIPTION
 Perform an index update instead of reindexing the entire source tree.
@@ -97,42 +97,44 @@ Perform an index update instead of reindexing the entire source tree.
 
 .Sh OPTIONS
 .Bl -tag -width -indent
-.It Fl h, -help
+.It Fl h , Fl -help
 help
-.It Fl H
+.It Fl H , Fl -debug
 show assigned input values (debugging)
-.It Fl v, -version
+.It Fl v , Fl -version
 version
-.It Fl n, -threads\ <threads>
+.It Fl n , Fl -threads Li <n>
 number of threads
 .It Fl -suspect-stat
 if an entry is suspect, stat it to get timestamps to compare against suspecttime
-.It Fl -suspect-file\ <path>
+.It Fl -suspect-file Li <path>
 path to input suspect file, if suspects are generated via another program like a GPFS Inode Scan
 
 Each line of the suspect file contains an inode followed by one of the characters 'd', 'f', or 'l' indicating the type the inode points to
-.It Fl -suspect-method\ <0|1|3>
+.It Fl -suspect-method Li <0|1|3>
 0: No suspects
 
 1: Given a suspect file, check if any directory, file, or link inode shows up in the suspect file
 
 3: All directories, files, and links have their mtime and ctime compared with the suspect time
-.It Fl -suspect-time\ <s>
+.It Fl -suspect-time Li <s>
 time in seconds since epoch for suspect comparison
-.It Fl x, -index-xattrs
+.It Fl x , Fl -index-xattrs
 process xattrs if you are creating GUFI dbs of suspect directories
+.It Fl -plugin Li <entrypoint>:<path>
+plugin library for modifying tree processing
 .It Fl -compress
 compress work items
-.It Fl -max-subtrees\ <count>
+.It Fl -max-subtrees Li <count>
 maximum number of subtrees to process in parallel
-.It Fl -keep-artifacts\ <path>
+.It Fl -keep-artifacts Li <path>
 place update artifacts in an existing directory instead of deleting them automatically
 .It Fl -process-subtrees
 try to find and operate on subtrees instead of operating on the entire tree at once
 
 .It GUFI_tree         GUFI tree
-.It tree              source tree
-.It snapshotdb        prefix for database file containing records of all directories
+.It Ar dir
+Source directory corresponding to the indexed directory.
 .It parking_lot       directory prefix to place update db.dbs and moved directories
 
 .El

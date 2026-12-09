@@ -70,7 +70,7 @@ multiple nodes. This capability has become required due to resource
 utilization issues when running GUFI at scale.
 
 \texttt{gufi\_distributed.py} has been created to provide a framework
-for distributing GUFI operations across multiple threads. How this
+for distributing GUFI operations across multiple nodes. How this
 framework works at a high level is as follows: view a filesystem tree
 as approximately pyramidal. The root is a single point at the very
 top, and subdirectories fan out the further down one is. Slice the
@@ -86,21 +86,26 @@ More formally:
 \begin{enumerate}
 \item Choose a level in the tree to split up across nodes.
 \item Write the directory paths (without the starting path) at the
-  selected level to a file. The generic POSIX command would be:
+  selected level to a file. The GNU find command would be:
   \texttt{find <path> -mindepth <level> -maxdepth <level> -type d
     -printf "\%P\textbackslash n"}. If a specific filesystem has a
   faster tool for finding paths, that tool should be used instead.
-\item Let \texttt{W > 1} be the number of worker nodes used to process
-  the tree. \texttt{S~=~W~-~1} nodes will be used to process the
-  subtrees. 1 node will process the top.
-\item Distribute the directories from the previous step to \texttt{S}
-  separate files. Each file will be the work a single node processes.
-\item On the \texttt{S} subtree worker nodes, run the executable with
-  \texttt{-y level} and \texttt{-D <filename>}. All other flags and
-  arguments used should remain the same.
-\item On the final worker node, run the executable with \texttt{-z
-  (level - 1)} to process the directories above the ones that were
-  split across nodes.
+\item Let \texttt{W > 1} be the number of worker nodes listed in the
+  host file. The first \texttt{S~=~W~-~1} nodes are available to
+  process the subtrees. The final node is reserved for the top.
+\item Distribute the directory paths at the selected level to at most
+  \texttt{S} separate files. Each file lists the work for one subtree
+  worker node.
+\item On each subtree worker node assigned a file, run the executable
+  with \texttt{-{}-min-level <level>} and
+  \texttt{-{}-path-list <filename>}. Use the flags and arguments for
+  the operation, adjusting per-job paths as needed.
+\item If the selected level is zero, skip the top job. Otherwise, on
+  the final worker node, run the executable with \texttt{-{}-max-level}
+  set to one less than the selected level to process the directories
+  above the split. For \gufirollup and \gufiunrollup, set
+  \texttt{-{}-max-level} to the selected level so the top job also
+  visits the subtree roots.
 \end{enumerate}
 
 \texttt{gufi\_distributed.py} allows for work to be distributed via
@@ -121,6 +126,15 @@ The following operations have scripts that distribute processing:
 These scripts are found in \texttt{scripts/distributed} in the source
 and build directories, and are installed as
 \texttt{<operation>\_distributed}.
+
+Specify the discovery script, distributor (\texttt{ssh} or
+\texttt{slurm}), host file, and split level. Then supply the arguments
+for the operation. The discovery script receives the root, split
+level, and thread count. Use a distinct \texttt{-{}-group-file-prefix}
+for concurrent runs sharing a working directory.
+\begin{verbatim}
+gufi_dir2index_distributed parallel_find.sh ssh hosts 2 a/b/c search
+\end{verbatim}
 
 \paragraph{Notes}
 \begin{itemize}

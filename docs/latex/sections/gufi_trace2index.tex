@@ -75,9 +75,7 @@ Extended attributes will be processed if they are found in the traces.
 There is no need to tell \gufitraceindex to process them
 with \texttt{-x}.
 
-\begin{table} [htb]
-  \centering
-  \begin{tabularx}{\textwidth}{|l|X|}
+\begin{longtable}{|p{0.41\linewidth}|p{0.51\linewidth}|}
     \hline
     Flag & Functionality \\
     \hline
@@ -89,18 +87,21 @@ with \texttt{-x}.
     \hline
     -n, -{}-threads \textless n\textgreater & number of threads \\
     \hline
-    -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use `x' for \texttt{\textbackslash x1E}] \\
+    -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use
+      \singlequoted{x} for \texttt{0x1E}] \\
     \hline
     -{}-old-trace-format & read old format traces \\
+    \hline
+    -{}-no-entries & do not index file entries \\
     \hline
     -{}-target-memory \textless bytes\textgreater & target memory utilization (soft limit) \\
     \hline
     -{}-swap-prefix \textless path\textgreater & File name prefix for swap files \\
     \hline
-  \end{tabularx}
   \caption{\gufitraceindex Flags and Arguments}
-\end{table}
+\end{longtable}
 
 \paragraph{Usage} ~\\\\
-\gufitraceindex \texttt{[flags] trace... GUFI\_tree\_parent} \\\\
-Each source filesystem found in the trace files will be converted to an index placed underneath \texttt{GUFI\_tree\_parent} (same as \gufidirindex).
+\gufitraceindex \texttt{[flags] trace... index\_root} \\\\
+Each source tree in the traces becomes a GUFI tree under the index
+root. Its path relative to the index root comes from the trace.

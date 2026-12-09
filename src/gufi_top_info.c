@@ -347,7 +347,7 @@ static const struct OpWrapper SHOW = { .func = show };
 static const struct OpWrapper DUMP = { .func = dump };
 
 static void sub_help(void) {
-    printf("GUFI_root        root of the GUFI tree (not index root)\n");
+    printf("indexroot        root of the GUFI tree (not index root)\n");
     printf("op:\n");
     printf("    add/insert [key value]...\n");
     printf("    set/modify rowid [key value]...\n");
@@ -369,7 +369,7 @@ int main(int argc, char *argv[]) {
     };
 
     struct input in;
-    process_args_and_maybe_exit(options, 2, "GUFI_root op [op args]", &in);
+    process_args_and_maybe_exit(options, 2, "indexroot op [op args]", &in);
 
     int rc = EXIT_SUCCESS;
 

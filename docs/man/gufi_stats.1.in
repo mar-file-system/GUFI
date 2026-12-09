@@ -69,39 +69,38 @@
 .Sh SYNOPSIS
 .Nm
 .Op options
-statistic
-.Op path ...
+.Ar statistic path ...
 
 .Sh DESCRIPTION
 .Nm
-calculates statistics of a directory within a GUFI tree through several ways. Most statistics are calulated by wrapping
-.Xr gufi_query 1 , which performs queries on the contents of a GUFI tree in a parallel manner. The queries that are passed into
-.Xr gufi_query 1 are predefined pieces that are deterministically combined. However, a few are not calculated through
-.Xr gufi_query 1 , and are instead calculated through serial methods using Python.
+queries indexed directories using the predefined SQL for the requested
+statistic.
+Use --help to list the statistics and see which support -r or -c.
+The -r and -c options are mutually exclusive.
 
 .Sh OPTIONS
 .Bl -tag -width -indent
 .It Fl -help
 show this help message and exit
-.It Fl v, -version
+.It Fl v , Fl -version
 show program's version number and exit
-.It Fl r, -recursive
+.It Fl r , Fl -recursive
 run command recursively
-.It Fl c, -cumulative
+.It Fl c , Fl -cumulative
 return cumulative values
-.It Fl -order\ order
+.It Fl -order Li <order>
 sort output (if applicable)
-.It Fl -num-results\ n
+.It Fl -num-results Li <n>
 first n results
-.It Fl -uid\ u, -user\ u
+.It Fl -uid , Fl -user Li <u>
 restrict to user
-.It Fl -reftime REFTIME
+.It Fl -reftime Li <REFTIME>
 time used to compare timestamps with
-.It Fl -delim\ c
+.It Fl -delim Li <c>
 delimiter separating output columns
-.It Fl -skip-file\ filename
+.It Fl -skip-file Li <filename>
 Name of file containing directory basenames to skip
-.It Fl V, -verbose
+.It Fl V , Fl -verbose
 Show the gufi_query being executed
 .El
 

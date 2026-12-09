@@ -184,8 +184,8 @@ is created with the same schema as db.db and is left unfilled. Then,
 instead of having \sqlite open new database files at each directory
 and creating each table and view, requring the multitudes of checks
 done by \sqlite, the template is copied into the index directory as a
-bytestream, skipping all \sqlite checks. The same is done for external
-xattr database files.
+bytestream, skipping all \sqlite checks. The same is done for per-uid
+and per-gid xattr files.
 
 \subsubsection{\sqlite}
 As \sqlite is a major component in GUFI, attempts were made to
@@ -201,14 +201,22 @@ one thread:
 \begin{itemize}
 \item When indexing, only one thread writes to each directory's
   database.
-\item When querying, the per-thread results are written to per-thread
-  databases. After the tree walk, the per-thread databases are merged
-  serially into a final database.
+\item When querying, each worker writes its intermediate results to
+  its own database. If the query uses aggregation, the main thread
+  waits for the tree walk to finish, then attaches the workers'
+  databases one at a time. For each database, it runs the SQL supplied
+  with \texttt{-J} to merge the results into the aggregate database.
+  It then runs the final query, if one was supplied with \texttt{-G}.
 \end{itemize}
 
-Locking despite never modifying databases in parallel is not useful,
-and was removed by setting \texttt{-DSQLITE\_THREADSAFE=0} in the
-compile flags.
+GUFI workers call \sqlite concurrently, each using its own
+connection. Building with \texttt{-DSQLITE\_THREADSAFE=0} would
+require all calls into \sqlite to run one thread at a time, even
+across separate connections (see SQLite's
+\href{https://www.sqlite.org/compile.html}{Compile-time Options}).
+GUFI builds with \texttt{-DSQLITE\_THREADSAFE=2} so workers can use
+their connections in parallel without the overhead of per-connection
+mutexes.
 
 \paragraph{VFS}
 In addition to not locking in-memory operations, locking at the

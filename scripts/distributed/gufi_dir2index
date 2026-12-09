@@ -74,7 +74,7 @@ def subtree_cmd(args, filename, idx, _target):
         '--path-list', filename,
     ] + parent_flags + gufi_distributed.use_exact_path(args) + [
         args.input_dir,
-        args.output_dir,
+        args.indexroot,
     ]
 
 def top_cmd(args, _target):
@@ -84,7 +84,7 @@ def top_cmd(args, _target):
         '--max-level', str(args.level - 1),
     ] + gufi_distributed.use_exact_path(args) + [
         args.input_dir,
-        args.output_dir,
+        args.indexroot,
     ]
 
 def parse_args():
@@ -103,7 +103,7 @@ def parse_args():
                         type=gufi_distributed.dir_arg,
                         help='Source Tree Root')
 
-    parser.add_argument('output_dir',
+    parser.add_argument('indexroot',
                         type=gufi_distributed.new_dir_arg,
                         help='Index Root')
 

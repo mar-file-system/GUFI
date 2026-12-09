@@ -75,6 +75,6 @@ for any set of input databases with the same schema. For example,
 \querydbs can also be used directly on individual database files
 from an index.
 
-Note that there is a hard limit of 125 databases that can be queried
-by querydbs that is set by \sqlite. This has been patched to 254,
-making it less likely that directories run out of attaches.
+SQLite allows 10 attached databases per connection by default and
+has a compile-time ceiling of 125. GUFI patches its bundled SQLite so
+\querydbs can attach up to 254 databases per connection.

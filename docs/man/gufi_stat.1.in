@@ -65,7 +65,7 @@
 .Os Linux
 .Sh NAME
 .Nm gufi_stat
-.Nd display file status
+.Nd display indexed file status like GNU stat
 .Sh SYNOPSIS
 .Nm
 .Op options
@@ -77,13 +77,13 @@ Display file status.
 .Bl -tag -width -indent
 .It Fl -help
 help
-.It Fl v, -version
+.It Fl v , Fl -version
 show program's version number and exit
-.It Fl c, -format FORMAT
+.It Fl c , Fl -format Li <FORMAT>
 use the specified FORMAT instead of the default; output a newline after each use of FORMAT
-.It Fl t, -terse
+.It Fl t , Fl -terse
 print the information in terse form
-.It Fl V, -verbose
+.It Fl V , Fl -verbose
 Show the actual command being run
 .El
 

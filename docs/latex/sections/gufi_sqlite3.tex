@@ -63,8 +63,8 @@
 \subsection{\gufisqlite}
 \gufisqlite is a simple program that imitates most of the
 \texttt{sqlite3} cli while providing GUFI specific functions. The
-main difference from the \texttt{sqlite3} cli is that ``dot commands''
-are not supported.
+main difference from the \texttt{sqlite3} cli is that
+\doublequoted{dot commands} are not supported.
 
 \subsubsection{Flags}
 \begin{table} [H]
@@ -77,7 +77,8 @@ are not supported.
     \hline
     -v, -{}-version & version \\
     \hline
-    -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use `x' for \texttt{\textbackslash x1E}] \\
+    -d, -{}-delim \textless c\textgreater & delimiter (one char)  [use
+      \singlequoted{x} for \texttt{0x1E}] \\
     \hline
   \end{tabular}
   \caption{\gufisqlite Flags and Arguments}
@@ -86,4 +87,26 @@ are not supported.
 \subsubsection{Usage}
 \gufisqlite \texttt{[options] [db [SQL]...]}
 
-If no SQL statements are passed in, SQL statements will be read in from stdin
+When you omit the SQL arguments, \gufisqlite executes each line of
+\stdin separately. With no database argument, the connection uses an
+in-memory database. At startup, \gufisqlite loads the \gufivt and
+\runvt modules. When built with \texttt{DEP\_AI=On}, it also loads
+\texttt{sqlite-vec} and \texttt{sqlite-lembed}.
+
+Run the first two examples from a directory in a GUFI tree that
+contains \texttt{db.db}.
+
+Database and SQL on the command line:
+\begin{verbatim}
+gufi_sqlite3 db.db 'SELECT totfiles, totlinks FROM summary;'
+\end{verbatim}
+
+Database on the command line, SQL from \stdin:
+\begin{verbatim}
+echo 'SELECT totfiles, totlinks FROM summary;' | gufi_sqlite3 db.db
+\end{verbatim}
+
+No database argument, SQL from \stdin:
+\begin{verbatim}
+echo 'SELECT 1;' | gufi_sqlite3
+\end{verbatim}

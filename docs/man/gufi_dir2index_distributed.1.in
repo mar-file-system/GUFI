@@ -1,0 +1,120 @@
+\# This file is part of GUFI, which is part of MarFS, which is released
+\# under the BSD license.
+\#
+\#
+\# Copyright (c) 2017, Los Alamos National Security (LANS), LLC
+\# All rights reserved.
+\#
+\# Redistribution and use in source and binary forms, with or without modification,
+\# are permitted provided that the following conditions are met:
+\#
+\# 1. Redistributions of source code must retain the above copyright notice, this
+\# list of conditions and the following disclaimer.
+\#
+\# 2. Redistributions in binary form must reproduce the above copyright notice,
+\# this list of conditions and the following disclaimer in the documentation and/or
+\# other materials provided with the distribution.
+\#
+\# 3. Neither the name of the copyright holder nor the names of its contributors
+\# may be used to endorse or promote products derived from this software without
+\# specific prior written permission.
+\#
+\# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+\# ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+\# WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+\# IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+\# INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+\# BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+\# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+\# LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+\# OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+\# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+\#
+\#
+\# From Los Alamos National Security, LLC:
+\# LA-CC-15-039
+\#
+\# Copyright (c) 2017, Los Alamos National Security, LLC All rights reserved.
+\# Copyright 2017. Los Alamos National Security, LLC. This software was produced
+\# under U.S. Government contract DE-AC52-06NA25396 for Los Alamos National
+\# Laboratory (LANL), which is operated by Los Alamos National Security, LLC for
+\# the U.S. Department of Energy. The U.S. Government has rights to use,
+\# reproduce, and distribute this software.  NEITHER THE GOVERNMENT NOR LOS
+\# ALAMOS NATIONAL SECURITY, LLC MAKES ANY WARRANTY, EXPRESS OR IMPLIED, OR
+\# ASSUMES ANY LIABILITY FOR THE USE OF THIS SOFTWARE.  If software is
+\# modified to produce derivative works, such modified software should be
+\# clearly marked, so as not to confuse it with the version available from
+\# LANL.
+\#
+\# THIS SOFTWARE IS PROVIDED BY LOS ALAMOS NATIONAL SECURITY, LLC AND CONTRIBUTORS
+\# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+\# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+\# ARE DISCLAIMED. IN NO EVENT SHALL LOS ALAMOS NATIONAL SECURITY, LLC OR
+\# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+\# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+\# OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+\# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+\# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+\# IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+\# OF SUCH DAMAGE.
+
+
+
+.Dd December 8, 2026
+.Dt GUFI_DIR2INDEX_DISTRIBUTED 1
+.Os GUFI
+.Sh NAME
+.Nm gufi_dir2index_distributed ,
+.Nm gufi_dir2trace_distributed ,
+.Nm gufi_query_distributed ,
+.Nm gufi_rollup_distributed ,
+.Nm gufi_treesummary_all_distributed ,
+.Nm gufi_unrollup_distributed
+.Nd distribute GUFI traversal across worker nodes
+.Sh SYNOPSIS
+.Nm
+.Op Ar options
+.Ar discovery-script distributor hostfile level operands ...
+.Sh DESCRIPTION
+Select ssh or slurm as the distributor. The discovery script receives the
+starting directory, split level and thread count.
+The host file contains at least two targets, one per line.
+All but the last target process lists of subtrees.
+At a positive split level, the last target processes the directories above
+the split.
+Use the following operands after the split level:
+.Bl -tag -width Ds
+.It Nm gufi_dir2index_distributed
+Source directory and index root.
+.It Nm gufi_dir2trace_distributed
+Source directory and output trace prefix.
+.It Nm gufi_query_distributed
+Index directory. For SSH, set -o to the output file prefix. Combine the
+per-job results after the run.
+.It Nm gufi_rollup_distributed , Nm gufi_treesummary_all_distributed , Nm gufi_unrollup_distributed
+Index directory.
+.El
+.Sh OPTIONS
+.Bl -tag -width Ds
+.It Fl n , Fl -threads Li <n>
+Threads per job.
+.It Fl -group-file-prefix Li <prefix>
+Group file prefix. Use a distinct prefix for each concurrent run in the same
+directory.
+.It Fl -use-existing-paths Li <file>
+Distribute existing single list of paths to group files instead of
+running find
+.It Fl -use-existing-group-files
+Use existing group files (up to the number of targets) instead of
+running find
+.It Fl -use-exact-path
+Create the index under the exact source path instead of just the basename
+.It Fl -dry-run
+Show how work is assigned to hosts without submitting jobs.
+.It Fl h , Fl -help
+show this help message and exit
+.El
+.Sh SEE ALSO
+.Xr gufi_dir2index 1 ,
+.Xr gufi_dir2trace 1 ,
+.Xr gufi_query 1

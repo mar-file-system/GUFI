@@ -65,10 +65,11 @@
 index. \gufistats does not have an analogous standard utility.
 
 \subsection{Flags}
-\gufistats is called with at minimum one positional argument
-specifying the statistic desired. Each statistic has a default
-version, Most also have a more in-depth version that is specified by
-their category: recursive, cumulative, or other.
+\gufistats requires the name of one statistic followed by one or
+more directory paths. Every statistic can run in its default mode.
+Most also support \texttt{-r} (\texttt{-{}-recursive}) to report
+results recursively or \texttt{-c} (\texttt{-{}-cumulative}) to
+return cumulative values. See the tables below.
 
 \begin{table}[h!]
   \centering
@@ -139,10 +140,10 @@ subdirectory's statistic.
 \end{tabularx}
 
 \subsubsection{Cumulative}
-These statistics will run a computation on an entire subtree. By
-default, the results will be grouped together by UID. Specifying
-\texttt{-c} or \texttt{-{}-cumulative} will combine all of the results
-into a single sum.
+These statistics cover an entire subtree. By default, results are
+grouped by UID. With \texttt{-c} or \texttt{-{}-cumulative}, they are
+reported across UIDs. For example, \texttt{files-per-level} reports
+one file count per level.
 \\
 \begin{tabularx}{\textwidth}{| l | X |}
   \hline
@@ -173,16 +174,10 @@ into a single sum.
   dirs-per-level & Get counts of how many dirs are in each level of the
   tree \\
   \hline
-  average-leaf-files & Get average number of leaf files under the
-  provided directory \\
-  \hline
-  average-leaf-links & Get average number of leaf links under the
-  provided directory \\
-  \hline
 \end{tabularx}
 
 \subsubsection{Both}
-These statistics can be called with both \texttt{-{}-recursive} or
+These statistics can be called with either \texttt{-{}-recursive} or
 \texttt{-{}-cumulative}. The statistics that have an associated
 \texttt{-hist} version call user defined functions and return single
 formatted records (see \texttt{histogram.h}) instead of per-bucket
@@ -191,61 +186,100 @@ records.
 \begin{longtable}{|l|p{0.55\linewidth}|}
   \hline
   extensions & Generate histogram of file extensions \\
+  \hline
   extensions-hist & Return a single formatted record \\
   \hline
   filesize-log2-bins & Generate histogram of filesizes with bins
   [2\textsuperscript{n}, 2\textsuperscript{n+1}) \\
-  filesize-log2-bins-hist & \\
   \hline
   filesize-log1024-bins & Generate histogram of filesizes with bins
   [1024\textsuperscript{n}, 1024\textsuperscript{n+1}) \\
-  filesize-log1024-bins-hist & \\
+  \hline
+  filesize-log2-bins-hist & Return a single formatted record \\
+  \hline
+  filesize-log1024-bins-hist & Return a single formatted record \\
   \hline
   dirfilecount-log2-bins & Generate histogram of files per directory with bins
   [2\textsuperscript{n}, 2\textsuperscript{n+1}) \\
-  dirfilecount-log2-bins-hist & \\
   \hline
   dirfilecount-log1024-bins & Generate histogram of files per directory with bins
   [1024\textsuperscript{n}, 1024\textsuperscript{n+1}) \\
-  dirfilecount-log1024-bins-hist & \\
+  \hline
+  dirfilecount-log2-bins-hist & Return a single formatted record \\
+  \hline
+  dirfilecount-log1024-bins-hist & Return a single formatted record \\
   \hline
   file-age-atime & Generate histogram of distance from atime. Use
   \texttt{-{}-reftime} to change the timestamp being compared with. \\
-  file-age-atime-hist & \\
   \hline
   file-age-mtime & Generate histogram of distance from mtime. Use
   \texttt{-{}-reftime} to change the timestamp being compared with. \\
-  file-age-mtime-hist & \\
   \hline
   file-age-ctime & Generate histogram of distance from ctime. Use
   \texttt{-{}-reftime} to change the timestamp being compared with. \\
-  file-age-ctime-hist & \\
   \hline
   dir-age-atime & Generate histogram of distance from atime. Use
   \texttt{-{}-reftime} to change the timestamp being compared with. \\
-  dir-age-atime-hist & \\
   \hline
   dir-age-mtime & Generate histogram of distance from mtime. Use
   \texttt{-{}-reftime} to change the timestamp being compared with. \\
-  dir-age-mtime-hist & \\
   \hline
   dir-age-ctime & Generate histogram of distance from ctime. Use
   \texttt{-{}-reftime} to change the timestamp being compared with. \\
-  dir-age-ctime-hist & \\
+  \hline
+  file-age-atime-hist & Return a single formatted record \\
+  \hline
+  file-age-mtime-hist & Return a single formatted record \\
+  \hline
+  file-age-ctime-hist & Return a single formatted record \\
+  \hline
+  dir-age-atime-hist & Return a single formatted record \\
+  \hline
+  dir-age-mtime-hist & Return a single formatted record \\
+  \hline
+  dir-age-ctime-hist & Return a single formatted record \\
+  \hline
+  unique-file-uid-count & Count distinct UIDs for files \\
+  \hline
+  unique-file-gid-count & Count distinct GIDs for files \\
+  \hline
+  unique-link-uid-count & Count distinct UIDs for symbolic links \\
+  \hline
+  unique-link-gid-count & Count distinct GIDs for symbolic links \\
+  \hline
+  unique-dir-uid-count & Count distinct UIDs for directories \\
+  \hline
+  unique-dir-gid-count & Count distinct GIDs for directories \\
   \hline
 \end{longtable}
 
 \subsubsection{Other}
-Statistics under the ``other'' category do not have extra flags
-associated with them.
+Statistics under the \doublequoted{other} category do not have extra
+flags associated with them.
 \\
 \begin{tabularx}{\textwidth}{| l | X |}
   \hline
   Statistic & Description \\
   \hline
+  average-leaf-files & Get average number of leaf files under the
+  provided directory \\
+  \hline
+  average-leaf-links & Get average number of leaf links under the
+  provided directory \\
+  \hline
+  average-leaf-size & Mean total file size in leaf directories. \\
+  \hline
   median-leaf-files & Get median number of leaf files under the provided
   directory \\
   \hline
+  median-leaf-links & Median link count in leaf directories. \\
+  \hline
+  median-leaf-size & Median total file size in leaf directories. \\
+  \hline
   duplicate-names & Find files with matching names and sizes \\
+  \hline
+  uid-size & File sizes grouped by user ID. \\
+  \hline
+  gid-size & File sizes grouped by group ID. \\
   \hline
 \end{tabularx}

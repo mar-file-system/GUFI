@@ -697,28 +697,26 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
     return 1;
 }
 
-/* remove starting/ending quotation marks */
+/* Remove one pair of enclosing quotes, preserving quotes within the argument. */
+static char *unquote_arg(char *value) {
+    if ((*value == '\'') || (*value == '"')) {
+        const size_t len = strlen(value);
+        if ((len >= 2) && (value[len - 1] == *value)) {
+            value[len - 1] = '\0';
+            return value + 1;
+        }
+    }
+    return value;
+}
+
 static void set_refstr(str_t *refstr, char *value) {
     if (value) {
         /* don't wipe old value if new value is NULL */
+        value = unquote_arg(value);
         memset(refstr, 0, sizeof(*refstr));
-
-        while ((value[0] == '\'') ||
-               (value[0] == '"')) {
-            value++;
-        }
-
-        refstr->data = value;
         refstr->len = strlen(value);
-
-        while (refstr->len &&
-               ((value[refstr->len - 1] == '\'') ||
-                (value[refstr->len - 1] == '"'))) {
-            value[--refstr->len] = '\0';
-        }
-
-        if (refstr->len == 0) {
-            refstr->data = NULL;
+        if (refstr->len) {
+            refstr->data = value;
         }
     }
 }
@@ -1106,7 +1104,7 @@ static int get_cols(sqlite3 *db, str_t *sql, int **types,
 /* parse Q='<basename> <table> <template.table> <view>' */
 static int parse_external_attach_args(sll_t *external_attach, char *arg) {
     char *saveptr  = NULL;
-    char *basename = strtok_r(arg,  " ", &saveptr);
+    char *basename = strtok_r(unquote_arg(arg), " ", &saveptr);
     char *table    = strtok_r(NULL, " ", &saveptr);
     char *template = strtok_r(NULL, " ", &saveptr);
     char *view     = strtok_r(NULL, " ", &saveptr);
@@ -1129,7 +1127,7 @@ static int parse_external_attach_args(sll_t *external_attach, char *arg) {
 /* parse external_copy='<basename pattern> <SQL>' */
 static int parse_external_copy_args(sll_t *external_copy, char *arg) {
     char *sql              = NULL;
-    char *basename_pattern = strtok_r(arg,  " ", &sql);
+    char *basename_pattern = strtok_r(unquote_arg(arg), " ", &sql);
 
     if (!basename_pattern || !sql) {
         return -1;

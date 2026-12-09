@@ -64,9 +64,7 @@
 \gufidirindex is used to directly create an index based off of the
 contents of a provided directory.
 
-\begin{table} [h!]
-  \centering
-  \begin{tabularx}{\textwidth}{|l|X|}
+\begin{longtable}{|p{0.41\linewidth}|p{0.51\linewidth}|}
     \hline
     Flag & Functionality \\
     \hline
@@ -78,9 +76,9 @@ contents of a provided directory.
     \hline
     -n, -{}-threads \textless n\textgreater & number of threads \\
     \hline
-    -{}-min-level \textless n\textgreater & minimum level to descend to \\
+    -{}-min-level \textless n\textgreater & minimum level to go down \\
     \hline
-    -{}-max-level \textless n\textgreater & maximum level to descend to \\
+    -{}-max-level \textless n\textgreater & maximum level to go down \\
     \hline
     -{}-path-list \textless filename\textgreater & File containing paths at
     single level to walk (not including starting path). If -{}-min-level
@@ -88,11 +86,19 @@ contents of a provided directory.
     \hline
     -x, -{}-index-xattrs & index xattrs \\
     \hline
-    -q & check that external databases are valid before tracking during indexing \\
+    -{}-skip-file \textless filename\textgreater & file containing directory names to skip \\
+    \hline
+    -q, -{}-external-attach-validate & check that external databases
+      are valid before tracking during indexing \\
     \hline
     -{}-plugin \textless entrypoint\textgreater:\textless path\textgreater & plugin library for modifying tree processing \\
     \hline
-    -{}-use-exact-path & create the index under the exact source path passed in instead of its basename \\
+    -{}-use-exact-path & create the index under the exact source path
+      that was passed in instead of just the basename \\
+    \hline
+    -{}-no-entries & do not index file entries \\
+    \hline
+    -{}-skip-index-parent & skip the index root's db.db \\
     \hline
     -{}-target-memory \textless bytes\textgreater & target memory utilization (soft limit) \\
     \hline
@@ -102,9 +108,8 @@ contents of a provided directory.
     \hline
     -{}-compress & compress work items \\
     \hline
-  \end{tabularx}
   \caption{\gufidirindex Flags and Arguments}
-\end{table}
+\end{longtable}
 
 \begin{figure} [h!]
   \centering
@@ -113,5 +118,6 @@ contents of a provided directory.
 \end{figure}
 
 \paragraph{Usage} ~\\\\
-\gufidirindex \texttt{[flags] dir... GUFU\_tree\_parent} \\\\
-The index of \texttt{dir\textsubscript{i}} will be placed in \texttt{GUFI\_tree\_parent/\$(basename dir\textsubscript{i})}.
+\gufidirindex \texttt{[flags] dir... index\_root} \\\\
+The index of \texttt{dir\textsubscript{i}} will be placed in
+\texttt{index\_root/\$(basename dir\textsubscript{i})}.

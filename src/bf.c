@@ -262,7 +262,7 @@ void print_help(const char* prog_name,
             case FLAG_NO_PRINT_SQL_ON_ERR_SHORT:         printf("      --no-print-sql-on-err         do not print SQL with error messages"); break;
             case FLAG_OLD_TRACE_FORMAT_SHORT:            printf("      --old-trace-format            read old format traces"); break;
             case FLAG_USE_EXACT_PATH_SHORT:              printf("      --use-exact-path              create the index under the exact source path that was passed in instead of just the basename"); break;
-            case FLAG_SKIP_INDEX_PARENT_SHORT:           printf("      --skip-index-parent           skip the destination directory's db.db"); break;
+            case FLAG_SKIP_INDEX_PARENT_SHORT:           printf("      --skip-index-parent           skip the index root's db.db"); break;
             case FLAG_GLOBAL_DB_SHORT:                   printf("      --global-db <Create SQL>\n"
                                                                 "                  <Insert SQL>      SQL to set up global table(s) that will be accessible at all times. ATTACH-ed with 'global' namespace"); break;
 

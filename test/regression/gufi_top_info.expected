@@ -1,11 +1,11 @@
 $ gufi_top_info --help
-usage: gufi_top_info [options] GUFI_root op [op args]
+usage: gufi_top_info [options] indexroot op [op args]
 options:
   -h, --help                        help
   -H, --debug                       show assigned input values (debugging)
   -v, --version                     version
 
-GUFI_root        root of the GUFI tree (not index root)
+indexroot        root of the GUFI tree (not index root)
 op:
     add/insert [key value]...
     set/modify rowid [key value]...

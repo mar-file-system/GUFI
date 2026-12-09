@@ -66,14 +66,9 @@ command du.
 
 \subsection{Notes}
 \begin{itemize}
-\item \gufidu requires the index to have treesummary data in at least
-  the directory that is passed in. If only some directories have
-  treesummary data, \gufidu without arguments will only report sizes
-  from those directories.
-  \begin{itemize}
-  \item Run \gufitreesummary, \gufitreesummaryall, or \gufirollup
-    before calling \gufidu.
-  \end{itemize}
+\item \gufidu requires a \treesummary table in every directory it
+  traverses. Run \gufitreesummary for a single directory or
+  \gufitreesummaryall for the entire index.
 \item \gufidu output does not include the block count or size of
   directories.
 \end{itemize}
@@ -91,8 +86,8 @@ command du.
     \hline
     -{}-apparent-size & print apparent sizes, rather than disk usage;
     although the apparent size is usually smaller, it may be larger
-    due to holes in ('sparse') files, internal fragmentation, indirect
-    blocks, and the like \\
+    due to holes in (\singlequoted{sparse}) files, internal
+    fragmentation, indirect blocks, and the like \\
     \hline
     -B SIZE, -{}-block-size SIZE & scale sizes by SIZE before printing them \\
     \hline
