@@ -217,9 +217,8 @@ int index_dir(str_t *topath, const int dir2index,
         (work->level <= in->max_level)) {
         pcs.work = work;
         *process_dir = plugins_dir_action(&in->plugins, &pcs);
+        work->skip_index_dir = (*process_dir == PLUGIN_NO_PROCESS_DIR);
     }
-
-    work->skip_index_dir = (*process_dir == PLUGIN_NO_PROCESS_DIR);
 
     if (work->skip_index_dir) {
         remove_work_index_basename(work);
@@ -232,7 +231,7 @@ int index_dir(str_t *topath, const int dir2index,
     }
 
     if (dir2index) { /* implementation leak from gufi_dir2index */
-        if (*process_dir == PLUGIN_PROCESS_DIR) {
+        if ((*process_dir != PLUGIN_NO_PROCESS_NO_DESCEND_DIR) && !work->skip_index_dir) {
             /* remove db.db for now */
             topath->len -= 1 + DBNAME_LEN;
             topath->data[topath->len] = '\0';
@@ -301,7 +300,7 @@ int index_dir(str_t *topath, const int dir2index,
     }
 
     if (*process_dir != PLUGIN_NO_PROCESS_NO_DESCEND_DIR) {
-        if (dir2index && (*process_dir == PLUGIN_PROCESS_DIR)) {
+        if (dir2index && !work->skip_index_dir) {
             /* remove db.db for now */
             topath->len -= 1 + DBNAME_LEN;
             topath->data[topath->len] = '\0';
@@ -312,7 +311,7 @@ int index_dir(str_t *topath, const int dir2index,
                 processdir, (*process_dir == PLUGIN_PROCESS_DIR)?index_nondir:NULL, &inda, 
                 ctrs);
 
-        if (dir2index && (*process_dir == PLUGIN_PROCESS_DIR)) {
+        if (dir2index && !work->skip_index_dir) {
             /* restore "/db.db" (not strictly necessary) */
             topath->data[topath->len] = '/';
             topath->len += 1 + DBNAME_LEN;
