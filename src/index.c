@@ -306,9 +306,9 @@ int index_dir(str_t *topath, const int dir2index,
             topath->data[topath->len] = '\0';
         }
 
-        descend(ctx, in, work, dir, 1, 
+        descend(ctx, in, work, dir, 1,
                 try_skip_lstat, NULL, NULL,
-                processdir, (*process_dir == PLUGIN_PROCESS_DIR)?index_nondir:NULL, &inda, 
+                processdir, (*process_dir == PLUGIN_PROCESS_DIR)?index_nondir:NULL, &inda,
                 ctrs);
 
         if (dir2index && !work->skip_index_dir) {
