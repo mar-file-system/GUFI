@@ -153,7 +153,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     topath.len -= 1 + DBNAME_LEN;
     topath.data[topath.len] = '\0';
 
-    if (process_dir != PLUGIN_NO_PROCESS_NO_DESCEND_DIR){
+    if (process_dir == PLUGIN_PROCESS_DIR){
         /* set permissions on index directory */
         if (chmod(topath.data, work->statuso.st_mode) != 0) {
             const int err = errno;
