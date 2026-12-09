@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="gufi_trace2index.out"
+OUTPUT="${TEST_PARENT}/gufi_trace2index.out"
 
 THREADS=4 # need at least 2 scout threads
 TRACES=()
@@ -79,19 +79,6 @@ EMPTY_LAST_DIR_TRACE="empty_last_dir.trace"
 BIG_DIR_TRACE="big.dir.trace"
 BIG_DIR_INDEX="big.dir.index"
 DIFFERENT_OWNERS="different_owners.${TRACE}"
-
-cleanup() {
-    rm -rf "${TRACES[@]}" "${MODIFIED_TRACE}" "${EMPTY_LAST_DIR_TRACE}" "${BIG_DIR_TRACE}" "${BIG_DIR_INDEX}" "${DIFFERENT_OWNERS}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 run_no_sort "${GUFI_TRACE2INDEX} --help"

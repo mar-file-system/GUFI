@@ -69,20 +69,7 @@ OUTDB="outdb"
 TABLE="out"
 THREADS="2"
 
-cleanup() {
-    rm -f ${OUTDB} ${OUTDB}.*
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
-
-OUTPUT="querydbs.out"
+OUTPUT="${TEST_PARENT}/querydbs.out"
 
 run_no_sort "${BINARY_DIR}/scripts/querydbs --help"
 

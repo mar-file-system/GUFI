@@ -64,20 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/rollup_tree.sh
 
-OUTPUT="gufi_rollup_topdown.out"
-
-cleanup() {
-    rollup_tree_cleanup
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
+OUTPUT="${TEST_PARENT}/gufi_rollup_topdown.out"
 
 (
 run_no_sort "${GUFI_ROLLUP_TOPDOWN} --help"

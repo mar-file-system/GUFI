@@ -117,7 +117,7 @@ jobs:
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
-      run:  ctest --output-on-failure
+      run:  ctest --output-on-failure --parallel
 
     - name: Delete files not reported for coverage
       run:  find -name "*.gc*" -a \( -name "gendir.*" -o -name "make_testindex.*" -o -name "bffuse.*" -o -name "bfresultfuse.*" -o -name "dfw.*" -o -path "*/test/*" -o \( -path "*/gufi_vt.dir/*" -a -not -name "gufi_vt.*" \) -o -path "*/contrib/stats/*" -o -path "*/contrib/plugins/*" \) -delete
@@ -126,6 +126,7 @@ jobs:
       run:  |
             export PYTHONPATH="${{ github.workspace }}/build/contrib::${{ github.workspace }}/build/scripts:${PYTHONPATH}"
 
+            export COVERAGE_FILE="${PWD}/.coverage"
             coverage run -m pytest \
             ${{ github.workspace }}/build/test/unit/python/test_gufi_common.py \
             ${{ github.workspace }}/build/test/unit/python/test_gufi_config.py

@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="external_attach.out"
+OUTPUT="${TEST_PARENT}/external_attach.out"
 
 EXTERNAL_GUFI="external.gufi"
 
@@ -86,20 +86,13 @@ FACTION2_TEMPLATE_ATTACH="faction2_empty"
 FACTION2_VIEW="faction2_view"
 
 cleanup() {
-    rm -rf "${FACTION1_TEMPLATE_DB}" "${FACTION2_TEMPLATE_DB}"
+    rm -rf "${FACTION1_TEMPLATE_DB}" "${FACTION2_TEMPLATE_DB}" \
+           "${CONFIG}" "${SRCDIR}" "${TRACE}" "${TRACES[@]}" "${BADTRACE}" \
+           "${SEARCH}" "${SKIP}" "${DISTRIBUTED_PREFIX}" "${DISTRIBUTED_0}" "${DISTRIBUTED_1}"
 }
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 setup() {
-    cleanup_exit
+    cleanup
 
     run_no_sort "${GENERATETREE} \"${SRCDIR}\""
 

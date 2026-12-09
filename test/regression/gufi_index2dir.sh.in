@@ -64,22 +64,9 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_index2dir.out"
+OUTPUT="${TEST_PARENT}/gufi_index2dir.out"
 
 DST="reconstructed"
-
-cleanup() {
-    rm -rf "${DST}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 run_no_sort "${GUFI_INDEX2DIR} --help"

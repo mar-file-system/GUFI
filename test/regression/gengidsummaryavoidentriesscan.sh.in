@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gengidsummaryavoidentriesscan.out"
+OUTPUT="${TEST_PARENT}/gengidsummaryavoidentriesscan.out"
 
 (
     run_no_sort "${GENERATEGIDSUMMARY} \"${INDEXROOT}\" ${THREADS}"

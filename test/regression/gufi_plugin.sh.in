@@ -66,20 +66,7 @@ set -e
 
 EMPTY_PLUGIN="empty_plugin"
 
-OUTPUT="gufi_plugin.out"
-
-cleanup() {
-    rm -rf "${EMPTY_PLUGIN}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
+OUTPUT="${TEST_PARENT}/gufi_plugin.out"
 
 : > "${EMPTY_PLUGIN}"
 

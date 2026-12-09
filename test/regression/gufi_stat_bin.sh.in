@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_stat_bin.out"
+OUTPUT="${TEST_PARENT}/gufi_stat_bin.out"
 
 (
 run_no_sort "${GUFI_STAT_BIN} --help"

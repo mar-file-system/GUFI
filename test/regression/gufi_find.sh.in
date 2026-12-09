@@ -64,23 +64,10 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_find.out"
+OUTPUT="${TEST_PARENT}/gufi_find.out"
 
 FPRINT="gufi_query.fprint"
 REFERENCE="not_as_old_file"
-
-cleanup() {
-    rm -rf "${FPRINT}" "${REFERENCE}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 touch -amt 197001010001 "${REFERENCE}"            # 1 minute after epoch
 

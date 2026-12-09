@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="internal_copy.out"
+OUTPUT="${TEST_PARENT}/internal_copy.out"
 
 (
     # per-thread table where copied data is placed

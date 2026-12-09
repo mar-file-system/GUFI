@@ -4,15 +4,13 @@ This directory contains regression tests for GUFI.
 
 ## Usage
 
-Each regression test consists of at least two files: a bash script and
-a corresponding .expected file (the regression tests are known answer
-tests). There might be additional files, such as Python scripts,
-associated with each test. All test files will be copied to
-`test/regression` in the build directory. The scripts will
-additionally be modified to replace CMake variables. The test files
+Most regression tests compare a Bash script's output with a corresponding
+`.expected` file. Some tests also use helper files, such as Python scripts.
+CMake copies test files to `test/regression` in the build directory and
+substitutes build-specific values in script templates. The test files
 will not be installed.
 
-Always run the tests scripts located in the build directory, not the
+Always run the test scripts located in the build directory, not the
 ones located in the source directory. To run all tests (including
 non-regression tests), run `ctest` or `make test`. To run a single
 test, run the test script directly. All test scripts should pass when
@@ -20,12 +18,13 @@ running from any writable directory that allows for extended
 attributes to be applied to filesystem entries. Note that some tests
 require `sudo`. All other tests should pass with or without `sudo`.
 
-The output of a test script will be printed to standard out as well as
-a corresponding .out file. The diff between the .expected file and
-.outfile will also be printed. If a regression test's .expected file
-needs to be updated, the .out file can be used to directly overwrite
-the .expected file with `cat` and a redirect, `cp`, or `mv`. The
-.expected file should never need to be modified manually.
+Each test script sources `setup.sh` to create and enter its own temporary
+working directory. An exit trap removes that directory when the script exits.
+A test that compares output writes `<name>.out` in the directory you
+launched it from. A successful comparison removes the report. A mismatch
+leaves it there for review. Different tests can run in parallel from the
+same directory. Use separate launch directories for concurrent copies of
+the same test because both write the same report name.
 
 ## Useful Utilities
 
@@ -40,10 +39,6 @@ the .expected file with `cat` and a redirect, `cp`, or `mv`. The
 
     - `run_no_sort`: runs the given command, printing the command as
       well as the unsorted output, passed into `replace`
-
-    - `setup_cleanup`: function that is called on exit of script
-        - Wrap this with a test-specific cleanup function if the test
-          requires custom cleanup
 
 - [`generatetree.sh`](generatetree.sh.in) generates a fixed source tree with known properties
     - This is the most commonly used script/tree
@@ -65,19 +60,11 @@ the .expected file with `cat` and a redirect, `cp`, or `mv`. The
 4. `. @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1`
     - Pass in `0` if the source tree and index do not need to be generated
 5. Define where the output will be written to
-    - `OUTPUT="<name>.out"`
-    - Should be to a file in the directory where the test script is being run from to make it easy to locate
+    - `OUTPUT="${TEST_PARENT}/<name>.out"`
 6. Define other variables
-7. If additional setup that creates artifacts is required
-    - Create a `cleanup` function for this test's artifacts
-        - On success, test scripts should not leave any artifacts
-        - On failure, the only artifact left should be `"${OUTPUT}"`
-    - Create a `cleanup_exit` function that runs both this test's `cleanup` as well as `setup_cleanup`
-    - Set `cleanup_exit` to run on exit
-        - `trap cleanup_exit EXIT`
-    - Call `cleanup` once immediately to clean up the working directory
-    - Do additional setup
-        - The cleanup function has already been run and won't undo this setup
+7. Create any additional fixtures inside the temporary working directory
+    - Keep the `EXIT` trap installed by `setup.sh`. Replacing it disables
+      automatic cleanup of the temporary directory.
 8. Run tests in a subshell
     - Use `run_sort`/`run_no_sort` to print commands and their outputs
     - `tee` all output to `"${OUTPUT}"`
@@ -86,16 +73,23 @@ the .expected file with `cat` and a redirect, `cp`, or `mv`. The
     - This only happens if `@DIFF@` returned 0
 
 ## Adding a New Test Script
-1. Create an empty test script with the name `<name>.sh.in` in this directory
-2. Create an empty .expected file in this directory
-3. Add the test script and .expected file to git
-4. Add `<name>` to the appropriate location in [`CMakeLists.txt`](CMakeLists.txt)
-5. Modify contents of the test script
-    - See [Test Script Structure](#test-script-structure)
-6. Run `make` from the build directory to get the latest test script into the build directory
-    - Will be called `<name>.sh`
-7. Run the test script
-8. If not satisfied with the tests or output, go to step 5
-9. Overwrite the source .expected file with `<name>.out`
-10. If available, run `make shellcheck` to find issues in the test script
-11. Commit and push
+
+1. Create `<name>.sh.in` in this directory and make it executable with
+   `chmod +x <name>.sh.in`.
+2. Create an empty `<name>.expected` file in the same directory.
+3. Add both files to Git.
+4. Add `<name>` to the list for that kind of test in
+   [`CMakeLists.txt`](CMakeLists.txt).
+5. Write the test script following [Test Script Structure](#test-script-structure).
+6. Run `make` from the build directory to generate `test/regression/<name>.sh`.
+7. From the build directory, run `test/regression/<name>.sh`. On the first
+   run, any output will differ from the empty expected file.
+8. Review `<name>.out` in the build directory. Never edit generated `.out`
+   files by hand. If the output is wrong, fix the test or the code, rebuild,
+   and rerun.
+9. Once the output is correct, copy `<name>.out` over the source
+   `test/regression/<name>.expected`. Run `make` again and rerun the script
+   to confirm it passes.
+10. If available, run `make shellcheck` from the build directory.
+11. When you are satisfied with the tests and their expected output, stage the
+    script, expected file, and CMake change. Then commit and push.

@@ -64,22 +64,9 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_sqlite3.out"
+OUTPUT="${TEST_PARENT}/gufi_sqlite3.out"
 
 DBNAME="test.db"
-
-cleanup() {
-    rm -rf "${DBNAME}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 run_no_sort "${GUFI_SQLITE3} --help"

@@ -64,26 +64,13 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="gufi_dir2trace.out"
+OUTPUT="${TEST_PARENT}/gufi_dir2trace.out"
 
-NEWDIR="$(mktemp -d 'XXXXXX')"
+NEWDIR="newdir"
 
 # partial trace files
 FIRST="first"
 SECOND="second"
-
-cleanup() {
-    rm -rf "${NEWDIR}" "${FIRST}".* "${SECOND}".*
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 run_no_sort "${GUFI_DIR2TRACE} --help"

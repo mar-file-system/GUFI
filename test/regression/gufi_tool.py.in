@@ -67,8 +67,8 @@ import sys
 
 RTESTS = '@CMAKE_CURRENT_BINARY_DIR@'
 
-# test config file name
-CONFIG_PATH = os.path.join(RTESTS, 'config.test')
+# Test config path exported by setup.sh.
+CONFIG_PATH = os.environ['GUFI_REGRESSION_CONFIG']
 
 SCRIPTS = os.path.join('@CMAKE_BINARY_DIR@', 'scripts')
 

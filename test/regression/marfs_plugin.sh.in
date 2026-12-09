@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="marfs_plugin.out"
+OUTPUT="${TEST_PARENT}/marfs_plugin.out"
 
 MARFS_CONFIG="marfs_test_config.xml"
 
@@ -75,22 +75,6 @@ MARFS_SEC_ROOT="${MARFS_MDAL_ROOT}/sec-root"
 
 SEARCH_NAMESPACE="${SEARCH}_namespace"
 SEARCH_SUBDIR="${SEARCH}_subdir"
-
-cleanup() {
-    rm -rf "${MARFS_BASE}" \
-           "${MARFS_CONFIG}" \
-           "${SEARCH_NAMESPACE}" \
-           "${SEARCH_SUBDIR}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
     echo "# create mock MarFS namespace structure"

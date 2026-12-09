@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_query.py.out"
+OUTPUT="${TEST_PARENT}/gufi_query.py.out"
 
 # run actual script here instead of wrapper
 run_no_sort "${BINARY_DIR}/scripts/gufi_query.py --help"

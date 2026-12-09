@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="spread_tree.out"
+OUTPUT="${TEST_PARENT}/spread_tree.out"
 
 FSID_DB="fsid.db"                  # config
 FSID="fsid"                        # decided externally
@@ -77,19 +77,6 @@ EXTRACTED_DB="extracted.db"        # data from source tree
 SPREAD_TREE="spread_tree"          # decided externally
 FLOCK_DIR="spread_tree.locks"      # flock directory for concurrent shard creation
 SPREAD_TREE_ERR="spread_tree.err"  # need to capture stderr in last test in a file due to pipes getting messed up
-
-cleanup() {
-    rm -rf "${FSID_DB}" "${EXTDBPREFIX_DB}" "${EXTRACTED_DB}" "${SPREAD_TREE}" "${FLOCK_DIR}" "${SPREAD_TREE_ERR}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 # shellcheck disable=SC2155

@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="groupfilespacehogusesummary.out"
+OUTPUT="${TEST_PARENT}/groupfilespacehogusesummary.out"
 
 (
     run_no_sort "${GROUPFILESPACEHOGUSESUMMARY} \"${INDEXROOT}\" ${THREADS}"

@@ -84,7 +84,7 @@ tabtab() {
     __gufi && echo "${COMPREPLY[*]}"
 }
 
-OUTPUT="bash_completions.out"
+OUTPUT="${TEST_PARENT}/bash_completions.out"
 
 (
 get_function_name gufi_find

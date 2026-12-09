@@ -64,21 +64,8 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0 # not using standard tree/index
 
-OUTPUT="gufi_find_outliers.out"
+OUTPUT="${TEST_PARENT}/gufi_find_outliers.out"
 OUTDB="outliers.db"
-
-cleanup() {
-    rm -rf "${OUTDB}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 # some directories don't have rows in entries, so need to fall back to directory atime
 UPDATE_S=$(

@@ -65,22 +65,9 @@ set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 . @CMAKE_CURRENT_BINARY_DIR@/gufi_vt.common
 
-OUTPUT="gufi_vt.out"
+OUTPUT="${TEST_PARENT}/gufi_vt.out"
 
 PATH_LIST="path_list"
-
-cleanup() {
-    rm -rf "${PATH_LIST}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 query_vt() {
     gufi_vt "$@" 2>&1

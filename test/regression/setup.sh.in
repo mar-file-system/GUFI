@@ -73,6 +73,12 @@ fi
 
 GENERATE_INDEX="$1"
 
+TEST_PARENT="$(pwd -P)"
+TEST_DIR="$(mktemp -d "${TEST_PARENT}/.gufi-${0##*/}.XXXXXXXX")"
+
+trap 'cd "${TEST_PARENT}" && rm -rf "${TEST_DIR}"' EXIT
+cd "${TEST_DIR}"
+
 # CMake paths
 BINARY_DIR="@CMAKE_BINARY_DIR@"
 CURRENT_BINARY_DIR="@CMAKE_CURRENT_BINARY_DIR@"
@@ -94,6 +100,7 @@ BASENAME="$(basename ${SRCDIR})"
 THREADS=2
 
 TRACE="trace"
+# shellcheck disable=SC2034
 BADTRACE="badtrace"
 TRACES=()
 for (( i = 0; i < THREADS; i++ ));
@@ -132,15 +139,6 @@ DISTRIBUTED_LEVEL=1
 DISTRIBUTED_PREFIX="distributed"
 DISTRIBUTED_0="${DISTRIBUTED_PREFIX}.0"
 DISTRIBUTED_1="${DISTRIBUTED_PREFIX}.1"
-
-# always clean up
-setup_cleanup() {
-    rm -rf "${CONFIG}" "${SRCDIR}" "${TRACE}" "${TRACES[@]}" "${BADTRACE}" "${SEARCH}" "${SKIP}" "${DISTRIBUTED_PREFIX}" "${DISTRIBUTED_0}" "${DISTRIBUTED_1}"
-}
-
-trap setup_cleanup EXIT
-
-setup_cleanup
 
 umask 002
 export TZ=UTC
@@ -185,7 +183,7 @@ then
     export UBSAN_OPTIONS="suppressions=${BINARY_DIR}/test/ubsan.suppressions"
 fi
 
-# fill in skip file here (after setup_cleanup)
+# fill in skip file
 echo "directory" > "${SKIP}"
 
 # paths of all executables
@@ -281,7 +279,7 @@ SPREAD_TREE_SHARD_TO_EXTDB="${BINARY_DIR}/examples/spread_tree/shard_to_extdb.sq
 SPREAD_TREE_GEN_EXTRACTED="${BINARY_DIR}/examples/spread_tree/gen_extracted.sh"
 
 # this is created and deleted by the test
-TEST_GUFI_JAIL="${CURRENT_BINARY_DIR}/gufi_jail"
+TEST_GUFI_JAIL="${TEST_DIR}/gufi_jail"
 
 # not replaced
 # shellcheck disable=SC2034
@@ -299,8 +297,8 @@ STAT="@STAT@"
 PWD="$(pwd)"
 
 # generate a fake config file
-# shellcheck disable=SC2046
-CONFIG="$(python3 -c 'import gufi_tool, os; print(os.path.realpath(gufi_tool.CONFIG_PATH))')"
+CONFIG="${TEST_DIR}/config.test"
+export GUFI_REGRESSION_CONFIG="${CONFIG}"
 (
     echo "Threads=1"
     echo "Query=${GUFI_QUERY}"

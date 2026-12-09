@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_stats.out"
+OUTPUT="${TEST_PARENT}/gufi_stats.out"
 
 run() {
     run_sort "$@" | @SED@ "s%${USER_NAME}%${TEST_USER_ID}%g;"
@@ -294,7 +294,7 @@ esac
 ) 2>&1 | tee "${OUTPUT}"
 
 EXPECTED="@CMAKE_CURRENT_BINARY_DIR@/gufi_stats.expected"
-ACTUAL="${EXPECTED}.actual"
+ACTUAL="gufi_stats.actual"
 
 # shellcheck disable=SC2194
 case "@CMAKE_SYSTEM_NAME@" in
@@ -308,4 +308,4 @@ case "@CMAKE_SYSTEM_NAME@" in
 esac
 
 @DIFF@ "${ACTUAL}" "${OUTPUT}"
-rm "${ACTUAL}" "${OUTPUT}"
+rm "${OUTPUT}"

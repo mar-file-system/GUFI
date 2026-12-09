@@ -64,23 +64,10 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_vt_pugsql.out"
+OUTPUT="${TEST_PARENT}/gufi_vt_pugsql.out"
 
 # directory containing PugSQL .sql files
 QUERIES="queries"
-
-cleanup() {
-    rm -rf "${QUERIES}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 generate_queries_sql() {
     # run in subshell

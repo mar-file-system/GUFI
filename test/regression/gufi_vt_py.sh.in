@@ -65,7 +65,7 @@ set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 . @CMAKE_CURRENT_BINARY_DIR@/gufi_vt.common
 
-OUTPUT="gufi_vt_py.out"
+OUTPUT="${TEST_PARENT}/gufi_vt_py.out"
 
 query_vt() {
     PATH="@CMAKE_BINARY_DIR@/src:${PATH}" LD_PRELOAD="${ASAN_PRELOAD}:${TSAN_PRELOAD}:${LD_PRELOAD}" run_no_sort "${GUFI_VT_PY} \"${1}\""

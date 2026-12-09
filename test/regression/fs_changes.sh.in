@@ -77,20 +77,7 @@ PARKING_LOT="parking_lot"
 SEARCH2="${SEARCH}2"
 BAD_PATHS="bad_paths"
 
-OUTPUT="fs_changes.out"
-
-cleanup() {
-    rm -rf "${PATHS}" "${OPS}" "${CREATES}" "${DELETES}" "${SUSPECTS}" "${PARKING_LOT}" "${SEARCH2}" "${BAD_PATHS}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
+OUTPUT="${TEST_PARENT}/fs_changes.out"
 
 query() {
     local path="$1"

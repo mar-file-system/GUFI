@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="deluidgidsummaryrecs.out"
+OUTPUT="${TEST_PARENT}/deluidgidsummaryrecs.out"
 
 (
     run_sort "${GUFI_QUERY} -d \" \" -S \"SELECT name, rectype FROM summary\" \"${INDEXROOT}\""

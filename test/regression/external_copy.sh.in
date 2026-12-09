@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="external_copy.out"
+OUTPUT="${TEST_PARENT}/external_copy.out"
 
 (
     TABLE="tab"

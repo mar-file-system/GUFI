@@ -109,7 +109,7 @@ static int parallel_bottomup_wrapper(char **root_names, const std::size_t root_c
                              1);
 }
 
-static const std::string ROOT = "@CMAKE_BINARY_DIR@";
+static const std::string ROOT = "@CMAKE_BINARY_DIR@/test/unit";
 static const std::size_t THREAD_COUNT = 1;
 
 TEST(BottomUp, builddir) {

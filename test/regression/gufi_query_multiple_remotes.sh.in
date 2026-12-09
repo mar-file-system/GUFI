@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_query_multiple_remotes.out"
+OUTPUT="${TEST_PARENT}/gufi_query_multiple_remotes.out"
 
 # run actual script here instead of wrapper
 run_no_sort "${BINARY_DIR}/scripts/gufi_query_multiple_remotes --help"

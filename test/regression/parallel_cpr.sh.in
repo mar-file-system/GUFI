@@ -64,23 +64,10 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="parallel_cpr.out"
+OUTPUT="${TEST_PARENT}/parallel_cpr.out"
 
 CPR_ROOT="copy"
 CPR_ROOT2="${SRCDIR}2"
-
-cleanup() {
-    rm -rf "${CPR_ROOT}" "${CPR_ROOT2}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 DIFF_FLAGS="--side-by-side --width 100 --expand-tabs"
 

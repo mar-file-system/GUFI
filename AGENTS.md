@@ -15,7 +15,7 @@
 ## Testing
 
 - After changing a test source, template, or expected-output file, run `make` from the build directory before running tests. Do not rerun CMake solely to regenerate test files, and do not use CMake to build them.
-- Regression tests share a working directory and remove common paths. Never run CTest and a generated regression script concurrently.
+- Regression tests use a temporary fixture directory and write their fixed `.out` file in the starting directory. Run at most one instance of a given test at a time.
 - Run the full suite with `ctest --test-dir <build-directory> --output-on-failure` so failures include their complete output without requiring a rerun.
 - Run targeted unit tests via their build-directory executables unless a different working directory is required.
 - Run every individual regression test using its corresponding generated `.sh` script in `<build-directory>/test/regression`. Use CTest only when running the full test suite.

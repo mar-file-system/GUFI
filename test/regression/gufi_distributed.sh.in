@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_distributed.out"
+OUTPUT="${TEST_PARENT}/gufi_distributed.out"
 
 # shellcheck disable=SC2153
 SEARCH2="${SEARCH}2"
@@ -157,18 +157,8 @@ cleanup() {
     rm -rf "${SEARCH2}" "${HOSTFILE}" "${PATH_LIST}" "${groups[@]}" "${slurm_files[@]}" "slurm.fake-5.out" "${ssh_files[@]}" "${traces[@]}"
 }
 
-SBATCH_QUEUE="$(mktemp -d)"
-export SBATCH_QUEUE
-
-cleanup_exit() {
-    rm -rf "${SBATCH_QUEUE}"
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
+export SBATCH_QUEUE="${TEST_DIR}/sbatch_queue"
+mkdir "${SBATCH_QUEUE}"
 
 run_no_sort "${GUFI_DIR2INDEX_DISTRIBUTED} --help"
 run_no_sort "${GUFI_DIR2TRACE_DISTRIBUTED} --help"

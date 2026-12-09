@@ -64,20 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_jail.out"
-
-cleanup() {
-    rm -rf "${TEST_GUFI_JAIL}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
+OUTPUT="${TEST_PARENT}/gufi_jail.out"
 
 # replace gufi_jail's pattern with gufi_tool.py
 @SED@ "s%gufi_.*)%${GUFI_TOOL})%g;" "${GUFI_JAIL}" > "${TEST_GUFI_JAIL}"

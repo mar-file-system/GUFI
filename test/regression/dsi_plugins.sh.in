@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="dsi_plugins.out"
+OUTPUT="${TEST_PARENT}/dsi_plugins.out"
 
 # collection database must be within the index,
 # at or above the first reference to it
@@ -73,27 +73,16 @@ mkdir "${SRCDIR}"
 COLLECTION1="collection1"
 # some realpath implementations don't allow for nonexistent paths
 COLLECTION1_DB="${SRCDIR}/${COLLECTION1}.db"
-touch "${COLLECTION1_DB}" # gets deleted during initial cleanup
+touch "${COLLECTION1_DB}"
 COLLECTION1_PATH=$(realpath "${COLLECTION1_DB}")
 
 COLLECTION2="collection2"
 # some realpath implementations don't allow for nonexistent paths
 COLLECTION2_DB="${SRCDIR}/${COLLECTION2}.db"
-touch "${COLLECTION2_DB}" # gets deleted during initial cleanup
+touch "${COLLECTION2_DB}"
 COLLECTION2_PATH=$(realpath "${COLLECTION2_DB}")
 
-cleanup() {
-    rm -f "${COLLECTION1_DB}" "${COLLECTION2_DB}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
+rm -f "${COLLECTION1_DB}" "${COLLECTION2_DB}"
 
 (
     echo "# generate the source tree but don't index just yet"

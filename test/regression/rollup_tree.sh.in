@@ -66,14 +66,6 @@ set -e
 
 TMP="tmp"
 
-rollup_tree_cleanup() {
-    rm -rf "${TMP}"
-}
-
-trap rollup_tree_cleanup EXIT
-
-rollup_tree_cleanup
-
 # Level 0                 prefix/
 #       Total 1 directory
 #
@@ -150,5 +142,3 @@ chmod 770 "${SRCDIR}/ug"
 
 cpr_xattr "${TMP}" "${SRCDIR}/u"                  # Level 1
 chmod 700 "${SRCDIR}/u"
-
-rm -r "${TMP}"

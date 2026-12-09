@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="vec0.out"
+OUTPUT="${TEST_PARENT}/vec0.out"
 
 (
     # derived from example found at

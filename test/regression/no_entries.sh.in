@@ -64,23 +64,10 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="no_entries.out"
+OUTPUT="${TEST_PARENT}/no_entries.out"
 
 SEARCH_TRACE="${SEARCH}.trace"
 RECONSTRUCTED="reconstructed"
-
-cleanup() {
-    rm -rf "${SEARCH_TRACE}" "${RECONSTRUCTED}" trace_index dir_index
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 "${GENERATETREE}" "${SRCDIR}"

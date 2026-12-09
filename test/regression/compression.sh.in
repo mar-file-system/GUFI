@@ -64,26 +64,13 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="compression.out"
+OUTPUT="${TEST_PARENT}/compression.out"
 
 OUT_ORIG="$(mktemp XXXXXX)"
 OUT_COMP="$(mktemp XXXXXX)"
 
 D2I="${SEARCH}.d2i"
 T2I="${SEARCH}.t2i"
-
-cleanup() {
-    rm -rf "${OUT_ORIG}" "${OUT_COMP}" "${D2I}" "${T2I}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 remove_e() {
     @SED@ 's%--compress%          %g;'

@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="generateuidsummary.out"
+OUTPUT="${TEST_PARENT}/generateuidsummary.out"
 
 (
     run_no_sort "${GENERATEUIDSUMMARY} \"${INDEXROOT}\" ${THREADS}"

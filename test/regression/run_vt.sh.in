@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="run_vt.out"
+OUTPUT="${TEST_PARENT}/run_vt.out"
 
 LOAD=".load @CMAKE_BINARY_DIR@/src/run_vt"
 

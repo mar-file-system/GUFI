@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="userfilespacehog.out"
+OUTPUT="${TEST_PARENT}/userfilespacehog.out"
 
 (
     run_no_sort "${USERFILESPACEHOG} \"${INDEXROOT}\" ${THREADS}"

@@ -64,23 +64,9 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/rollup_tree.sh
 
-OUTPUT="gufi_rollup.out"
+OUTPUT="${TEST_PARENT}/gufi_rollup.out"
 
 PATH_LIST="path_list"
-
-cleanup() {
-    rm -f "${PATH_LIST}"
-    rollup_tree_cleanup
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
     echo "directory"

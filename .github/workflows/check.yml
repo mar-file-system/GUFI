@@ -151,7 +151,7 @@ jobs:
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
-      run:  ctest --output-on-failure
+      run:  ctest --output-on-failure --parallel
 
   TestDirectory:
     needs: [ShellCheck, Pylint]
@@ -191,7 +191,7 @@ jobs:
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
-      run:  ctest --output-on-failure
+      run:  ctest --output-on-failure --parallel
 
   NoDBWrites:
     needs: [ShellCheck, Pylint]
@@ -221,7 +221,7 @@ jobs:
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
-      run:  ctest --output-on-failure
+      run:  ctest --output-on-failure --parallel
 
   ASAN-LSAN-UBSAN:
     needs: [ShellCheck, Pylint]
@@ -268,7 +268,7 @@ jobs:
       run:  |
         sudo sysctl -w kernel.yama.ptrace_scope=0
         sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-        ctest --output-on-failure -E "import|query_multiple_remotes"
+        ctest --output-on-failure -E "import|query_multiple_remotes" --parallel
 
   TSAN:
     needs: [ShellCheck, Pylint]
@@ -297,7 +297,7 @@ jobs:
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
-      run:  ctest --output-on-failure -E "dsi|import|presidio|query_multiple_remotes|vec0|vt"
+      run:  ctest --output-on-failure -E "dsi|import|presidio|query_multiple_remotes|vec0|vt" --parallel
 
   Memcheck:
     needs: [ShellCheck, Pylint]
@@ -363,4 +363,4 @@ jobs:
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
-      run:  ctest --output-on-failure
+      run:  ctest --output-on-failure --parallel

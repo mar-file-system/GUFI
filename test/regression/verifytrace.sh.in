@@ -64,22 +64,9 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="verifytrace.out"
+OUTPUT="${TEST_PARENT}/verifytrace.out"
 
 COPY="${TRACE}.copy"
-
-cleanup() {
-    rm -rf "${COPY}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 run_no_sort "${VERIFYTRACE}"

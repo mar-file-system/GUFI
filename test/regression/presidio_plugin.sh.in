@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="presidio_plugin.out"
+OUTPUT="${TEST_PARENT}/presidio_plugin.out"
 
 # this script requires the presidio docker containers to be running
 # see contrib/CI/presidio.sh

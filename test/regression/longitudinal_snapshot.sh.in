@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="longitudinal_snapshot.out"
+OUTPUT="${TEST_PARENT}/longitudinal_snapshot.out"
 
 FLATDB="flattened_index.db"
 SNAPSHOT="longitudinal_snapshot.db"
@@ -72,13 +72,6 @@ SNAPSHOT="longitudinal_snapshot.db"
 cleanup() {
     rm -f "${FLATDB}" "${SNAPSHOT}"
 }
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
 
 cleanup
 

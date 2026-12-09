@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 0
 
-OUTPUT="gufi_incremental_update.out"
+OUTPUT="${TEST_PARENT}/gufi_incremental_update.out"
 
 PARKING_LOT="parking_lot"
 
@@ -88,20 +88,9 @@ then
 fi
 
 cleanup() {
-    if [[ -e "${SRCDIR}/b" ]]
-    then
-        chmod 775 "${SRCDIR}/b"
-    fi
     rm -rf "${PARKING_LOT}" "${FULL_INDEX}" "${SUSPECT_FILE}" "${ARTIFACTS_DIR}" "${BADDIR}" "${SEARCH2}"
     rm -f "${SRCDIR}/../db.db" # in-place update creates the parent db.db
 }
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
 
 cleanup
 
@@ -620,6 +609,7 @@ then
               "${PARKING_LOT}" 2>&1)
         rc=$?
         set -e
+        chmod 775 "${SRCDIR}/b"
         echo "${out}" | @SED@ "s%${PREFIX_INODE}%0%g"
         if [[ "${rc}" -eq 0 ]]
         then
@@ -635,6 +625,8 @@ then
                 "${INDEXROOT}" | sort | @SED@ "s%$(id -u)${DELIM}$(id -g)%uid${DELIM}gid%g;")
         @DIFF@ ${DIFF_FLAGS} <(echo "${before}") <(echo "${after}")
         echo
+    else
+        chmod 775 "${SRCDIR}/b"
     fi
 fi
 

@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_top_info.out"
+OUTPUT="${TEST_PARENT}/gufi_top_info.out"
 
 # no need for cleanup - info.db is placed into ${SEARCH}
 

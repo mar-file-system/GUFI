@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_treesummary.out"
+OUTPUT="${TEST_PARENT}/gufi_treesummary.out"
 # shellcheck disable=SC2153
 SEARCH2="${SEARCH}2"
 
@@ -88,13 +88,6 @@ query() {
 cleanup() {
     rm -rf "${SEARCH2}"
 }
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
 
 (
 run_no_sort "${GUFI_TREESUMMARY} --help"

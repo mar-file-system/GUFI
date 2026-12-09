@@ -125,7 +125,7 @@ jobs:
     - name: Test
       run:  |
             cd ${{ github.workspace }}/build
-            ctest --output-on-failure
+            ctest --output-on-failure --parallel
 
   macOS:
     strategy:
@@ -154,7 +154,7 @@ jobs:
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
-      run:  ctest --output-on-failure
+      run:  ctest --output-on-failure --parallel
 
   Windows:
     runs-on: windows-latest
@@ -204,5 +204,5 @@ jobs:
     - name: Test
       run:  >-
             export PATH=/usr/bin:/usr/local/llama.cpp/bin:$(cygpath ${SYSTEMROOT})/system32 &&
-            ctest --output-on-failure --test-dir build -E dsi
+            ctest --output-on-failure --test-dir build -E dsi --parallel
       shell: "C:\\cygwin\\bin\\bash.exe -o igncr -eo pipefail {0}"

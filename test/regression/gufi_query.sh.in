@@ -64,24 +64,11 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_query.out"
+OUTPUT="${TEST_PARENT}/gufi_query.out"
 
 OUTDB="outdb"
 SRC_CSV="${SRCDIR}/data.csv"
 IDX_CSV="${INDEXROOT}/data.csv"
-
-cleanup() {
-    rm -rf "${SRC_CSV}" "${IDX_CSV}" "${OUTDB}".*
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
 touch "${INDEXROOT}/file" # ignored when walking index

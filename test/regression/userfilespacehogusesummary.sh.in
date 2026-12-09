@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="userfilespacehogusesummary.out"
+OUTPUT="${TEST_PARENT}/userfilespacehogusesummary.out"
 
 (
     run_no_sort "${USERFILESPACEHOGUSESUMMARY} \"${INDEXROOT}\" ${THREADS}"

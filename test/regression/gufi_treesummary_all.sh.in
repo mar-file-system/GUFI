@@ -64,24 +64,11 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="gufi_treesummary_all.out"
+OUTPUT="${TEST_PARENT}/gufi_treesummary_all.out"
 
 PATH_LIST="path_list"
 # shellcheck disable=SC2153
 SEARCH2="${SEARCH}2"
-
-cleanup() {
-    rm -rf "${PATH_LIST}" "${SEARCH2}"
-}
-
-cleanup_exit() {
-    cleanup
-    setup_cleanup
-}
-
-trap cleanup_exit EXIT
-
-cleanup
 
 (
     echo "directory"

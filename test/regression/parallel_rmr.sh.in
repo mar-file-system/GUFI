@@ -64,7 +64,7 @@
 set -e
 . @CMAKE_CURRENT_BINARY_DIR@/setup.sh 1
 
-OUTPUT="parallel_rmr.out"
+OUTPUT="${TEST_PARENT}/parallel_rmr.out"
 
 (
 run_no_sort "${PARALLEL_RMR} --help"

@@ -118,7 +118,8 @@ case "@CMAKE_SYSTEM_NAME@" in
         }
 
         os_getfattr() {
-            xattrs=$(@XATTR@ "$1")
+            # macOS can add provenance metadata to test fixtures.
+            xattrs=$(@XATTR@ "$1" | @SED@ '/^com\.apple\.provenance$/d')
             if [[ -n "${xattrs}" ]]
             then
                 echo "# file: $1"
