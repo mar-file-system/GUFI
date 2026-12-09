@@ -109,7 +109,7 @@ OF SUCH DAMAGE.
  * run example:
  * MARFS_CONFIG_PATH=/path/to/marfs/install/etc/marfs-config.xml \
  * MARFS_SEC_ROOT=/path/to/mdal-root/sec-root \
- *   src/gufi_dir2index \
+ *   src/gufi_dir2index -x \
  *   --plugin "GUFI_MARFS_PLUGIN:contrib/plugins/libmarfs_plugin.so" \
  *   /path/to/mdal-root/sec-root/MDAL_subspaces/ns1/subdir /home/$USER/gufi-index-dir
  */
@@ -550,7 +550,7 @@ static int revert_marfs_index(void) {
 
 /* marfs_indexing_global_init reads the marfs config and adds the namespaces to a global state. */
 static int marfs_indexing_global_init(struct input* in) {
-    pthread_mutex_t marfs_erasurelock = PTHREAD_MUTEX_INITIALIZER;
+    static pthread_mutex_t marfs_erasurelock = PTHREAD_MUTEX_INITIALIZER;
 
     size_t config_index = 0;
     int ret = -1;
