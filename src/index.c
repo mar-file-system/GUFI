@@ -219,7 +219,9 @@ int index_dir(str_t *topath, const int dir2index,
         *process_dir = plugins_dir_action(&in->plugins, &pcs);
     }
 
-    if (*process_dir == PLUGIN_NO_PROCESS_DIR) {
+    work->skip_index_dir = (*process_dir == PLUGIN_NO_PROCESS_DIR);
+
+    if (work->skip_index_dir) {
         remove_work_index_basename(work);
     }
 
@@ -308,7 +310,7 @@ int index_dir(str_t *topath, const int dir2index,
         descend(ctx, in, work, dir, 1, 
                 try_skip_lstat, NULL, NULL,
                 processdir, (*process_dir == PLUGIN_PROCESS_DIR)?index_nondir:NULL, &inda, 
-                ctrs, process_dir);
+                ctrs);
 
         if (dir2index && (*process_dir == PLUGIN_PROCESS_DIR)) {
             /* restore "/db.db" (not strictly necessary) */

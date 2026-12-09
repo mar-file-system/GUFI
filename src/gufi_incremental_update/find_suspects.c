@@ -195,7 +195,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     descend(ctx, &pa->in, work, dir, 0,
             try_skip_lstat, wrap_work, tree,
             processdir, func, &nda,
-            &ctrs, PLUGIN_PROCESS_DIR);
+            &ctrs);
 
     const size_t id = QPTPool_get_id(ctx);
 

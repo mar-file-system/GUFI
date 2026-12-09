@@ -148,7 +148,7 @@ int descend(QPTPool_ctx_t *ctx,
             struct work *(*try_skip_stat3)(struct dirent *entry, struct work *work, const uint64_t *no_print_errno),
             wrap_dir_f wrap_dir, void *wrap_dir_ptr,
             QPTPool_f processdir, process_nondir_f processnondir, void *nondir_args,
-            struct descend_counters *counters, plugin_dir_action *process_dir) {
+            struct descend_counters *counters) {
     if (!work) {
         return 1;
     }
@@ -200,11 +200,7 @@ int descend(QPTPool_ctx_t *ctx,
             child->root_parent = work->root_parent;
             child->root_basename_len = work->root_basename_len;
             // set the child pinode to the current pinode if we're not including this dir in the index path
-            if (*process_dir == PLUGIN_NO_PROCESS_DIR) {
-                child->pinode = work->pinode;
-            } else {
-                child->pinode = work->statuso.st_ino;
-            }
+            child->pinode = work->skip_index_dir ? work->pinode : work->statuso.st_ino;
 
             struct entry_data child_ed;
             memset(&child_ed, 0, sizeof(child_ed));

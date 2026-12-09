@@ -149,10 +149,9 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
         goto free_topath;
     }
 
-    if (process_dir == PLUGIN_PROCESS_DIR) {
-        /* remove db.db */
-        topath.len -= 1 + DBNAME_LEN;
-        topath.data[topath.len] = '\0';
+    /* remove db.db */
+    topath.len -= 1 + DBNAME_LEN;
+    topath.data[topath.len] = '\0';
 
     if (process_dir != PLUGIN_NO_PROCESS_NO_DESCEND_DIR){
         /* set permissions on index directory */
@@ -169,8 +168,8 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
                     topath.data, strerror(err), err);
         }
     }
-}
-  free_topath:
+
+    free_topath:
     str_free_existing(&topath);
 
   done:

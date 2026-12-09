@@ -318,7 +318,7 @@ static int find_top(QPTPool_ctx_t *ctx, void *data) {
                 dir, 1,
                 try_skip_lstat, NULL, NULL,
                 find_top, NULL, NULL,
-                NULL, PLUGIN_PROCESS_DIR);
+                NULL);
         goto close_dir;
     }
 
@@ -345,7 +345,7 @@ static int find_top(QPTPool_ctx_t *ctx, void *data) {
                 dir, 1,
                 try_skip_lstat, NULL, NULL,
                 find_top, NULL, NULL,
-                NULL, PLUGIN_PROCESS_DIR);
+                NULL);
     }
 
   close_dir:
