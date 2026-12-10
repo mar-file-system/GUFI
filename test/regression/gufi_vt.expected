@@ -1138,6 +1138,54 @@ $ (
 ) | sqlite3
 prefix/directory|1234|7
 
+# Multiple queries in one sqlite3 session (reuses vtab across xFilter calls)
+$ (
+    echo ".load gufi_vt"
+    echo "SELECT name, size FROM gufi_vt_entries('prefix') ORDER BY name ASC, size ASC;SELECT name, size FROM gufi_vt_entries('prefix') ORDER BY name ASC, size ASC;SELECT name, size FROM gufi_vt_entries('prefix') ORDER BY name ASC, size ASC;"
+) | sqlite3
+.hidden|10
+1KB|1024
+1MB|1048576
+directory_symlink|4
+executable|1
+file_symlink|9
+leaf_file1|11
+leaf_file2|12
+old_file|0
+readonly|2
+repeat_name|5
+repeat_name|14
+unusual, 'name?#"|15
+writable|3
+.hidden|10
+1KB|1024
+1MB|1048576
+directory_symlink|4
+executable|1
+file_symlink|9
+leaf_file1|11
+leaf_file2|12
+old_file|0
+readonly|2
+repeat_name|5
+repeat_name|14
+unusual, 'name?#"|15
+writable|3
+.hidden|10
+1KB|1024
+1MB|1048576
+directory_symlink|4
+executable|1
+file_symlink|9
+leaf_file1|11
+leaf_file2|12
+old_file|0
+readonly|2
+repeat_name|5
+repeat_name|14
+unusual, 'name?#"|15
+writable|3
+
 # ######################################
 # errors
 # Missing indexroot
@@ -1194,6 +1242,7 @@ $ (
     echo "SELECT name FROM gufi_vt_pentries('prefix', 0) ORDER BY name ASC, size ASC;"
 ) | sqlite3
 argument '-n/--threads' not in range [1, 18446744073709551615]
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Bad min_level
 $ (
@@ -1201,6 +1250,7 @@ $ (
     echo "SELECT name FROM gufi_vt_pentries('prefix', 2, 'a') ORDER BY name ASC, size ASC;"
 ) | sqlite3
 could not parse a with format %zu
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Bad n
 $ (
@@ -1208,6 +1258,7 @@ $ (
     echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', n=a, E='SELECT 0;'); SELECT * FROM gufi;"
 ) | sqlite3
 could not parse a with format %zu
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Zero n
 $ (
@@ -1215,6 +1266,7 @@ $ (
     echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', n=0, E='SELECT 0;'); SELECT * FROM gufi;"
 ) | sqlite3
 argument '-n/--threads' not in range [1, 18446744073709551615]
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # NULL n
 $ (
@@ -1222,6 +1274,7 @@ $ (
     echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', n=NULL, E='SELECT 0;'); SELECT * FROM gufi;"
 ) | sqlite3
 could not parse NULL with format %zu
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Bad thread count
 $ (
@@ -1229,6 +1282,7 @@ $ (
     echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', threads=a, E='SELECT 0;'); SELECT * FROM gufi;"
 ) | sqlite3
 could not parse a with format %zu
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Zero thread count
 $ (
@@ -1236,6 +1290,7 @@ $ (
     echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', threads=0, E='SELECT 0;'); SELECT * FROM gufi;"
 ) | sqlite3
 argument '-n/--threads' not in range [1, 18446744073709551615]
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # NULL thread count
 $ (
@@ -1243,6 +1298,7 @@ $ (
     echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', threads=NULL, E='SELECT 0;'); SELECT * FROM gufi;"
 ) | sqlite3
 could not parse NULL with format %zu
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Bad a
 $ (
@@ -1251,6 +1307,7 @@ $ (
 ) | sqlite3
 could not parse a with format %d
 argument '-a' not in range [0, 2]
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Bad a
 $ (
@@ -1258,6 +1315,7 @@ $ (
     echo "CREATE VIRTUAL TABLE gufi USING gufi_vt('prefix', a=3, E='SELECT * FROM pentries'); SELECT * FROM gufi;"
 ) | sqlite3
 argument '-a' not in range [0, 2]
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # Bad E
 $ (
@@ -1496,6 +1554,7 @@ Each line is one argv[i]:
 argument '--no-print-errno' not in range [1, 255]
 argument '--no-print-errno' not in range [1, 255]
 argument '--no-print-errno' not in range [1, 255]
+Error near line 2: Error: Could not parse row length from "usage: g"
 
 # bad global db set up
 $ (

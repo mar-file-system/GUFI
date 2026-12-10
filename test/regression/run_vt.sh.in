@@ -145,6 +145,15 @@ run_vt() {
     echo "# Missing Column"
     run_vt "cmd='echo col0', cols='col0, col1'"
 
+    echo "# Missing Column After Valid Row"
+    run_vt "cmd='printf \"a b\\nc\\n\"', cols='col0, col1'" "SELECT count(*) FROM output;"
+
+    echo "# Failed Command After Valid Row"
+    run_vt "cmd='echo a b; exit 7', cols='col0, col1'" "SELECT count(*) FROM output;"
+
+    echo "# Early End of Scan"
+    run_vt "cmd='echo a b; exit 7', cols='col0, col1'" "SELECT * FROM output LIMIT 1;"
+
     echo "# Bad Argument Name"
     run_vt "cmd='echo \"col0 col1\"', cols='col0, col1', b=''"
 

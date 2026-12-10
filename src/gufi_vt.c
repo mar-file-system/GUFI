@@ -528,27 +528,25 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
 
     char row_prefix[ROW_PREFIX_LEN + 1] = {0};
 
-    switch (read_size(fd, row_prefix, ROW_PREFIX_LEN)) {
+    const ssize_t prefix_read = read_size(fd, row_prefix, ROW_PREFIX_LEN);
+    switch (prefix_read) {
         case ROW_PREFIX_LEN:  /* good */
             break;
         case -1:              /* error */
         default:              /* not ROW_PREFIX_LEN */
             {
-                const int err = errno;
-                pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read row prefix: %s (%d)",
-                                                            strerror(err), err);
+                pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read row prefix");
             }
-            /* fallthrough */
-        case 0:               /* eof */
-            pCur->len = 0;
             goto error;
+        case 0:               /* eof */
+            gufi_vtab_cursor_fini(pCur);
+            return SQLITE_DONE;
     }
 
     /* size_t row length */
     if (sscanf(row_prefix, TLV_ROW_LEN_READ_FMT, &row_len) != 1) {
-        const int err = errno;
-        pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not parse row length from \"%.*s\": %s (%d)",
-                                                    TLV_ROW_LEN_LEN, row_prefix, strerror(err), err);
+        pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not parse row length from \"%.*s\"",
+                                                    TLV_ROW_LEN_LEN, row_prefix);
         goto error;
     }
 
@@ -556,9 +554,8 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
     unsigned int encoded_col_count = 0;
     if (sscanf(row_prefix + TLV_ROW_LEN_LEN, TLV_COL_COUNT_READ_FMT,
                &encoded_col_count) != 1) {
-        const int err = errno;
-        pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not parse column count from \"%s\": %s (%d)",
-                                                    row_prefix + TLV_ROW_LEN_LEN, strerror(err), err);
+        pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not parse column count from \"%s\"",
+                                                    row_prefix + TLV_ROW_LEN_LEN);
         goto error;
     }
     /* Convert the fixed-width encoded count once it has been parsed safely. */
@@ -598,11 +595,10 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
         cols[i].start = curr - buf;
 
         /* read type and length of length */
-        const size_t tlol = read_size(fd, curr, TLoL);
-        if (tlol != TLoL) {
-            const int err = errno;
-            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read type and length of column length %zu: %s (%d)",
-                                                        i, strerror(err), err);
+        const ssize_t tlol = read_size(fd, curr, TLoL);
+        if (tlol != (ssize_t) TLoL) {
+            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read type and length of column length %u",
+                                                        (unsigned int) i);
             goto error;
         }
         *curr -= '0';                /* remove '0' from the type char */
@@ -631,9 +627,8 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
         /* read length */
         const ssize_t length_read = read_size(fd, curr, len_of_len);
         if ((length_read < 0) || ((size_t) length_read != len_of_len)) {
-            const int err = errno;
-            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read length of column %zu: %s (%d)",
-                                                        i, strerror(err), err);
+            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read length of column %u",
+                                                        (unsigned int) i);
             goto error;
         }
 
@@ -647,9 +642,8 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
 
         /* parse length */
         if (sscanf(curr, TLV_COL_LEN_READ_FMT, &cols[i].len) != 1) {
-            const int err = errno;
-            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not parse length of column %zu from \"%s\": %s (%d)",
-                                                        i, curr, strerror(err), err);
+            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not parse length of column %u from \"%s\"",
+                                                        (unsigned int) i, curr);
             goto error;
         }
 
@@ -665,9 +659,8 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
 
         const ssize_t value_read = read_size(fd, curr, cols[i].len);
         if ((value_read < 0) || ((size_t) value_read != cols[i].len)) {
-            const int err = errno;
-            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read %zu octets. Got %zd: %s (%d)",
-                                                        cols[i].len, value_read, strerror(err), err);
+            pCur->base.pVtab->zErrMsg = sqlite3_mprintf("Error: Could not read %llu octets. Got %lld",
+                                                        (sqlite3_uint64) cols[i].len, (sqlite3_int64) value_read);
             goto error;
         }
 
@@ -688,17 +681,17 @@ static int gufi_query_read_row(gufi_vtab_cursor *pCur) {
     pCur->col_count = col_count;
     pCur->cols = cols;
 
-    return 0;
+    return SQLITE_ROW;
 
   error:
     free(cols);
     free(buf);
     gufi_vtab_cursor_fini(pCur);
-    return 1;
+    return SQLITE_ERROR;
 }
 
-/* remove starting/ending quotation marks */
-static void set_refstr(str_t *refstr, char *value) {
+/* remove starting/ending quotation marks and copy the string */
+static void copy_str(str_t *refstr, char *value) {
     if (value) {
         /* don't wipe old value if new value is NULL */
         memset(refstr, 0, sizeof(*refstr));
@@ -708,17 +701,22 @@ static void set_refstr(str_t *refstr, char *value) {
             value++;
         }
 
-        refstr->data = value;
-        refstr->len = strlen(value);
+        refstr->data = strdup(value);
+        if (refstr->data) {
+            refstr->len = strlen(refstr->data);
+            refstr->free = free;
 
-        while (refstr->len &&
-               ((value[refstr->len - 1] == '\'') ||
-                (value[refstr->len - 1] == '"'))) {
-            value[--refstr->len] = '\0';
-        }
+            while (refstr->len &&
+                   ((refstr->data[refstr->len - 1] == '\'') ||
+                    (refstr->data[refstr->len - 1] == '"'))) {
+                refstr->data[--refstr->len] = '\0';
+            }
 
-        if (refstr->len == 0) {
-            refstr->data = NULL;
+            if (refstr->len == 0) {
+                free(refstr->data);
+                refstr->data = NULL;
+                refstr->free = NULL;
+            }
         }
     }
 }
@@ -934,9 +932,9 @@ static int gufi_vtConnect(sqlite3 *db, void *pAux,
         /* fixed queries */                                                       \
         gq_cmd_t cmd;                                                             \
         gq_cmd_init(&cmd);                                                        \
-        set_refstr(&cmd.T, (char *) (t?select_from:NULL));                        \
-        set_refstr(&cmd.S, (char *) (s?(vr?select_from_vr:select_from):NULL));    \
-        set_refstr(&cmd.E, (char *) (e?(vr?select_from_vr:select_from):NULL));    \
+        copy_str(&cmd.T, (char *) (t?select_from:NULL));                          \
+        copy_str(&cmd.S, (char *) (s?(vr?select_from_vr:select_from):NULL));      \
+        copy_str(&cmd.E, (char *) (e?(vr?select_from_vr:select_from):NULL));      \
                                                                                   \
         return gufi_vtConnect(db, pAux, argc, argv, ppVtab, pzErr,                \
                               schema, &cmd, 1);                                   \
@@ -1116,10 +1114,10 @@ static int parse_external_attach_args(sll_t *external_attach, char *arg) {
     }
 
     eas_t *eas = calloc(1, sizeof(*eas));
-    set_refstr(&eas->basename,       basename);
-    set_refstr(&eas->table,          table);
-    set_refstr(&eas->template_table, template);
-    set_refstr(&eas->view,           view);
+    copy_str(&eas->basename,       basename);
+    copy_str(&eas->table,          table);
+    copy_str(&eas->template_table, template);
+    copy_str(&eas->view,           view);
 
     sll_push_back(external_attach, eas);
 
@@ -1136,8 +1134,8 @@ static int parse_external_copy_args(sll_t *external_copy, char *arg) {
     }
 
     ecs_t *ecs = calloc(1, sizeof(*ecs));
-    set_refstr(&ecs->basename_pattern, basename_pattern);
-    set_refstr(&ecs->sql,              sql);
+    copy_str(&ecs->basename_pattern, basename_pattern);
+    copy_str(&ecs->sql,              sql);
 
     if (!str_exists(&ecs->basename_pattern) || !str_exists(&ecs->sql)) {
         free(ecs);
@@ -1168,7 +1166,7 @@ static int parse_internal_copy_arg(sll_t *internal_copy, ics_t **latest,
     }
 
     str_t *dst = test?&ics->test:&ics->copy;
-    set_refstr(dst, arg);
+    copy_str(dst, arg);
     *latest = ics;
     return str_exists(dst)?0:-1;
 }
@@ -1182,7 +1180,7 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
     ics_t *latest_internal_copy = NULL;
     gq_cmd_init(&cmd);
 
-    set_refstr(&cmd.threads, (char *) ONE_THREAD);
+    copy_str(&cmd.threads, (char *) ONE_THREAD);
 
     /* parse args */
     for (int i = 3; i < argc; i++) {
@@ -1194,7 +1192,7 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
         if (!value || (value == (key + len))) {
             /* clean up indexroot */
             str_t ir;
-            set_refstr(&ir, (char *) argv[i]);
+            copy_str(&ir, (char *) argv[i]);
             sll_push_back(&cmd.indexroots, (char *) ir.data);
             continue;
         }
@@ -1203,38 +1201,38 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
             switch (*key) {
                 case 'n':
                     /* let gufi_query check value */
-                    set_refstr(&cmd.threads, value);
+                    copy_str(&cmd.threads, value);
                     break;
                 case 'a':
                     /* let gufi_query check value */
-                    set_refstr(&cmd.a, value);
+                    copy_str(&cmd.a, value);
                     break;
                 case 'I':
-                    set_refstr(&cmd.I, value);
+                    copy_str(&cmd.I, value);
                     break;
                 case 'T':
-                    set_refstr(&cmd.T, value);
+                    copy_str(&cmd.T, value);
                     break;
                 case 'S':
-                    set_refstr(&cmd.S, value);
+                    copy_str(&cmd.S, value);
                     break;
                 case 'E':
-                    set_refstr(&cmd.E, value);
+                    copy_str(&cmd.E, value);
                     break;
                 case 'K':
-                    set_refstr(&cmd.K, value);
+                    copy_str(&cmd.K, value);
                     break;
                 case 'J':
-                    set_refstr(&cmd.J, value);
+                    copy_str(&cmd.J, value);
                     break;
                 case 'G':
-                    set_refstr(&cmd.G, value);
+                    copy_str(&cmd.G, value);
                     break;
                 case 'F':
-                    set_refstr(&cmd.F, value);
+                    copy_str(&cmd.F, value);
                     break;
                 case 'p':
-                    set_refstr(&cmd.p, value);
+                    copy_str(&cmd.p, value);
                     break;
                 case 'Q':
                     if (parse_external_attach_args(&cmd.external_attach, value) != 0) {
@@ -1252,18 +1250,18 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
         else if (strncmp(key, "index", 6) == 0) {
             /* clean up indexroot */
             str_t ir;
-            set_refstr(&ir, value);
+            copy_str(&ir, value);
             sll_push_back(&cmd.indexroots, (char *) ir.data);
         }
         else if (strncmp(key, "plugin", 7) == 0) {
             /* clean up plugin */
             str_t plugin;
-            set_refstr(&plugin, value);
+            copy_str(&plugin, value);
             sll_push_back(&cmd.plugins, (char *) plugin.data);
         }
         else if (strncmp(key, "threads", 8) == 0) {
             /* let gufi_query check value */
-            set_refstr(&cmd.threads, value);
+            copy_str(&cmd.threads, value);
         }
         else if ((strncmp(key, "verbose", 8) == 0) ||
                  (strncmp(key, "VERBOSE", 8) == 0)) {
@@ -1275,34 +1273,34 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
         }
         else if (strncmp(key, "min_level", 10) == 0) {
             /* let gufi_query check value */
-            set_refstr(&cmd.min_level, value);
+            copy_str(&cmd.min_level, value);
         }
         else if (strncmp(key, "max_level", 10) == 0) {
             /* let gufi_query check value */
-            set_refstr(&cmd.max_level, value);
+            copy_str(&cmd.max_level, value);
         }
         else if (strncmp(key, "path_list", 10) == 0) {
-            set_refstr(&cmd.path_list, value);
+            copy_str(&cmd.path_list, value);
         }
         else if (strncmp(key, "gufi_query", 11) == 0) {
-            set_refstr(&cmd.gufi_query, value);
+            copy_str(&cmd.gufi_query, value);
         }
         else if (strncmp(key, "remote_cmd", 11) == 0) {
-            set_refstr(&cmd.remote_cmd, value);
+            copy_str(&cmd.remote_cmd, value);
         }
         else if (strncmp(key, "remote_arg", 11) == 0) {
             str_t *remote_arg = calloc(1, sizeof(*remote_arg));
-            set_refstr(remote_arg, value);
+            copy_str(remote_arg, value);
             sll_push_back(&cmd.remote_args, remote_arg);
         }
         else if (strncmp(key, "dir_match_uid", 14) == 0) {
             /* let gufi_query check value */
-            set_refstr(&cmd.dir_match_uid, value);
+            copy_str(&cmd.dir_match_uid, value);
             cmd.dir_match_uid_set = 1;
         }
         else if (strncmp(key, "dir_match_gid", 14) == 0) {
             /* let gufi_query check value */
-            set_refstr(&cmd.dir_match_gid, value);
+            copy_str(&cmd.dir_match_gid, value);
             cmd.dir_match_gid_set = 1;
         }
         else if (strncmp(key, "external_copy", 14) == 0) {
@@ -1328,7 +1326,7 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
         }
         else if (strncmp(key, "no_print_errno", 15) == 0) {
             str_t err;
-            set_refstr(&err, value);
+            copy_str(&err, value);
             sll_push_back(&cmd.no_print_errno, (char *) err.data);
         }
         else if (strncmp(key, "external_attach", 16) == 0) {
@@ -1339,13 +1337,13 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
             }
         }
         else if (strncmp(key, "global_db_create", 17) == 0) {
-            set_refstr(&cmd.global_db.create, value);
+            copy_str(&cmd.global_db.create, value);
         }
         else if (strncmp(key, "global_db_insert", 17) == 0) {
-            set_refstr(&cmd.global_db.insert, value);
+            copy_str(&cmd.global_db.insert, value);
         }
         else if (strncmp(key, "setup_res_col_type", 19) == 0) {
-            set_refstr(&cmd.setup_res_col_type, value);
+            copy_str(&cmd.setup_res_col_type, value);
         }
         else {
             *pzErr = sqlite3_mprintf("Unknown key: %s", key);
@@ -1507,7 +1505,9 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
 
   done:
     ;
-    char schema[MAXSQL];
+    char *schema = NULL;
+    size_t schema_size = 0;
+    size_t schema_len = 0;
 
     if (!*pzErr) {
         static const char *SQL_TYPES[] = {
@@ -1519,15 +1519,27 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
             "NULL"
         };
 
-        /* construct the schema for the virtual table */
-        char *ptr = schema + SNPRINTF(schema, sizeof(schema), "CREATE TABLE x(");
+        if (write_with_resize(&schema, &schema_size, &schema_len,
+                              "CREATE TABLE x(") != 0) {
+            *pzErr = sqlite3_mprintf("Could not allocate virtual table schema");
+        }
+
         for (int c = 0; c < cols; c++) {
-            ptr += SNPRINTF(ptr, sizeof(schema) - (ptr - schema), "\"%s\" %s, ",
-                            names[c], SQL_TYPES[types[c]]);
+            if (!*pzErr &&
+                (write_with_resize(&schema, &schema_size, &schema_len,
+                                   "\"%s\" %s, ",
+                                   names[c], SQL_TYPES[types[c]]) != 0)) {
+                *pzErr = sqlite3_mprintf(
+                    "Could not allocate virtual table schema");
+            }
             free(names[c]);
         }
-        ptr -= 2; /* remove trailing ", " */
-        SNPRINTF(ptr, sizeof(schema) - (ptr - schema), ");");
+
+        if (!*pzErr) {
+            schema_len -= 2; /* remove trailing ", " */
+            schema[schema_len] = '\0';
+            write_with_resize(&schema, &schema_size, &schema_len, ");");
+        }
 
         free(lens);
         free(names);
@@ -1545,10 +1557,13 @@ static int gufi_vtpu_xConnect(sqlite3 *db,
     input_fini(&in);
 
     if (!*pzErr) {
-        return gufi_vtConnect(db, pAux, argc, argv, ppVtab, pzErr,
-                              schema, &cmd, 0);
+        const int rc = gufi_vtConnect(db, pAux, argc, argv, ppVtab, pzErr,
+                                      schema, &cmd, 0);
+        free(schema);
+        return rc;
     }
 
+    free(schema);
     gq_cmd_destroy(&cmd);
     return SQLITE_ERROR;
 }
@@ -1564,33 +1579,86 @@ static int gufi_vtpu_xCreate(sqlite3 *db,
 }
 /* *********************************************************************** */
 
-/* FIXME: This is probably not correct */
+/*
+ * Each hidden column is assigned a 1-based argv position in xFilter. The
+ * plan bitmask encodes the column->position mapping using 4 bits per column
+ * (enough for positions 1..8), packed into idxNum so xFilter can decode it.
+ */
+#define GUFI_VT_PLAN_BITS 4U
+#define GUFI_VT_PLAN_MASK ((1U << GUFI_VT_PLAN_BITS) - 1U)
+
+/* Return the 1-based xFilter argv position assigned to a hidden column. */
+static int gufi_vt_plan_arg(const int idx_num, const int column) {
+    const uint32_t plan = (uint32_t) idx_num;
+    const unsigned int shift = (unsigned int) column * GUFI_VT_PLAN_BITS;
+    return (int) ((plan >> shift) & GUFI_VT_PLAN_MASK);
+}
+
+/* Resolve a hidden-column value from the sparse xBestIndex assignment. */
+static sqlite3_value *gufi_vt_filter_value(const int idx_num, const int column,
+                                           const int argc, sqlite3_value **argv) {
+    const int position = gufi_vt_plan_arg(idx_num, column);
+    if ((position < 1) || (position > argc)) {
+        return NULL;
+    }
+
+    return argv[position - 1];
+}
+
 static int gufi_vtBestIndex(sqlite3_vtab *tab,
                             sqlite3_index_info *pIdxInfo) {
     gufi_vtab *vtab = (gufi_vtab *) tab;
     if (!vtab->fixed_schema) {
+        pIdxInfo->idxNum = 0;
         pIdxInfo->estimatedCost = 1000000;
+        pIdxInfo->estimatedRows = 1;
     }
     else {
-        int argc = 0;  /* number of input arguments */
+        uint32_t plan = 0;
+        int next_arg = 1;
 
-        const struct sqlite3_index_constraint *constraint = pIdxInfo->aConstraint;
-        for (int i = 0; i < pIdxInfo->nConstraint; i++, constraint++) {
-            if (constraint->op != SQLITE_INDEX_CONSTRAINT_EQ) {
-                continue;
+        /*
+         * The hidden arguments are positional. Only advertise a contiguous
+         * prefix so xFilter() receives the same argument layout it parses.
+         * Constraints after the first missing position remain for SQLite to
+         * evaluate rather than being silently ignored by xFilter().
+         */
+        for (int column = 0; column < GUFI_VT_ARGS_COUNT; column++) {
+            int constraint_index = -1;
+            for (int i = 0; i < pIdxInfo->nConstraint; i++) {
+                const struct sqlite3_index_constraint *constraint =
+                    &pIdxInfo->aConstraint[i];
+                if (constraint->usable &&
+                    (constraint->op == SQLITE_INDEX_CONSTRAINT_EQ) &&
+                    (constraint->iColumn == column)) {
+                    constraint_index = i;
+                    break;
+                }
             }
 
-            if (constraint->iColumn < GUFI_VT_ARGS_COUNT) {
-                pIdxInfo->aConstraintUsage[i].argvIndex = constraint->iColumn + 1;
-                pIdxInfo->aConstraintUsage[i].omit = 1;
-                argc++;
+            if (constraint_index < 0) {
+                break;
             }
+
+            const unsigned int shift = (unsigned int) column * GUFI_VT_PLAN_BITS;
+            pIdxInfo->aConstraintUsage[constraint_index].argvIndex = next_arg;
+            pIdxInfo->aConstraintUsage[constraint_index].omit = 1;
+            plan |= (uint32_t) next_arg << shift;
+            next_arg++;
         }
 
-        /* both index root and path list are not found */
-        if ((argc == 0) && !str_exists(&vtab->cmd.path_list)) {
+        /* An indexroot prefix or a configured path list is required. */
+        if ((((plan >> (GUFI_VT_ARGS_INDEXROOT * GUFI_VT_PLAN_BITS)) &
+              GUFI_VT_PLAN_MASK) == 0) && !str_exists(&vtab->cmd.path_list)) {
             return SQLITE_CONSTRAINT;
         }
+
+        pIdxInfo->idxNum = (int) plan;
+        const int has_indexroot =
+            (((plan >> (GUFI_VT_ARGS_INDEXROOT * GUFI_VT_PLAN_BITS)) &
+              GUFI_VT_PLAN_MASK) != 0);
+        pIdxInfo->estimatedCost = has_indexroot ? 1.0 : 1000000.0;
+        pIdxInfo->estimatedRows = 1;
     }
 
     return SQLITE_OK;
@@ -1628,67 +1696,73 @@ static int gufi_vtEof(sqlite3_vtab_cursor *cur);
 static int gufi_vtFilter(sqlite3_vtab_cursor *cur,
                          int idxNum, const char *idxStr,
                          int argc, sqlite3_value **argv) {
-    (void) idxNum; (void) idxStr;
+    (void) idxStr;
 
     gufi_vtab_cursor *pCur = (gufi_vtab_cursor *) cur;
     gufi_vtab *vtab = (gufi_vtab *) cur->pVtab;
 
     /* gufi_vt_* */
     if (vtab->fixed_schema) {
-        /* at least one index must be present */
-        char *indexroots = (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_INDEXROOT]);
-        if (!indexroots) {
+        /*
+         * clear per-query state from previous filter calls; the pointers
+         * reference SQLite's internal buffers which are not owned by us
+         */
+        sll_destroy(&vtab->cmd.indexroots, NULL);
+        sll_init(&vtab->cmd.indexroots);
+        sll_destroy(&vtab->cmd.remote_args, free);
+        sll_init(&vtab->cmd.remote_args);
+        str_free_existing(&vtab->cmd.threads);
+        str_free_existing(&vtab->cmd.min_level);
+        str_free_existing(&vtab->cmd.max_level);
+        str_free_existing(&vtab->cmd.path_list);
+        str_free_existing(&vtab->cmd.remote_cmd);
+
+        /* An indexroot constraint is optional when a path list is supplied. */
+        sqlite3_value *indexroot_value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_INDEXROOT, argc, argv);
+        char *indexroots = indexroot_value ? (char *) sqlite3_value_text(indexroot_value) : NULL;
+        if (!indexroots && !str_exists(&vtab->cmd.path_list) &&
+            !gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_PATH_LIST, argc, argv)) {
             vtab->base.zErrMsg = sqlite3_mprintf("Missing index");
             return SQLITE_CONSTRAINT;
         }
 
-        /* push space delimited indexroots */
-        {
+        if (indexroots) {
             char *saveptr = NULL;
-            char *indexroot = strtok_r(indexroots, " ", &saveptr); /* skip multiple contiguous spaces */
+            char *indexroot = strtok_r(indexroots, " ", &saveptr);
             while (indexroot) {
                 str_t ir;
-                set_refstr(&ir, indexroot);
+                copy_str(&ir, indexroot);
                 sll_push_back(&vtab->cmd.indexroots, (char *) ir.data);
-
                 indexroot = strtok_r(NULL, " ", &saveptr);
             }
         }
-        /* not checking for empty string/indexroot list; 0 indexes is valid gufi_query input */
 
-        /* default thread count */
-        set_refstr(&vtab->cmd.threads, (char *) ONE_THREAD);
-        if (argc > GUFI_VT_ARGS_THREADS) {
-            /* passing NULL in the SQL will result in a NULL pointer */
-            char *threads = NULL;
-            if ((threads = (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_THREADS]))) {
-                /* let gufi_query check value */
-                set_refstr(&vtab->cmd.threads, threads);
+        copy_str(&vtab->cmd.threads, (char *) ONE_THREAD);
+        sqlite3_value *value = NULL;
+        if ((value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_THREADS, argc, argv))) {
+            char *threads = (char *) sqlite3_value_text(value);
+            if (threads) {
+                copy_str(&vtab->cmd.threads, threads);
             }
 
-            if (argc > GUFI_VT_ARGS_MIN_LEVEL) {
-                /* passing NULL in the SQL will result in a NULL pointer */
-                char *min_level_str = NULL;
-                if ((min_level_str = (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_MIN_LEVEL]))) {
-                    /* let gufi_query check value */
-                    set_refstr(&vtab->cmd.min_level, min_level_str);
+            if ((value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_MIN_LEVEL, argc, argv))) {
+                char *min_level_str = (char *) sqlite3_value_text(value);
+                if (min_level_str) {
+                    copy_str(&vtab->cmd.min_level, min_level_str);
                 }
 
-                if (argc > GUFI_VT_ARGS_MAX_LEVEL) {
-                    /* passing NULL in the SQL will result in a NULL pointer */
-                    char *max_level_str = NULL;
-                    if ((max_level_str = (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_MAX_LEVEL]))) {
-                        /* let gufi_query check value */
-                        set_refstr(&vtab->cmd.max_level, max_level_str);
+                if ((value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_MAX_LEVEL, argc, argv))) {
+                    char *max_level_str = (char *) sqlite3_value_text(value);
+                    if (max_level_str) {
+                        copy_str(&vtab->cmd.max_level, max_level_str);
                     }
 
-                    if (argc > GUFI_VT_ARGS_PATH_LIST) {
-                        set_refstr(&vtab->cmd.path_list, (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_PATH_LIST]));
+                    if ((value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_PATH_LIST, argc, argv))) {
+                        copy_str(&vtab->cmd.path_list, (char *) sqlite3_value_text(value));
 
-                        if (argc > GUFI_VT_ARGS_VERBOSE) {
-                            /* passing NULL in the SQL will result in a NULL pointer */
-                            char *verbose_str = NULL;
-                            if ((verbose_str = (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_VERBOSE]))) {
+                        if ((value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_VERBOSE, argc, argv))) {
+                            char *verbose_str = (char *) sqlite3_value_text(value);
+                            if (verbose_str) {
                                 int verbose = 0;
                                 if (sscanf(verbose_str, "%d", &verbose) != 1) {
                                     vtab->base.zErrMsg = sqlite3_mprintf("Bad verbose value: '%s'", verbose_str);
@@ -1698,19 +1772,18 @@ static int gufi_vtFilter(sqlite3_vtab_cursor *cur,
                                 vtab->cmd.verbose = verbose;
                             }
 
-                            if (argc > GUFI_VT_ARGS_REMOTE_CMD) {
-                                set_refstr(&vtab->cmd.remote_cmd, (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_REMOTE_CMD]));
+                            if ((value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_REMOTE_CMD, argc, argv))) {
+                                copy_str(&vtab->cmd.remote_cmd, (char *) sqlite3_value_text(value));
 
-                                if (argc > GUFI_VT_ARGS_REMOTE_ARGS) {
-                                    char *remote_args = (char *) sqlite3_value_text(argv[GUFI_VT_ARGS_REMOTE_ARGS]);
+                                if ((value = gufi_vt_filter_value(idxNum, GUFI_VT_ARGS_REMOTE_ARGS, argc, argv))) {
+                                    char *remote_args = (char *) sqlite3_value_text(value);
                                     if (remote_args) {
                                         char *saveptr = NULL;
                                         char *remote_arg = strtok_r(remote_args, " ", &saveptr); /* skip multiple contiguous spaces */
                                         while (remote_arg) {
                                             str_t *ra = calloc(1, sizeof(*ra));
-                                            set_refstr(ra, remote_arg);
+                                            copy_str(ra, remote_arg);
                                             sll_push_back(&vtab->cmd.remote_args, ra);
-
                                             remote_arg = strtok_r(NULL, " ", &saveptr);
                                         }
                                     }
@@ -1732,20 +1805,17 @@ static int gufi_vtFilter(sqlite3_vtab_cursor *cur,
     pCur->rowid = 0;
     pCur->row = NULL;
     pCur->len = 0;
+    free(pCur->cols);
+    pCur->cols = NULL;
 
     /* wait for the first line */
-    if (gufi_query_read_row(pCur) != 0) {
+    const int row_rc = gufi_query_read_row(pCur);
+    if (row_rc != SQLITE_ROW) {
         const int ret = popen_argv_close(pCur->output);
         pCur->output = NULL;
-        sqlite3_free(vtab->base.zErrMsg);
-        vtab->base.zErrMsg = NULL;
-
-        /* gufi_query returned non-zero value */
-        if (ret) {
+        if ((row_rc != SQLITE_DONE) || ret) {
             return SQLITE_ERROR;
         }
-
-        /* not an error - got 0 rows */
     }
 
     return SQLITE_OK;
@@ -1756,9 +1826,12 @@ static int gufi_vtNext(sqlite3_vtab_cursor *cur) {
     gufi_vtab_cursor_fini(pCur);
 
     /* if no more to read or error, don't increment rowid */
-    pCur->rowid += (gufi_query_read_row(pCur) == 0);
-
-    return SQLITE_OK;
+    const int rc = gufi_query_read_row(pCur);
+    if (rc == SQLITE_ROW) {
+        pCur->rowid++;
+        return SQLITE_OK;
+    }
+    return (rc == SQLITE_DONE)?SQLITE_OK:rc;
 }
 
 static int gufi_vtEof(sqlite3_vtab_cursor *cur) {
@@ -1805,12 +1878,12 @@ static int gufi_vtColumn(sqlite3_vtab_cursor *cur,
     const size_t len = col->len;
     const char *value = buf + col->data;
 
+    const char orig = value[len];
+    ((char *)value)[len] = '\0';
+
     switch (type) {
         case SQLITE_INTEGER:
             {
-                const char orig = value[len];
-                ((char *)value)[len] = '\0';
-
                 int64_t val = 0;
                 if (sscanf(value, "%" PRId64, &val) == 1) {
                     sqlite3_result_int64(ctx, val);
@@ -1818,7 +1891,6 @@ static int gufi_vtColumn(sqlite3_vtab_cursor *cur,
                 else {
                     sqlite3_result_text(ctx, value, len, SQLITE_TRANSIENT);
                 }
-                ((char *)value)[len] = orig;
             }
             break;
         case SQLITE_FLOAT:
@@ -1843,6 +1915,8 @@ static int gufi_vtColumn(sqlite3_vtab_cursor *cur,
             sqlite3_result_text(ctx, value, len, SQLITE_TRANSIENT);
             break;
     }
+
+    ((char *)value)[len] = orig;
 
     return SQLITE_OK;
 }

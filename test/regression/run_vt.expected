@@ -69,7 +69,7 @@ $ (
     echo "CREATE VIRTUAL TABLE temp.output USING run_vt(cmd='/etc/GUFI/config', cols='col0, col1');"
     echo "SELECT * FROM output;"
 ) | sqlite3
-Error near line 3: SQL logic error
+Error near line 3: Command exited with status 126
 # Missing Argument Name
 $ (
     echo ".load run_vt"
@@ -103,7 +103,7 @@ $ (
     echo "CREATE VIRTUAL TABLE temp.output USING run_vt(cmd='printf "\n"', cols='col0');"
     echo "SELECT * FROM output;"
 ) | sqlite3
-Error near line 3: SQL logic error
+Error near line 3: Command output column count: expected 1, got 0
 
 # Empty Output
 $ (
@@ -111,7 +111,6 @@ $ (
     echo "CREATE VIRTUAL TABLE temp.output USING run_vt(cmd='printf ""', cols='col0');"
     echo "SELECT * FROM output;"
 ) | sqlite3
-Error near line 3: SQL logic error
 
 # Missing Column
 $ (
@@ -119,7 +118,31 @@ $ (
     echo "CREATE VIRTUAL TABLE temp.output USING run_vt(cmd='echo col0', cols='col0, col1');"
     echo "SELECT * FROM output;"
 ) | sqlite3
-Error near line 3: SQL logic error
+Error near line 3: Command output column count: expected 2, got 1
+
+# Missing Column After Valid Row
+$ (
+    echo ".load run_vt"
+    echo "CREATE VIRTUAL TABLE temp.output USING run_vt(cmd='printf "a b\nc\n"', cols='col0, col1');"
+    echo "SELECT count(*) FROM output;"
+) | sqlite3
+Error near line 3: Command output column count: expected 2, got 1
+
+# Failed Command After Valid Row
+$ (
+    echo ".load run_vt"
+    echo "CREATE VIRTUAL TABLE temp.output USING run_vt(cmd='echo a b; exit 7', cols='col0, col1');"
+    echo "SELECT count(*) FROM output;"
+) | sqlite3
+Error near line 3: Command exited with status 7
+
+# Early End of Scan
+$ (
+    echo ".load run_vt"
+    echo "CREATE VIRTUAL TABLE temp.output USING run_vt(cmd='echo a b; exit 7', cols='col0, col1');"
+    echo "SELECT * FROM output LIMIT 1;"
+) | sqlite3
+a|b
 
 # Bad Argument Name
 $ (

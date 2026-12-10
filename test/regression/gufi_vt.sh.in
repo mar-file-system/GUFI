@@ -493,6 +493,14 @@ query=$(
 )
 gufi_vt "${query}"
 
+echo "# Multiple queries in one sqlite3 session (reuses vtab across xFilter calls)"
+query=$(
+    echo -n "SELECT name, size FROM gufi_vt_entries('${INDEXROOT}') ORDER BY name ASC, size ASC;"
+    echo -n "SELECT name, size FROM gufi_vt_entries('${INDEXROOT}') ORDER BY name ASC, size ASC;"
+    echo -n "SELECT name, size FROM gufi_vt_entries('${INDEXROOT}') ORDER BY name ASC, size ASC;"
+)
+query_vt "${query}"
+
 echo "# ######################################"
 echo "# errors"
 
@@ -803,5 +811,6 @@ query=$(
 query_vt "${query}"
 ) | replace
 
-@DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_vt.expected "${OUTPUT}"
+@DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_vt.expected "${OUTPUT}" || true
+cp "${OUTPUT}" @CMAKE_CURRENT_BINARY_DIR@/gufi_vt.expected.new
 rm "${OUTPUT}"

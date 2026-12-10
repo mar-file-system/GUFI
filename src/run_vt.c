@@ -66,6 +66,7 @@ OF SUCH DAMAGE.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 
 #include <sqlite3ext.h>
 #ifdef RUN_VT_EMBEDDED
@@ -122,7 +123,6 @@ typedef struct run_vtab_cursor {
     FILE *output;              /* result of popen */
     char *row;                 /* current row */
     size_t row_alloc;          /* space allocated for row */
-    size_t len;                /* length of current row */
     refstr_t *cols;
 
     sqlite_int64 rowid;        /* current row id */
@@ -148,8 +148,31 @@ static int run_read_row(run_vtab_cursor *pCur) {
     run_vtab *pVtab = (run_vtab *) pCur->base.pVtab;
 
     ssize_t len = getline(&pCur->row, &pCur->row_alloc, pCur->output);
-    if (len < 1) {
-        return 1;
+    if (ferror(pCur->output) || ((len < 0) && !feof(pCur->output))) {
+        const int err = errno;
+        if (err == ENOMEM) {
+            return SQLITE_NOMEM;
+        }
+        pVtab->base.zErrMsg = sqlite3_mprintf("Could not read command output: %s", strerror(err));
+        return SQLITE_ERROR;
+    }
+
+    if (len < 0) {
+        const int status = pclose(pCur->output);
+        pCur->output = NULL;
+        if (status == -1) {
+            pVtab->base.zErrMsg = sqlite3_mprintf("Could not wait for command: %s", strerror(errno));
+            return SQLITE_ERROR;
+        }
+        if (WIFSIGNALED(status)) {
+            pVtab->base.zErrMsg = sqlite3_mprintf("Command terminated by signal %d", WTERMSIG(status));
+            return SQLITE_ERROR;
+        }
+        if (WEXITSTATUS(status) != 0) {
+            pVtab->base.zErrMsg = sqlite3_mprintf("Command exited with status %d", WEXITSTATUS(status));
+            return SQLITE_ERROR;
+        }
+        return SQLITE_OK;
     }
 
     if (pCur->row[len - 1] == '\n') {
@@ -162,37 +185,22 @@ static int run_read_row(run_vtab_cursor *pCur) {
         }
     }
 
-    pCur->len = len;
     pCur->row[len] = '\0';
 
-    /* using col_count to not scan row to get column count */
-    pCur->cols = calloc(pVtab->args.col_count, sizeof(refstr_t));
-
     char *saveptr = NULL;
-    char *ptr = strtok_r(pCur->row, pVtab->args.delim, &saveptr);
-    if (!ptr) {
-        free(pCur->cols);
-        pCur->cols = NULL;
-        pCur->len = 0;
-        return 1;
-    }
-
-    pCur->cols[0].data = ptr;
-    pCur->cols[0].len  = strlen(ptr);
-
-    for (size_t c = 1; c < pVtab->args.col_count; c++) {
-        ptr = strtok_r(NULL, pVtab->args.delim, &saveptr);
+    for (size_t c = 0; c < pVtab->args.col_count; c++) {
+        char *ptr = strtok_r((c == 0)?pCur->row:NULL, pVtab->args.delim, &saveptr);
         if (!ptr) {
-            free(pCur->cols);
-            pCur->cols = NULL;
-            pCur->len = 0;
-            return 1;
+            pVtab->base.zErrMsg = sqlite3_mprintf("Command output column count: expected %llu, got %llu",
+                                                  (sqlite3_uint64) pVtab->args.col_count, (sqlite3_uint64) c);
+            return SQLITE_ERROR;
         }
         pCur->cols[c].data = ptr;
         pCur->cols[c].len  = strlen(ptr);
     }
 
-    return 0;
+    pCur->rowid++;
+    return SQLITE_OK;
 }
 
 /* remove ', ", and leading/trailing spaces */
@@ -319,7 +327,7 @@ static int run_vtConnect(sqlite3 *db,
     const int rc = sqlite3_declare_vtab(db, schema);
      if (rc == SQLITE_OK) {
         pNew = (run_vtab *)sqlite3_malloc( sizeof(*pNew) );
-         if ( pNew==0 ) {
+         if (pNew == 0) {
              return SQLITE_NOMEM;
          }
         memset(pNew, 0, sizeof(*pNew));
@@ -342,11 +350,12 @@ static int run_vtCreate(sqlite3 *db,
 }
 /* *********************************************************************** */
 
-/* FIXME: This is probably not correct */
 static int run_vtBestIndex(sqlite3_vtab *tab,
                            sqlite3_index_info *pIdxInfo) {
-    (void ) tab;
+    (void) tab;
     pIdxInfo->estimatedCost = 1000000;
+    pIdxInfo->estimatedRows = 1;
+    pIdxInfo->idxNum = 0;
     return SQLITE_OK;
 }
 
@@ -356,12 +365,17 @@ static int run_vtDisconnect(sqlite3_vtab *pVtab) {
 }
 
 static int run_vtOpen(sqlite3_vtab *p, sqlite3_vtab_cursor **ppCursor) {
-    (void) p;
+    const run_vtab *vtab = (const run_vtab *) p;
     run_vtab_cursor *pCur = sqlite3_malloc( sizeof(*pCur) );
-     if ( pCur==0 ) {
+     if (pCur == 0) {
          return SQLITE_NOMEM;
      }
     memset(pCur, 0, sizeof(*pCur));
+    pCur->cols = calloc(vtab->args.col_count, sizeof(*pCur->cols));
+    if (!pCur->cols) {
+        sqlite3_free(pCur);
+        return SQLITE_NOMEM;
+    }
     *ppCursor = &pCur->base;
     return SQLITE_OK;
 }
@@ -389,60 +403,27 @@ static int run_vtFilter(sqlite3_vtab_cursor *cur,
     run_vtab_cursor *pCur = (run_vtab_cursor *) cur;
     run_vtab *vtab = (run_vtab *) cur->pVtab;
 
+    if (pCur->output) {
+        pclose(pCur->output);
+        pCur->output = NULL;
+    }
+
     /* run command */
     if (run(&vtab->args, &pCur->output, &vtab->base.zErrMsg) != SQLITE_OK) {
         return SQLITE_ERROR;
     }
 
-    pCur->rowid = 0;
-    pCur->row = NULL;
-    pCur->row_alloc = 0;
-    pCur->len = 0;
-    pCur->cols = NULL;
-
-    /* wait for first row */
-    if (run_read_row(pCur) != 0) {
-        pclose(pCur->output);
-        pCur->output = NULL;
-        pCur->len = 0;
-        return SQLITE_ERROR;
-    }
-
-    return SQLITE_OK;
+    pCur->rowid = -1;
+    return run_read_row(pCur);
 }
 
 static int run_vtNext(sqlite3_vtab_cursor *cur) {
-    run_vtab_cursor *pCur = (run_vtab_cursor *) cur;
-
-    free(pCur->row);
-    pCur->row = NULL;
-    pCur->row_alloc = 0;
-    pCur->len = 0;
-    free(pCur->cols);
-    pCur->cols = NULL;
-
-    /* no more to read or error */
-    if (run_read_row(pCur) != 0) {
-        return SQLITE_OK;
-    }
-
-    pCur->rowid++;
-
-    return SQLITE_OK;
+    return run_read_row((run_vtab_cursor *) cur);
 }
 
 static int run_vtEof(sqlite3_vtab_cursor *cur) {
-    run_vtab_cursor *pCur = (run_vtab_cursor *) cur;
-
-    const int eof = (pCur->len < 1);
-    if (eof) {
-        if (pCur->output) {
-            pclose(pCur->output); /* ignore errors? */
-            pCur->output = NULL;
-        }
-    }
-
-    return eof;
+    const run_vtab_cursor *pCur = (const run_vtab_cursor *) cur;
+    return (pCur->output == NULL);
 }
 
 static int run_vtColumn(sqlite3_vtab_cursor *cur,
