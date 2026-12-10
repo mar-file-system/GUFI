@@ -504,7 +504,7 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         "inode FROM " SUMMARY " WHERE isroot == 1), "
         "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), "
         "COUNT(*) - 1, " /* a directory is not a subdirectory of itself */
-        "MAX(totfiles), MAX(totlinks), MAX(size), TOTAL(totfiles), TOTAL(totlinks), "
+        "MAX(totfiles), MAX(totlinks), MAX(totsize), TOTAL(totfiles), TOTAL(totlinks), "
         "MIN(minuid), MAX(maxuid), MIN(mingid), MAX(maxgid), "
         "MIN(minsize), MAX(maxsize), TOTAL(totzero), "
         "TOTAL(totltk), TOTAL(totmtk), "
