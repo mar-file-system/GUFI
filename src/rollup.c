@@ -72,6 +72,7 @@ OF SUCH DAMAGE.
 #include "dbutils.h"
 #include "external_attach.h"
 #include "rollup.h"
+#include "utils.h"
 
 int get_permissions_callback(void *args, int count, char **data, char **columns) {
     (void) count; (void) columns;
@@ -495,7 +496,16 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         *canrollup = 1;
     }
 
-    static const char TREESUMMARY_ROLLUP_COMPUTE_INSERT[] =
+    /*
+     * The depth of the directory itself: the number of path separators
+     * in the directory's path. The summary table's depth column cannot
+     * be used here because it stores the depth of each entry relative
+     * to the directory that owns the row.
+     */
+    int depth = path_depth(dirname);
+
+    char treesummary_sql[MAXSQL];
+    SNPRINTF(treesummary_sql, MAXSQL,
         /*
          * Recompute the treesummary from the summary tables, which are all
          * immediately available after a rollup.
@@ -515,7 +525,7 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         "MIN(minmtime),   MAX(maxmtime),   TOTAL(totmtime),  "
         "MIN(minatime),   MAX(maxatime),   TOTAL(totatime),  "
         "MIN(minblocks),  MAX(maxblocks),  TOTAL(totblocks), "
-        "TOTAL(totxattr), TOTAL(depth), "
+        "TOTAL(totxattr), %d, "
         "MIN(mincrtime),  MAX(maxcrtime),  TOTAL(totcrtime),  "
         "MIN(minossint1), MAX(maxossint1), TOTAL(totossint1), "
         "MIN(minossint2), MAX(maxossint2), TOTAL(totossint2), "
@@ -525,9 +535,9 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         "(SELECT uid FROM " SUMMARY " WHERE isroot == 1), "
         "(SELECT gid FROM " SUMMARY " WHERE isroot == 1) "
         "FROM " SUMMARY " GROUP BY rectype"
-        ";";
+        ";", depth);
 
-    if (exec_sql(db, TREESUMMARY_ROLLUP_COMPUTE_INSERT, NULL, NULL, 0,
+    if (exec_sql(db, treesummary_sql, NULL, NULL, 0,
                  "Error: Failed to compute treesummary for %s", dirname)) {
         return 1;
     }

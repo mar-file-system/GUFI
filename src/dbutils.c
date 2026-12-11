@@ -73,6 +73,7 @@ OF SUCH DAMAGE.
 #include "external_attach.h"
 #include "plugin.h"
 #include "trie.h"
+#include "utils.h"
 
 const char ENTRIES_CREATE[] =
     DROP_TABLE(ENTRIES)
@@ -859,10 +860,7 @@ int insertsumdb(sqlite3 *sdb, const char *path, struct work *pwork, struct entry
 
 int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,int uid,int gid)
 {
-    int depth = 0;
-    for (const char *c = name; *c; c++) {
-        depth += (*c == '/');
-    }
+    int depth = path_depth(name);
 
     char *err = NULL;
 
