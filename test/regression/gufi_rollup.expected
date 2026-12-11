@@ -1854,3 +1854,46 @@ prefix|prefix|1|0|0||
 $ gufi_rollup -n 18446744073709551615 "search"
 Could not allocate 18446744073709551615 stat buffers
 
+# Compute the treesummary statistics without rolling up
+Creating GUFI tree sized_search with 1 threads
+Total Dirs:          4
+Total Non-Dirs:      2
+# Compute the treesummary statistics while rolling up
+Creating GUFI tree sized_search with 1 threads
+Total Dirs:          4
+Total Non-Dirs:      2
+Roots:
+    sized_search/sized_tree
+
+Thread Pool Size:            1
+Files/Links Limit:           0
+
+Not Processed:               0
+Cannot Roll Up:              0
+Can Roll Up:                 4
+    Subdirectories:
+        min:                 0
+        max:                 2
+        median:           0.50
+        sum:                 3
+        average:          0.75
+    Files/Links:
+        min:                 0
+        max:                 1
+        median:           0.50
+        sum:                 2
+        average:          0.50
+    Level:
+        min:                 0
+        max:                 2
+        median:           1.00
+        sum:                 4
+        average:          1.00
+    Successful:              4
+    Failed:                  0
+Files/Links:    2
+Directories:    4 (2 empty)
+Total:          6
+Remaining Dirs: 1 (25.00%)
+# Both paths must have computed a treesummary for the same directories
+# The treesummary statistics from both paths must be identical
