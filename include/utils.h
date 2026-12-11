@@ -136,6 +136,9 @@ int sumit(struct sum *summary, struct work *work, struct entry_data *data);
 
 int tsumit (struct sum *sumin, struct sum *smout);
 
+/* the depth of a path: the number of path separators in it */
+int path_depth(const char *path);
+
 /*
  * given a possibly-multi-level path of directories (final component is
  * also a dir), create the parent dirs all the way down.

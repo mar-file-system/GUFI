@@ -82,3 +82,22 @@ prefix/empty_directory 0 0 0 0 0
 prefix/leaf_directory 0 2 0 2 0
 prefix/unusual#? "directory ', 0 1 0 1 0
 
+# Test the treesummary statistics of a directory with files that have nonzero sizes
+$ rm -rf "search"
+
+$ gufi_dir2index "prefix" "search" 2>&1
+Creating GUFI tree search with 1 threads
+Total Dirs:          7
+Total Non-Dirs:      15
+
+$ gufi_treesummary_all "prefix"
+
+$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.maxsubdirfiles, t.maxsubdirlinks, t.maxsubdirsize, t.totsize, t.totfiles FROM treesummary AS t, vrsummary as s WHERE s.isroot == 1 AND t.inode == s.inode;" "prefix"
+prefix 5 1 1049624 1573961 13
+prefix/directory 3 1 6 11 4
+prefix/directory/subdirectory 1 1 5 5 1
+prefix/empty_directory 0 0 0 0 0
+prefix/large_subdir 1 0 524288 524288 1
+prefix/leaf_directory 2 0 23 23 2
+prefix/unusual#? "directory ', 1 0 15 15 1
+
