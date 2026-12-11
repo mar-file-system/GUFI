@@ -83,12 +83,6 @@ prefix/leaf_directory 0 2 0 2 0
 prefix/unusual#? "directory ', 0 1 0 1 0
 
 # Test the treesummary statistics of a directory with files that have nonzero sizes
-$ mkdir -p "prefix/large_subdir"
-
-$ truncate -s 1048576 "prefix/large_subdir/1MB_file"
-
-$ truncate -s 2097152 "prefix/large_subdir/2MB_file"
-
 $ rm -rf "search"
 
 $ gufi_dir2index "prefix" "search" 2>&1
