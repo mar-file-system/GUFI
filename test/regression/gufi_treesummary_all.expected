@@ -82,12 +82,12 @@ prefix/empty_directory 0 0 0 0 0
 prefix/leaf_directory 0 2 0 2 0
 prefix/unusual#? "directory ', 0 1 0 1 0
 
-# Test maxsubdirsize with large files
+# Test maxsubdirsize with files that have nonzero sizes
 $ mkdir -p "prefix/large_subdir"
 
-$ truncate -s 10485760 "prefix/large_subdir/10MB_file"
+$ truncate -s 1048576 "prefix/large_subdir/1MB_file"
 
-$ truncate -s 20971520 "prefix/large_subdir/20MB_file"
+$ truncate -s 2097152 "prefix/large_subdir/2MB_file"
 
 $ rm -rf "search"
 
@@ -98,12 +98,12 @@ Total Non-Dirs:      16
 
 $ gufi_treesummary_all "prefix"
 
-$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.maxsubdirsize FROM treesummary AS t, vrsummary as s WHERE s.isroot == 1 AND t.inode == s.inode;" "prefix"
-prefix 31457280
-prefix/directory 6
-prefix/directory/subdirectory 5
-prefix/empty_directory 0
-prefix/large_subdir 31457280
-prefix/leaf_directory 23
-prefix/unusual#? "directory ', 15
+$ gufi_query -d " " -T "SELECT rpath(s.sname, s.sroll), t.maxsubdirfiles, t.maxsubdirlinks, t.maxsubdirsize, t.totsize, t.totfiles FROM treesummary AS t, vrsummary as s WHERE s.isroot == 1 AND t.inode == s.inode;" "prefix"
+prefix 5 1 3145728 4195401 14
+prefix/directory 3 1 6 11 4
+prefix/directory/subdirectory 1 1 5 5 1
+prefix/empty_directory 0 0 0 0 0
+prefix/large_subdir 2 0 3145728 3145728 2
+prefix/leaf_directory 2 0 23 23 2
+prefix/unusual#? "directory ', 1 0 15 15 1
 
