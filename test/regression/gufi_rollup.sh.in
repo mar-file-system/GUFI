@@ -269,10 +269,6 @@ run_no_sort "${GUFI_ROLLUP} -n 18446744073709551615 \"${SEARCH}\""
 # The treesummary values computed while rolling up must match the ones
 # computed by the bottom up (non-rollup) traversal.
 {
-    SIZED_DIR="sized_tree"
-    SIZED_SEARCH="sized_search"
-    SIZED_ROOT="${SIZED_SEARCH}/sized_tree"
-
     # Every statistic column is compared so that a mismatch in any of them
     # is caught. The column list is read from the schema so that columns
     # added later are compared as well.
@@ -282,41 +278,35 @@ run_no_sort "${GUFI_ROLLUP} -n 18446744073709551615 \"${SEARCH}\""
     #
     TREESUMMARY_COLUMNS="SELECT group_concat(name, ', ') FROM (SELECT name FROM pragma_table_info('treesummary') WHERE name NOT IN ('inode', 'pinode') ORDER BY cid);"
 
-    mkdir -p "${SIZED_DIR}/large"
-    mkdir -p "${SIZED_DIR}/large/nested"
-    mkdir -p "${SIZED_DIR}/empty"
-    truncate -s 1048576 "${SIZED_DIR}/large/1MB"
-    truncate -s 2097152 "${SIZED_DIR}/large/nested/2MB"
-
     # Directory path of each indexed directory, one per line
     dump_dirs() {
-        find "${SIZED_ROOT}" -name db.db | sort | sed 's%/db.db$%%'
+        find "${INDEXROOT}" -name db.db | sort | sed 's%/db.db$%%'
     }
 
     # The treesummary values of each indexed directory, one per line
     dump_treesummaries() {
-        find "${SIZED_ROOT}" -name db.db | sort | while read -r db
+        find "${INDEXROOT}" -name db.db | sort | while read -r db
         do
             dir="${db%/db.db}"
-            echo -n "${dir#"${SIZED_ROOT}"}: "
+            echo -n "${dir#"${INDEXROOT}"}: "
             columns="$("${SQLITE3}" "${db}" "${TREESUMMARY_COLUMNS}")"
             "${SQLITE3}" "${db}" "SELECT ${columns} FROM treesummary WHERE inode == (SELECT inode FROM summary WHERE isroot == 1);"
         done
     }
 
-    rm -rf "${SIZED_SEARCH}"
+    rm -rf "${SEARCH}"
 
     echo "# Compute the treesummary statistics without rolling up"
-    "${GUFI_DIR2INDEX}" "${SIZED_DIR}" "${SIZED_SEARCH}" 2>&1
-    "${GUFI_TREESUMMARY_ALL}" "${SIZED_ROOT}" 2>&1
+    "${GUFI_DIR2INDEX}" "${SRCDIR}" "${SEARCH}" 2>&1
+    "${GUFI_TREESUMMARY_ALL}" "${INDEXROOT}" 2>&1
     dump_treesummaries > "${TEST_DIR}/treesummary_no_rollup.out"
     dump_dirs > "${TEST_DIR}/dirs_no_rollup.out"
 
-    rm -rf "${SIZED_SEARCH}"
+    rm -rf "${SEARCH}"
 
     echo "# Compute the treesummary statistics while rolling up"
-    "${GUFI_DIR2INDEX}" "${SIZED_DIR}" "${SIZED_SEARCH}" 2>&1
-    "${GUFI_ROLLUP}" "${SIZED_ROOT}" 2>&1
+    "${GUFI_DIR2INDEX}" "${SRCDIR}" "${SEARCH}" 2>&1
+    "${GUFI_ROLLUP}" "${INDEXROOT}" 2>&1
     dump_treesummaries > "${TEST_DIR}/treesummary_rollup.out"
     dump_dirs > "${TEST_DIR}/dirs_rollup.out"
 
@@ -327,8 +317,6 @@ run_no_sort "${GUFI_ROLLUP} -n 18446744073709551615 \"${SEARCH}\""
     echo "# The treesummary statistics from both paths must be identical"
     @DIFF@ "${TEST_DIR}/dirs_no_rollup.out" "${TEST_DIR}/dirs_rollup.out"
     @DIFF@ "${TEST_DIR}/treesummary_no_rollup.out" "${TEST_DIR}/treesummary_rollup.out"
-
-    rm -rf "${SIZED_DIR}"
 }
 ) | remove_time | replace | tee "${OUTPUT}"
 
