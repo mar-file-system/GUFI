@@ -1896,4 +1896,6 @@ Directories:    4 (2 empty)
 Total:          6
 Remaining Dirs: 1 (25.00%)
 # Both paths must have computed a treesummary for the same directories
+# Directories with a treesummary:
+4
 # The treesummary statistics from both paths must be identical

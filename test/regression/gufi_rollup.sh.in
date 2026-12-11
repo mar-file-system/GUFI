@@ -268,11 +268,11 @@ run_no_sort "${GUFI_ROLLUP} -n 18446744073709551615 \"${SEARCH}\""
 
 # The treesummary values computed while rolling up must match the ones
 # computed by the bottom up (non-rollup) traversal.
-SIZED_DIR="sized_tree"
-SIZED_SEARCH="sized_search"
-SIZED_ROOT="${SIZED_SEARCH}/sized_tree"
-
 {
+    SIZED_DIR="sized_tree"
+    SIZED_SEARCH="sized_search"
+    SIZED_ROOT="${SIZED_SEARCH}/sized_tree"
+
     # Every statistic column is compared so that a mismatch in any of them
     # is caught. The column list is read from the schema so that columns
     # added later are compared as well.
@@ -321,23 +321,16 @@ SIZED_ROOT="${SIZED_SEARCH}/sized_tree"
     dump_dirs > "${TEST_DIR}/dirs_rollup.out"
 
     echo "# Both paths must have computed a treesummary for the same directories"
+    echo "# Directories with a treesummary:"
+    wc -l < "${TEST_DIR}/dirs_rollup.out"
 
     echo "# The treesummary statistics from both paths must be identical"
+    @DIFF@ "${TEST_DIR}/dirs_no_rollup.out" "${TEST_DIR}/dirs_rollup.out"
+    @DIFF@ "${TEST_DIR}/treesummary_no_rollup.out" "${TEST_DIR}/treesummary_rollup.out"
+
+    rm -rf "${SIZED_DIR}"
 }
 ) | remove_time | replace | tee "${OUTPUT}"
-
-@DIFF@ "${TEST_DIR}/dirs_no_rollup.out" "${TEST_DIR}/dirs_rollup.out"
-
-@DIFF@ "${TEST_DIR}/treesummary_no_rollup.out" "${TEST_DIR}/treesummary_rollup.out"
-
-# Prove the validation is not trivial
-if (( $(wc -l < "${TEST_DIR}/treesummary_no_rollup.out") != $(find "${SIZED_DIR}" -type d | wc -l) ))
-then
-    echo "The treesummary was not computed for all of the directories" 1>&2
-    exit 1
-fi
-
-rm -rf "${SIZED_DIR}"
 
 @DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_rollup.expected "${OUTPUT}"
 rm "${OUTPUT}"
