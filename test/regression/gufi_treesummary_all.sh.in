@@ -126,7 +126,7 @@ echo "# Query treesummary tables after following symlink"
 run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.maxsubdirfiles, t.maxsubdirlinks, t.totfiles, t.totlinks FROM treesummary AS t, vrsummary as s;\" \"${INDEXROOT}\""
 rm -rf "${SEARCH2}"
 
-echo "# Test maxsubdirsize with files that have nonzero sizes"
+echo "# Test the treesummary statistics of a directory with files that have nonzero sizes"
 run_no_sort "mkdir -p \"${SRCDIR}/large_subdir\""
 run_no_sort "truncate -s 1048576 \"${SRCDIR}/large_subdir/1MB_file\""
 run_no_sort "truncate -s 2097152 \"${SRCDIR}/large_subdir/2MB_file\""
