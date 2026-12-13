@@ -125,6 +125,104 @@ run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH2}/prefix\""
 echo "# Query treesummary tables after following symlink"
 run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.maxsubdirfiles, t.maxsubdirlinks, t.totfiles, t.totlinks FROM treesummary AS t, vrsummary as s;\" \"${INDEXROOT}\""
 rm -rf "${SEARCH2}"
+
+# The treesummary values computed by gufi_treesummary must match the ones
+# computed by gufi_treesummary_all.
+{
+    # Every statistic column is compared so that a mismatch in any of them
+    # is caught. The column list is read from the schema so that columns
+    # added later are compared as well.
+    #
+    # The inode and pinode columns are skipped because they identify the
+    # directory rather than describe it.
+    #
+    # The uid and gid columns are skipped because gufi_treesummary always
+    # writes zeroes there, while gufi_treesummary_all writes the uid and
+    # gid of the directory.
+    #
+    TREESUMMARY_COLUMNS="SELECT group_concat(name, ', ') FROM (SELECT name FROM pragma_table_info('treesummary') WHERE name NOT IN ('inode', 'pinode', 'uid', 'gid') ORDER BY cid);"
+
+    # The treesummary values of each indexed directory, one per line
+    dump_treesummaries() {
+        find "$1" -name db.db | sort | while read -r db
+        do
+            dir="${db%/db.db}"
+            echo -n "${dir#"$1"}: "
+            columns="$("${SQLITE3}" "${db}" "${TREESUMMARY_COLUMNS}")"
+            if [[ -z "${columns}" ]]
+            then
+                # no treesummary table in this directory
+                echo "no treesummary"
+            else
+                "${SQLITE3}" "${db}" "SELECT ${columns} FROM treesummary WHERE inode == (SELECT inode FROM summary WHERE isroot == 1);"
+            fi
+        done
+    }
+
+    # The directories that have a treesummary, one per line
+    #
+    # A directory counts only if it has a treesummary table with a row for
+    # the directory itself, so that a table that was created but never
+    # filled in does not count as covered.
+    dump_dirs_with_treesummary() {
+        find "$1" -name db.db | sort | while read -r db
+        do
+            columns="$("${SQLITE3}" "${db}" "${TREESUMMARY_COLUMNS}")"
+            if [[ -n "${columns}" ]]
+            then
+                rows="$("${SQLITE3}" "${db}" "SELECT count(*) FROM treesummary WHERE inode == (SELECT inode FROM summary WHERE isroot == 1);")"
+                if [[ "${rows}" != "0" ]]
+                then
+                    dir="${db%/db.db}"
+                    echo "${dir#"$1"}"
+                fi
+            fi
+        done
+    }
+
+    # gufi_treesummary_all deletes the treesummary of each directory before
+    # writing the new one, so the two tools need separate indexes.
+    #
+    # The treesummary tables of the copy are dropped because gufi_treesummary
+    # reuses the treesummary tables of the subdirectories that already have one
+    # instead of recomputing them.
+    rm -rf "${SEARCH2}"
+    cp -R "${SEARCH}" "${SEARCH2}"
+    find "${SEARCH2}" -name db.db -exec "${SQLITE3}" {} "DROP TABLE IF EXISTS treesummary;" \;
+
+    echo "# Compute the treesummary statistics for all directories at once"
+    "${GUFI_TREESUMMARY_ALL}" "${INDEXROOT}" 2>&1
+    dump_treesummaries "${INDEXROOT}" > "${TEST_DIR}/treesummary_all.out"
+    dump_dirs_with_treesummary "${INDEXROOT}" > "${TEST_DIR}/dirs_all.out"
+
+    echo "# Compute the treesummary statistics for one directory at a time"
+    find "${SEARCH2}/${BASENAME}" -name db.db | sort | while read -r db
+    do
+        # the printed totals contain timestamps of the indexed files, so
+        # they are not captured
+        "${GUFI_TREESUMMARY}" "${db%/db.db}" > /dev/null 2>&1
+    done
+    dump_treesummaries "${SEARCH2}/${BASENAME}" > "${TEST_DIR}/treesummary_one.out"
+    dump_dirs_with_treesummary "${SEARCH2}/${BASENAME}" > "${TEST_DIR}/dirs_one.out"
+
+    echo "# Directories with a treesummary:"
+    wc -l < "${TEST_DIR}/dirs_all.out"
+
+    echo "# Both tools must have generated a treesummary for the same directories"
+    @DIFF@ "${TEST_DIR}/dirs_all.out" "${TEST_DIR}/dirs_one.out"
+
+    echo "# Every indexed directory must have a treesummary"
+    @DIFF@ <(find "${INDEXROOT}" -name db.db | sort | while read -r db
+              do
+                  dir="${db%/db.db}"
+                  echo "${dir#"${INDEXROOT}"}"
+              done) "${TEST_DIR}/dirs_all.out"
+
+    echo "# The treesummary statistics from both tools must be identical"
+    @DIFF@ "${TEST_DIR}/treesummary_all.out" "${TEST_DIR}/treesummary_one.out"
+
+    rm -rf "${SEARCH2}"
+}
 ) 2>&1 | remove_time | replace | tee "${OUTPUT}"
 
 @DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_treesummary_all.expected "${OUTPUT}"

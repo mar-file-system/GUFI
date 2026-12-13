@@ -82,3 +82,10 @@ prefix/empty_directory 0 0 0 0 0
 prefix/leaf_directory 0 2 0 2 0
 prefix/unusual#? "directory ', 0 1 0 1 0
 
+# Compute the treesummary statistics for all directories at once
+# Compute the treesummary statistics for one directory at a time
+# Directories with a treesummary:
+6
+# Both tools must have generated a treesummary for the same directories
+# Every indexed directory must have a treesummary
+# The treesummary statistics from both tools must be identical
