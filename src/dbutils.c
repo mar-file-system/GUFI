@@ -598,6 +598,44 @@ sqlite3_stmt *insertdbprep(sqlite3 *db, const char *sqli)
     return reso;
 }
 
+sqlite3_stmt *dbprep(sqlite3 *db, const char *sql)
+{
+    const char *tail = NULL;
+    sqlite3_stmt *res = NULL;
+
+    const int error = sqlite3_prepare_v2(db, sql, -1, &res, &tail);
+    if (error != SQLITE_OK) {
+        sqlite_print_err_and_free(NULL, stderr, "SQL error on dbprep: error %d %s err %s\n",
+                                  error, sql, sqlite3_errmsg(db));
+        return NULL;
+    }
+    return res;
+}
+
+int dbstep(sqlite3_stmt *res)
+{
+    int rc = sqlite3_step(res);
+
+    if (rc != SQLITE_DONE) {
+        sqlite_print_err_and_free(NULL, stderr, "SQL error on dbstep: error %d %s err %s\n",
+                                  rc, sqlite3_sql(res), sqlite3_errmsg(sqlite3_db_handle(res)));
+        return 1;
+    }
+
+    return 0;
+}
+
+void dbreset(sqlite3_stmt *res)
+{
+    sqlite3_reset(res);
+    sqlite3_clear_bindings(res);
+}
+
+void dbclose(sqlite3_stmt *res)
+{
+    sqlite3_finalize(res);
+}
+
 int insertdbgo(struct work *pwork, struct entry_data *ed,
                sqlite3_stmt *res)
 {

@@ -268,6 +268,27 @@ void insertdbfin(sqlite3_stmt *res);
 
 sqlite3_stmt *insertdbprep(sqlite3 *db, const char *sqli);
 
+/*
+ * Prepare a statement for execution with bound parameters.
+ * Returns NULL on failure.
+ */
+sqlite3_stmt *dbprep(sqlite3 *db, const char *sql);
+
+/*
+ * Run a prepared statement to completion. Returns 0 on success.
+ * The bound parameters are left in place; use dbreset() to clear them.
+ */
+int dbstep(sqlite3_stmt *res);
+
+/*
+ * Clear the bound parameters of a prepared statement and reset it so that it
+ * can be executed again.
+ */
+void dbreset(sqlite3_stmt *res);
+
+/* Finalize a prepared statement. */
+void dbclose(sqlite3_stmt *res);
+
 /* insert entries and xattr names */
 int insertdbgo(struct work *pwork, struct entry_data *data, sqlite3_stmt *res);
 /* insert directly into xattrs_avail in the associated db */

@@ -504,12 +504,11 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
      */
     int depth = path_depth(dirname);
 
-    char treesummary_sql[MAXSQL];
-    SNPRINTF(treesummary_sql, MAXSQL,
-        /*
-         * Recompute the treesummary from the summary tables, which are all
-         * immediately available after a rollup.
-         */
+    /*
+     * Recompute the treesummary from the summary tables, which are all
+     * immediately available after a rollup.
+     */
+    static const char TREESUMMARY_ROLLUP_COMPUTE_INSERT[] =
         "INSERT INTO " TREESUMMARY " SELECT (SELECT "
         "inode FROM " SUMMARY " WHERE isroot == 1), "
         "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), "
@@ -525,7 +524,7 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         "MIN(minmtime),   MAX(maxmtime),   TOTAL(totmtime),  "
         "MIN(minatime),   MAX(maxatime),   TOTAL(totatime),  "
         "MIN(minblocks),  MAX(maxblocks),  TOTAL(totblocks), "
-        "TOTAL(totxattr), %d, "
+        "TOTAL(totxattr), ?, "
         "MIN(mincrtime),  MAX(maxcrtime),  TOTAL(totcrtime),  "
         "MIN(minossint1), MAX(maxossint1), TOTAL(totossint1), "
         "MIN(minossint2), MAX(maxossint2), TOTAL(totossint2), "
@@ -535,10 +534,20 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         "(SELECT uid FROM " SUMMARY " WHERE isroot == 1), "
         "(SELECT gid FROM " SUMMARY " WHERE isroot == 1) "
         "FROM " SUMMARY " GROUP BY rectype"
-        ";", depth);
+        ";";
 
-    if (exec_sql(db, treesummary_sql, NULL, NULL, 0,
-                 "Error: Failed to compute treesummary for %s", dirname)) {
+    sqlite3_stmt *res = dbprep(db, TREESUMMARY_ROLLUP_COMPUTE_INSERT);
+    if (!res) {
+        return 1;
+    }
+
+    sqlite3_bind_int64(res, 1, depth);
+
+    const int rc = dbstep(res);
+    dbclose(res);
+
+    if (rc) {
+        fprintf(stderr, "Error: Failed to compute treesummary for %s\n", dirname);
         return 1;
     }
 
