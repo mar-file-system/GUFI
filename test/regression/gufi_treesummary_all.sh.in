@@ -180,15 +180,15 @@ rm -rf "${SEARCH2}"
         done
     }
 
-    # gufi_treesummary_all deletes the treesummary of each directory before
-    # writing the new one, so the two tools need separate indexes.
+    # The two tools need separate indexes because gufi_treesummary reuses the
+    # treesummary tables of the subdirectories that already have one instead
+    # of recomputing them.
     #
-    # The treesummary tables of the copy are dropped because gufi_treesummary
-    # reuses the treesummary tables of the subdirectories that already have one
-    # instead of recomputing them.
+    # The second index is built from the same source tree and cleaned the
+    # same way as the first one, so that the two indexes hold the same data.
     rm -rf "${SEARCH2}"
-    cp -R "${SEARCH}" "${SEARCH2}"
-    find "${SEARCH2}" -name db.db -exec "${SQLITE3}" {} "DROP TABLE IF EXISTS treesummary;" \;
+    "${GUFI_DIR2INDEX}" -x "${SRCDIR}" "${SEARCH2}" > /dev/null 2>&1
+    clean_index "${SEARCH2}/${BASENAME}" 1
 
     echo "# Compute the treesummary statistics for all directories at once"
     "${GUFI_TREESUMMARY_ALL}" "${INDEXROOT}" 2>&1
