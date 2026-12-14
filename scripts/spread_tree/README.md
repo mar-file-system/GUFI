@@ -12,6 +12,13 @@ queried using `gufi_query --external-copy`. The permissions of the
 external databases will be set so that only those with read access to
 those files may read them.
 
+While there is no required external database schema, `inode` is
+recommended to be part of the schema in order for queries to be able
+to match individual rows of the external data to entries in the
+filesystem. Note that `inode` (and `pinode`) are not integers as one
+might expect. They are stored as `TEXT` in order to prevent SQlite 3
+from automatically casting large integers into floating point values.
+
 ## External Data
 External data is generated from the corresponding source filesystem
 that an index was generated from. This data may come in many forms,
