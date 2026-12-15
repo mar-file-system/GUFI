@@ -68,7 +68,7 @@ set -e
 OUTPUT="${TEST_PARENT}/gufi_vt_sqlalchemy.out"
 
 query_vt() {
-    LD_PRELOAD="${ASAN_PRELOAD}:${TSAN_PRELOAD}:${LD_PRELOAD}" run_no_sort "${SQLALCHEMY} \"${1}\""
+    LD_PRELOAD="${ASAN_PRELOAD}:${TSAN_PRELOAD}:${LD_PRELOAD}" LD_LIBRARY_PATH="@DEP_INSTALL_PREFIX@/sqlite3/lib:${LD_LIBRARY_PATH}" run_no_sort "${SQLALCHEMY} \"${1}\""
 }
 
 (

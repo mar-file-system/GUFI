@@ -86,6 +86,18 @@ case "@CMAKE_SYSTEM_NAME@" in
             export LD_LIBRARY_PATH="@DEP_INSTALL_PREFIX@/sqlite-lembed/lib:${LD_LIBRARY_PATH}"
             export LD_LIBRARY_PATH="@DEP_INSTALL_PREFIX@/llama.cpp/lib:${LD_LIBRARY_PATH}"
         fi
+
+        . /etc/os-release
+        # shellcheck disable=SC2050,SC2153
+        if [[ ! "@CMAKE_C_COMPILER@" =~ .*clang.* ]] &&
+           [[ "${NAME}" == "Rocky Linux" ]] &&
+           [[ "${VERSION_ID}" =~ 9.* ]]
+        then
+            # shellcheck disable=SC2016,SC2034
+            ROCKY9_ASAN=$(@AWK@ '{print $3}' "$(gcc -print-file-name=libasan.so)")
+            # shellcheck disable=SC2016,SC2034
+            ROCKY9_TSAN=$(@AWK@ '{print $3}' "$(gcc -print-file-name=libtsan.so)")
+        fi
         ;;
     "CYGWIN")
         # https://cygwin.com/pipermail/cygwin/2005-May/133368.html

@@ -159,7 +159,12 @@ then
         then
             TSAN_PRELOAD=$(clang -print-file-name=libclang_rt.tsan-x86_64.so)
         else
-            TSAN_PRELOAD=$(gcc -print-file-name=libtsan.so)
+            if [[ -n "${ROCKY9_TSAN}" ]]
+            then
+                TSAN_PRELOAD="${ROCKY9_TSAN}"
+            else
+                TSAN_PRELOAD=$(gcc -print-file-name=libtsan.so)
+            fi
         fi
         export TSAN_OPTIONS="allocator_may_return_null=1:suppressions=${BINARY_DIR}/test/tsan.suppressions"
     else # always run this if TSAN is not being used
@@ -171,7 +176,12 @@ then
         then
             ASAN_PRELOAD=$(clang -print-file-name=libclang_rt.asan-x86_64.so)
         else
-            ASAN_PRELOAD=$(gcc -print-file-name=libasan.so)
+            if [[ -n "${ROCKY9_ASAN}" ]]
+            then
+                ASAN_PRELOAD="${ROCKY9_ASAN}"
+            else
+                ASAN_PRELOAD=$(gcc -print-file-name=libasan.so)
+            fi
         fi
         # https://github.com/google/sanitizers/wiki/SanitizerCommonFlags
         # https://github.com/google/sanitizers/wiki/addresssanitizerflags

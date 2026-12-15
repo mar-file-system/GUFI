@@ -89,13 +89,32 @@ dnf -y install \
     make \
     patch \
     pkgconfig \
-    python3 \
-    python3-pip \
     sudo \
     util-linux
 
+. /etc/os-release
+
+# Python packages
 # SQLAlchemy needs Python.h
-dnf -y install python3-devel
+if [[ "${VERSION_ID}" =~ 9.* ]]
+then
+    # RockyLinux 9 installs Python 3.9 by default
+    # which has an older version of SQLite 3 that
+    # uses deprecated functions
+    dnf -y install \
+        python3.12 \
+        python3.12-devel \
+        python3.12-pip
+
+    # overwrite the python3 symlink only
+    # don't try to uninstall Python 3.9
+    ln -sf "$(which python3.12)" "$(which python3)"
+else
+    dnf -y install \
+        python3 \
+        python3-devel \
+        python3-pip
+fi
 
 # packages for marfs
 dnf -y --enablerepo=crb install \
