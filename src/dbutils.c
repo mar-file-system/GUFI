@@ -915,7 +915,7 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype)
              "%lld, %lld, %lld, "         /* su->minossint3, su->maxossint3, su->totossint3, */
              "%lld, %lld, %lld, "         /* su->minossint4, su->maxossint4, su->totossint4, */
              "%lld, "                     /* su->totextdbs, */
-             "%d, %llu, %llu"             /* rectype, uid, gid, */
+             "%d, %lld, %lld"             /* rectype, uid, gid, */
              ");",
              inode, pinode,
              su->totsubdirs,
@@ -941,7 +941,7 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype)
              su->minossint3, su->maxossint3, su->totossint3,
              su->minossint4, su->maxossint4, su->totossint4,
              su->totextdbs,
-             rectype, uid, gid);
+             rectype, (long long) uid, (long long) gid);
 
     free(ip[3]);
     free(ip[2]);
