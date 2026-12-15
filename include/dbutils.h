@@ -281,7 +281,7 @@ int insertdbgo_xattrs(struct input *in, struct stat *dir,
 
 int insertsumdb(sqlite3 *sdb, const char *path, struct work *pwork, struct entry_data *data, struct sum *su);
 
-int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su, int rectype, int uid, int gid);
+int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su, int rectype);
 
 /* insert a summary row for the index parent directory so treesummary works at that level */
 int insert_index_parent_summary(const str_t *index_parent);

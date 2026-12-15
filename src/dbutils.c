@@ -857,7 +857,7 @@ int insertsumdb(sqlite3 *sdb, const char *path, struct work *pwork, struct entry
     return 0;
 }
 
-int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,int uid,int gid)
+int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype)
 {
     int depth = 0;
     for (const char *c = name; *c; c++) {
@@ -866,11 +866,13 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,i
 
     char *err = NULL;
 
-    char *ip[2] = {NULL, NULL};
-    if (sqlite3_exec(sdb, "SELECT inode, pinode FROM " SUMMARY " WHERE isroot == 1;",
+    char *ip[4] = {NULL, NULL, NULL, NULL};
+    if (sqlite3_exec(sdb, "SELECT inode, pinode, uid, gid FROM " SUMMARY " WHERE isroot == 1;",
                      copy_columns_callback, ip, &err) != SQLITE_OK) {
         sqlite_print_err_and_free(err, stderr, "Could not get inodes from %s: %s\n",
                                   SUMMARY, err);
+        free(ip[3]);
+        free(ip[2]);
         free(ip[1]);
         free(ip[0]);
         return 1;
@@ -878,6 +880,14 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,i
 
     char *inode  = ip[0];
     char *pinode = ip[1];
+
+    /* the uid and gid of the directory being summarized */
+    uid_t uid = 0;
+    gid_t gid = 0;
+    if ((ip[2]) && (ip[3])) {
+        sscanf(ip[2], "%" STAT_uid, &uid);
+        sscanf(ip[3], "%" STAT_gid, &gid);
+    }
 
     char sqlstmt[MAXSQL];
     SNPRINTF(sqlstmt, MAXSQL, "INSERT INTO " TREESUMMARY " VALUES ("
@@ -905,7 +915,7 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,i
              "%lld, %lld, %lld, "         /* su->minossint3, su->maxossint3, su->totossint3, */
              "%lld, %lld, %lld, "         /* su->minossint4, su->maxossint4, su->totossint4, */
              "%lld, "                     /* su->totextdbs, */
-             "%d, %d, %d"                 /* rectype, uid, gid, */
+             "%d, %llu, %llu"             /* rectype, uid, gid, */
              ");",
              inode, pinode,
              su->totsubdirs,
@@ -933,6 +943,8 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,i
              su->totextdbs,
              rectype, uid, gid);
 
+    free(ip[3]);
+    free(ip[2]);
     free(pinode);
     free(inode);
 

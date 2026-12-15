@@ -122,7 +122,7 @@ TEST(get_isrolledup, bad) {
 
 TEST(bottomup_collect_treesummary, nullptr) {
     // fail at top
-    EXPECT_EQ(bottomup_collect_treesummary(nullptr, "", nullptr, ISROLLEDUP_KNOWN_YES, 0, 0, nullptr), 1);
+    EXPECT_EQ(bottomup_collect_treesummary(nullptr, "", nullptr, ISROLLEDUP_KNOWN_YES, nullptr), 1);
 
     char dirname[] = "XXXXXX";
     ASSERT_EQ(mkdtemp(dirname), dirname);
@@ -132,7 +132,7 @@ TEST(bottomup_collect_treesummary, nullptr) {
     sll_push_back(&sll, dirname);    // fail to open
     sll_push_back(&sll, (char *) ":memory:");
 
-    EXPECT_EQ(bottomup_collect_treesummary(nullptr, "", &sll, ISROLLEDUP_KNOWN_YES, 0, 0, nullptr), 1);
+    EXPECT_EQ(bottomup_collect_treesummary(nullptr, "", &sll, ISROLLEDUP_KNOWN_YES, nullptr), 1);
 
     sll_destroy(&sll, nullptr);
     EXPECT_EQ(rmdir(dirname), 0);
@@ -142,17 +142,17 @@ TEST(bottomup_collect_treesummary, nullptr) {
     ASSERT_NE(db, nullptr);
 
     // break at deleting old treesummary rows becase the table does not exist
-    EXPECT_EQ(bottomup_collect_treesummary(db, "", &sll, ISROLLEDUP_KNOWN_YES, 0, 0, nullptr), 1);
+    EXPECT_EQ(bottomup_collect_treesummary(db, "", &sll, ISROLLEDUP_KNOWN_YES, nullptr), 1);
 
     // create tables with a bad schemas that will run the delete
     EXPECT_EQ(sqlite3_exec(db, "CREATE TABLE summary (inode, isroot);", nullptr, nullptr, nullptr), SQLITE_OK);
     EXPECT_EQ(sqlite3_exec(db, "CREATE TABLE treesummary (inode);",     nullptr, nullptr, nullptr), SQLITE_OK);
 
     // isrolledup=1 fail to insert
-    EXPECT_EQ(bottomup_collect_treesummary(db, "", &sll, ISROLLEDUP_KNOWN_YES, 0, 0, nullptr), 1);
+    EXPECT_EQ(bottomup_collect_treesummary(db, "", &sll, ISROLLEDUP_KNOWN_YES, nullptr), 1);
 
     // isrolledup=0 fail querytsdb
-    EXPECT_EQ(bottomup_collect_treesummary(db, "", &sll, ISROLLEDUP_KNOWN_NO, 0, 0, nullptr), 1);
+    EXPECT_EQ(bottomup_collect_treesummary(db, "", &sll, ISROLLEDUP_KNOWN_NO, nullptr), 1);
 
     sqlite3_close(db);
 }

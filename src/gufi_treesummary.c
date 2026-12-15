@@ -247,7 +247,7 @@ static int compute_treesummary(struct PoolArgs *pa) {
     if (!pa->in.dry_run) {
         sqlite3 *tdb = opendb(dbname, SQLITE_OPEN_READWRITE, 1, 0, create_treesummary_tables, &pa->in);
         if (tdb) {
-            inserttreesumdb(pa->index.data, tdb, &sumout, 0, 0, 0);
+            inserttreesumdb(pa->index.data, tdb, &sumout, 0);
         }
         else {
             rc = 1;

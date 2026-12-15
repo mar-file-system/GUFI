@@ -136,11 +136,7 @@ rm -rf "${SEARCH2}"
     # The inode and pinode columns are skipped because they identify the
     # directory rather than describe it.
     #
-    # The uid and gid columns are skipped because gufi_treesummary always
-    # writes zeroes there, while gufi_treesummary_all writes the uid and
-    # gid of the directory.
-    #
-    TREESUMMARY_COLUMNS="SELECT group_concat(name, ', ') FROM (SELECT name FROM pragma_table_info('treesummary') WHERE name NOT IN ('inode', 'pinode', 'uid', 'gid') ORDER BY cid);"
+    TREESUMMARY_COLUMNS="SELECT group_concat(name, ', ') FROM (SELECT name FROM pragma_table_info('treesummary') WHERE name NOT IN ('inode', 'pinode') ORDER BY cid);"
 
     # The treesummary values of each indexed directory, one per line
     dump_treesummaries() {

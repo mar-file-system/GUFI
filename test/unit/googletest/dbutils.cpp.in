@@ -210,7 +210,7 @@ TEST(insertsumdb, nullptr) {
 TEST(inserttreesumdb, nullptr) {
     struct sum su;
     memset(&su, 0, sizeof(su));
-    EXPECT_EQ(inserttreesumdb("", nullptr, &su, 0, 0, 0), 1);
+    EXPECT_EQ(inserttreesumdb("", nullptr, &su, 0), 1);
 }
 
 TEST(sqlite_uri_path, none) {
