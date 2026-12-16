@@ -868,8 +868,9 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype)
 
     char sqlstmt[MAXSQL];
     SNPRINTF(sqlstmt, MAXSQL, "INSERT INTO " TREESUMMARY " VALUES ("
-             "(SELECT inode FROM " SUMMARY " WHERE isroot == 1), "  /* inode, */
-             "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), " /* pinode, */
+             /* inode, pinode, */
+             "(SELECT inode FROM " SUMMARY " WHERE isroot == 1), "
+             "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), "
              "%lld, "                     /* su->totsubdirs, */
              "%lld, %lld, %lld, "         /* su->maxsubdirfiles, su->maxsubdirlinks, su->maxsubdirsize, */
              "%lld, %lld, "               /* su->totfiles, su->totlinks, */
@@ -894,8 +895,9 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype)
              "%lld, %lld, %lld, "         /* su->minossint4, su->maxossint4, su->totossint4, */
              "%lld, "                     /* su->totextdbs, */
              "%d, "                       /* rectype, */
-             "(SELECT uid FROM " SUMMARY " WHERE isroot == 1), " /* uid, */
-             "(SELECT gid FROM " SUMMARY " WHERE isroot == 1)"  /* gid, */
+             /* uid, gid, */
+             "(SELECT uid FROM " SUMMARY " WHERE isroot == 1), "
+             "(SELECT gid FROM " SUMMARY " WHERE isroot == 1)"
              ");",
              su->totsubdirs,
              su->maxsubdirfiles, su->maxsubdirlinks, su->maxsubdirsize,
