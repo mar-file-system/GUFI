@@ -131,8 +131,8 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
      * index mirrors the source tree under index_parent. root_parent.len
      * only affects DB content, not where db.db is placed.
      */
-    const char *relpath = pa->in.use_exact_path?work->name:(work->name + work->root_parent.len);
-    const size_t relpath_len = pa->in.use_exact_path?work->name_len:(work->name_len - work->root_parent.len);
+    const char *relpath = pa->in.use_exact_path?work->index_name:(work->index_name + work->root_parent.len);
+    const size_t relpath_len = pa->in.use_exact_path?work->index_name_len:(work->index_name_len - work->root_parent.len);
     topath.len = SNFORMAT_S_ALLOC(&topath.data, 4,
                                   pa->index_parent.data, pa->index_parent.len,
                                   "/", (size_t) 1,
@@ -153,7 +153,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     topath.len -= 1 + DBNAME_LEN;
     topath.data[topath.len] = '\0';
 
-    if (process_dir != PLUGIN_NO_PROCESS_NO_DESCEND_DIR){
+    if ((process_dir != PLUGIN_NO_PROCESS_NO_DESCEND_DIR) && !work->skip_index_dir) {
         /* set permissions on index directory */
         if (chmod(topath.data, work->statuso.st_mode) != 0) {
             const int err = errno;
