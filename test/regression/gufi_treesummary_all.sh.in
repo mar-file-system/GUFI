@@ -75,6 +75,11 @@ SEARCH2="${SEARCH}2"
     echo "leaf_directory"
 ) > "${PATH_LIST}"
 
+# A directory with a file of nonzero size, so that the treesummary
+# statistics of the index include a subdirectory with a large size.
+run_no_sort "mkdir -p \"${SRCDIR}/large_subdir\""
+run_no_sort "truncate -s 524288 \"${SRCDIR}/large_subdir/512KB_file\""
+
 (
 run_no_sort "${GUFI_TREESUMMARY_ALL} --help"
 
@@ -125,6 +130,12 @@ run_no_sort "${GUFI_TREESUMMARY_ALL} \"${SEARCH2}/prefix\""
 echo "# Query treesummary tables after following symlink"
 run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.totsubdirs, t.maxsubdirfiles, t.maxsubdirlinks, t.totfiles, t.totlinks FROM treesummary AS t, vrsummary as s;\" \"${INDEXROOT}\""
 rm -rf "${SEARCH2}"
+
+echo "# Test the treesummary statistics of a directory with files that have nonzero sizes"
+run_no_sort "rm -rf \"${SEARCH}\""
+run_no_sort "${GUFI_DIR2INDEX} \"${SRCDIR}\" \"${SEARCH}\" 2>&1"
+run_no_sort "${GUFI_TREESUMMARY_ALL} \"${INDEXROOT}\""
+run_sort "${GUFI_QUERY} -d \" \" -T \"SELECT rpath(s.sname, s.sroll), t.maxsubdirfiles, t.maxsubdirlinks, t.maxsubdirsize, t.totsize, t.totfiles FROM treesummary AS t, vrsummary as s WHERE s.isroot == 1 AND t.inode == s.inode;\" \"${INDEXROOT}\""
 ) 2>&1 | remove_time | replace | tee "${OUTPUT}"
 
 @DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_treesummary_all.expected "${OUTPUT}"

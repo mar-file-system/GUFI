@@ -96,6 +96,7 @@ level3() {
     parent="$1"
     perms="$2"
     count="$3"
+    size="$4"
 
     dir="${parent}/dir${count}"
 
@@ -103,7 +104,12 @@ level3() {
     for (( i = 1; i <= count; i++ ))
     do
         filename="${dir}/file${i}"
-        touch "${filename}"
+        if [[ -n "${size}" ]]
+        then
+            truncate -s "${size}" "${filename}"
+        else
+            touch "${filename}"
+        fi
     done
 }
 
@@ -115,8 +121,8 @@ level3 "${TMP}/o+rx" 077 2                        # Level 3 077 - 2 files
 level3 "${TMP}/o+rx" 007 3                        # Level 3 007 - 3 files
 
 mkdir -m 777 "${TMP}/ugo"                         # Level 2 777
-level3 "${TMP}/ugo" 577 1                         # Level 3 577 - 1 file
-level3 "${TMP}/ugo" 757 2                         # Level 3 757 - 2 files
+level3 "${TMP}/ugo" 577 1 1048576                 # Level 3 577 - 1 file of 1MB
+level3 "${TMP}/ugo" 757 2 524288                  # Level 3 757 - 2 files of 512KB
 level3 "${TMP}/ugo" 775 3                         # Level 3 775 - 3 files
 
 mkdir -m 770 "${TMP}/ug"                          # Level 2 770

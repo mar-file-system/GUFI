@@ -417,6 +417,15 @@ int tsumit(struct sum *sumin, struct sum *smout) {
     return 0;
 }
 
+/* the depth of a path: the number of path separators in it */
+int path_depth(const char *path) {
+    int depth = 0;
+    for (const char *c = path; *c; c++) {
+        depth += (*c == '/');
+    }
+    return depth;
+}
+
 /*
  * given a possibly-multi-level path of directories (final component is
  * also a dir), create the parent dirs all the way down.

@@ -72,6 +72,7 @@ OF SUCH DAMAGE.
 #include "dbutils.h"
 #include "external_attach.h"
 #include "rollup.h"
+#include "utils.h"
 
 int get_permissions_callback(void *args, int count, char **data, char **columns) {
     (void) count; (void) columns;
@@ -495,16 +496,24 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         *canrollup = 1;
     }
 
+    /*
+     * The depth of the directory itself: the number of path separators
+     * in the directory's path. The summary table's depth column cannot
+     * be used here because it stores the depth of each entry relative
+     * to the directory that owns the row.
+     */
+    int depth = path_depth(dirname);
+
+    /*
+     * Recompute the treesummary from the summary tables, which are all
+     * immediately available after a rollup.
+     */
     static const char TREESUMMARY_ROLLUP_COMPUTE_INSERT[] =
-        /*
-         * Recompute the treesummary from the summary tables, which are all
-         * immediately available after a rollup.
-         */
         "INSERT INTO " TREESUMMARY " SELECT (SELECT "
         "inode FROM " SUMMARY " WHERE isroot == 1), "
         "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), "
         "COUNT(*) - 1, " /* a directory is not a subdirectory of itself */
-        "MAX(totfiles), MAX(totlinks), MAX(size), TOTAL(totfiles), TOTAL(totlinks), "
+        "MAX(totfiles), MAX(totlinks), MAX(totsize), TOTAL(totfiles), TOTAL(totlinks), "
         "MIN(minuid), MAX(maxuid), MIN(mingid), MAX(maxgid), "
         "MIN(minsize), MAX(maxsize), TOTAL(totzero), "
         "TOTAL(totltk), TOTAL(totmtk), "
@@ -515,7 +524,7 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         "MIN(minmtime),   MAX(maxmtime),   TOTAL(totmtime),  "
         "MIN(minatime),   MAX(maxatime),   TOTAL(totatime),  "
         "MIN(minblocks),  MAX(maxblocks),  TOTAL(totblocks), "
-        "TOTAL(totxattr), TOTAL(depth), "
+        "TOTAL(totxattr), ?, "
         "MIN(mincrtime),  MAX(maxcrtime),  TOTAL(totcrtime),  "
         "MIN(minossint1), MAX(maxossint1), TOTAL(totossint1), "
         "MIN(minossint2), MAX(maxossint2), TOTAL(totossint2), "
@@ -527,8 +536,18 @@ static int collect_rolledup_treesummary(sqlite3 *db, const char *dirname,
         "FROM " SUMMARY " GROUP BY rectype"
         ";";
 
-    if (exec_sql(db, TREESUMMARY_ROLLUP_COMPUTE_INSERT, NULL, NULL, 0,
-                 "Error: Failed to compute treesummary for %s", dirname)) {
+    sqlite3_stmt *res = dbprep(db, TREESUMMARY_ROLLUP_COMPUTE_INSERT);
+    if (!res) {
+        return 1;
+    }
+
+    sqlite3_bind_int64(res, 1, depth);
+
+    const int rc = dbstep(res);
+    dbclose(res);
+
+    if (rc) {
+        fprintf(stderr, "Error: Failed to compute treesummary for %s\n", dirname);
         return 1;
     }
 
