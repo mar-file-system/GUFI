@@ -65,6 +65,7 @@ import argparse
 import glob
 import grp
 import os
+import pathlib
 import pwd
 import re
 import subprocess
@@ -446,45 +447,83 @@ def add_common_flags(parser):
     add_skip_flag(parser)
     add_verbose_flag(parser)
 
-def in_index(path, indexroot, orig, severity='Warning'):
-    '''
-    check if a path is at or underneath the index root
-    '''
-
-    norm_path = os.path.normpath(path)
-    term_path = os.path.join(norm_path, '')
-    term_indexroot = os.path.join(indexroot, '')
-
-    # make sure path 'abcd' does not match indexroot 'abc'
-    # by comparing 'abcd/' and 'abc/'
-    if term_path[:len(term_indexroot)] != term_indexroot:
-        sys.stderr.write('{0}: Ignoring path "{1}", which is not under index root "{2}"\n'.format(severity, orig, indexroot))
-        return False
-    return True
-
 def clean_paths(paths, indexroot, severity='Warning'):
     '''
-    convert input paths to index paths
+    Convert input paths to potential index paths
+
+    Globs are expanded if possible
+        On failure, prefix the indexroot directly to the original string
+
+    Resolve symlink path components if possible
+        On failure, prefix the indexrot directly to this string
     '''
+
+    cwd = pathlib.Path.cwd().resolve()
 
     cleaned = []
 
     for path in paths:
-        # prepend input path with indexroot
+        # 1. If the path is empty or '.', just query the indexroot.
+        #
+        # 2. Expand globs (assume the source tree is accessible locally).
+        #
+        #    If expanding fails, keep the path string with the glob
+        #
+        # 3. Resolve any symlinks in the input path using the source
+        #    tree (not index) if possible. Note that this is not
+        #    realpath - the path is not converted to an absolute path.
+        #
+        #    If resolving fails, revert to the original path string.
+        #
+        # 4. Prefix the indexroot.
+        #
+
+        # handle special paths
         if path in ['', '.']:
-            prepended = indexroot
-        else:
-            prepended = os.path.sep.join([indexroot, path])
+            cleaned += [indexroot]
+            continue
 
-        # expand any globs found
-        expanded = glob.glob(prepended)
+        # expand globs
+        expanded = glob.glob(path)
 
+        # these paths are still from looking at the source tree, if
+        # it is accesible on the machine where the index lives
+        src_paths = []
+
+        # dereference symlinks using realpath
+        # if resolve fails, take the unresolved path
         if len(expanded) == 0:
-            cleaned += [prepended]
+            # pylint: disable=fixme
+            # FIXME: resolve a path with a glob?
+            p = pathlib.Path(path)
+            resolved = p.resolve(strict=False)
+            if p.is_absolute():
+                src_paths += [resolved]
+            else:
+                try:
+                    src_paths += [resolved.relative_to(cwd)] # don't keep absolute path
+                except ValueError:
+                    print('{0}: Ignoring path "{1}", which is not under index root "{2}"'.format(severity, path, indexroot),
+                          file=sys.stderr)
         else:
-            for e in expanded:
-                if in_index(e, indexroot, path, severity):
-                    cleaned += [e]
+            for exp in expanded:
+                p = pathlib.Path(exp)
+                resolved = p.resolve(strict=False)
+                if p.is_absolute():
+                    src_paths += [resolved]
+                else:
+                    try:
+                        src_paths += [resolved.relative_to(cwd)] # don't keep absolute path
+                    except ValueError:
+                        print('{0}: Ignoring path "{1}", which is not under index root "{2}"'.format(severity, path, indexroot),
+                              file=sys.stderr)
+
+        # prefix indexroot to all paths that the input path expanded to
+        for src_path in src_paths:
+            # both os.path.join and pathlib.Path discard all arguments
+            # before an absolute path, so indexroot would get dropped
+            # if the leading slash is not removed from src_path
+            cleaned += [os.path.join(indexroot, str(src_path).lstrip(os.path.sep))]
 
     return cleaned
 
