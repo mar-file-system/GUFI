@@ -64,6 +64,10 @@ Total Files:         14
 
 $ "gufi_trace2index" --no-entries trace.0 trace.1 "search.trace"
 Creating GUFI tree search.trace with 1 threads
+Dirs:                6 (1 empty)
+Files:               14
+Total:               20
+
 Total Dirs:          6
 Total Files:         14
 

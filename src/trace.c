@@ -822,6 +822,8 @@ static ssize_t split_file(const char *name, const int fd, const size_t max_parts
     off_t start = starting_offset;
     off_t end = start + jump;
 
+    const size_t start_size = sll_get_size(chunks);
+
     while ((start < st.st_size) &&
            (find_end(fd, &end, end_args) == 0)) {
         struct TraceRange tr = {
@@ -856,7 +858,7 @@ static ssize_t split_file(const char *name, const int fd, const size_t max_parts
         sll_push_back(chunks, filled);
     }
 
-    return sll_get_size(chunks);
+    return sll_get_size(chunks) - start_size;
 }
 
 static void *fill_scout_args(struct TraceRange *tr, void *args) {
