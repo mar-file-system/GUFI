@@ -857,7 +857,7 @@ int insertsumdb(sqlite3 *sdb, const char *path, struct work *pwork, struct entry
     return 0;
 }
 
-int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,int uid,int gid)
+int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype)
 {
     int depth = 0;
     for (const char *c = name; *c; c++) {
@@ -866,22 +866,11 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,i
 
     char *err = NULL;
 
-    char *ip[2] = {NULL, NULL};
-    if (sqlite3_exec(sdb, "SELECT inode, pinode FROM " SUMMARY " WHERE isroot == 1;",
-                     copy_columns_callback, ip, &err) != SQLITE_OK) {
-        sqlite_print_err_and_free(err, stderr, "Could not get inodes from %s: %s\n",
-                                  SUMMARY, err);
-        free(ip[1]);
-        free(ip[0]);
-        return 1;
-    }
-
-    char *inode  = ip[0];
-    char *pinode = ip[1];
-
     char sqlstmt[MAXSQL];
     SNPRINTF(sqlstmt, MAXSQL, "INSERT INTO " TREESUMMARY " VALUES ("
-             "'%s', '%s', "               /* inode, pinode, */
+             /* inode, pinode, */
+             "(SELECT inode FROM " SUMMARY " WHERE isroot == 1), "
+             "(SELECT pinode FROM " SUMMARY " WHERE isroot == 1), "
              "%lld, "                     /* su->totsubdirs, */
              "%lld, %lld, %lld, "         /* su->maxsubdirfiles, su->maxsubdirlinks, su->maxsubdirsize, */
              "%lld, %lld, "               /* su->totfiles, su->totlinks, */
@@ -905,9 +894,11 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,i
              "%lld, %lld, %lld, "         /* su->minossint3, su->maxossint3, su->totossint3, */
              "%lld, %lld, %lld, "         /* su->minossint4, su->maxossint4, su->totossint4, */
              "%lld, "                     /* su->totextdbs, */
-             "%d, %d, %d"                 /* rectype, uid, gid, */
+             "%d, "                       /* rectype, */
+             /* uid, gid, */
+             "(SELECT uid FROM " SUMMARY " WHERE isroot == 1), "
+             "(SELECT gid FROM " SUMMARY " WHERE isroot == 1)"
              ");",
-             inode, pinode,
              su->totsubdirs,
              su->maxsubdirfiles, su->maxsubdirlinks, su->maxsubdirsize,
              su->totfiles, su->totlinks,
@@ -931,17 +922,15 @@ int inserttreesumdb(const char *name, sqlite3 *sdb, struct sum *su,int rectype,i
              su->minossint3, su->maxossint3, su->totossint3,
              su->minossint4, su->maxossint4, su->totossint4,
              su->totextdbs,
-             rectype, uid, gid);
-
-    free(pinode);
-    free(inode);
+             rectype);
 
     err = NULL;
     if (sqlite3_exec(sdb, sqlstmt, NULL, NULL, &err) != SQLITE_OK ) {
         sqlite_print_err_and_free(err, stderr, "SQL error on insert (treesummary): %s %s\n", err, sqlstmt);
+        return 1;
     }
 
-    return !!err;
+    return 0;
 }
 
 static void clean_up_xattr_db(struct xattr_db *xdb, const char *filename) {

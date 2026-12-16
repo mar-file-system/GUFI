@@ -184,7 +184,7 @@ static int treesummary_ascend(void *args) {
     }
 
     rc = bottomup_collect_treesummary(db, dir->name, &dir->subdirs, ISROLLEDUP_CHECK,
-                                      st.st_uid, st.st_gid, &ts->canrollup);
+                                      &ts->canrollup);
 
     if (rc == 0) {
         /* update summary canrollup */

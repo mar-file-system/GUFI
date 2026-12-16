@@ -738,7 +738,6 @@ static int do_rollup(struct RollUp *rollup,
 
         if (bottomup_collect_treesummary(dst, rollup->data.name, &rollup->data.subdirs,
                                          ISROLLEDUP_KNOWN_YES,
-                                         rollup->data.st.st_uid, rollup->data.st.st_gid,
                                          NULL) != 0) {
             return -1;
         }
@@ -856,7 +855,6 @@ static int rollup_ascend(void *args) {
 
                 if (bottomup_collect_treesummary(dst, dir->data.name, &dir->data.subdirs,
                                                  ISROLLEDUP_KNOWN_NO,
-                                                 dir->data.st.st_uid, dir->data.st.st_gid,
                                                  NULL) != 0) {
                     closedb(dst);
                     free(ds->path);

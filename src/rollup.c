@@ -613,7 +613,7 @@ static int collect_child_treesummary(const char *dirname,
  */
 static int collect_not_rolledup_treesummary(sqlite3 *db, const char *dirname, sll_t *subdirs,
                                             const enum CheckIsRolledUp check_isrolledup,
-                                            const uid_t uid, const gid_t gid, int *canrollup) {
+                                            int *canrollup) {
     if (check_isrolledup == ISROLLEDUP_CHECK) {
         *canrollup = 0;
     }
@@ -650,12 +650,12 @@ static int collect_not_rolledup_treesummary(sqlite3 *db, const char *dirname, sl
     tsumit(&sum, &tsum);
     tsum.totsubdirs--;
 
-    return inserttreesumdb(dirname, db, &tsum, 0, uid, gid);
+    return inserttreesumdb(dirname, db, &tsum, 0);
 }
 
 int bottomup_collect_treesummary(sqlite3 *db, const char *dirname, sll_t *subdirs,
                                  const enum CheckIsRolledUp check_isrolledup,
-                                 const uid_t uid, const gid_t gid, int *canrollup) {
+                                 int *canrollup) {
     int isrolledup = 0;
     switch (check_isrolledup) {
         case ISROLLEDUP_CHECK:
@@ -679,7 +679,7 @@ int bottomup_collect_treesummary(sqlite3 *db, const char *dirname, sll_t *subdir
 
     if (isrolledup == 0) {
         return collect_not_rolledup_treesummary(db, dirname, subdirs, check_isrolledup,
-                                                uid, gid, canrollup);
+                                                canrollup);
     }
 
     return collect_rolledup_treesummary(db, dirname, check_isrolledup, canrollup);

@@ -220,7 +220,7 @@ enum CheckIsRolledUp {
 
 int bottomup_collect_treesummary(sqlite3 *db, const char *dirname, sll_t *subdirs,
                                  const enum CheckIsRolledUp check_isrolledup,
-                                 const uid_t uid, const gid_t gid, int *canrollup);
+                                 int *canrollup);
 
 #ifdef __cplusplus
 }
