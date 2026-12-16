@@ -185,7 +185,13 @@ TEST(print_parallel, mutex) {
     print_parallel_mutex_actual(nullptr);
 }
 
-static void print_parallel_tlv_actual(const bool use_len) {
+enum UseLen {
+    USE_LEN_NO,
+    USE_LEN_EXACT,
+    USE_LEN_EXTRA,
+};
+
+static void print_parallel_tlv_actual(const UseLen use_len) {
     const std::string INTEGER = "1";
     const std::string FLOAT   = "1.0";
     const std::string TEXT    = "text";
@@ -214,17 +220,34 @@ static void print_parallel_tlv_actual(const bool use_len) {
     };
 
     const std::size_t total_len =
-        TLV_ROW_LEN_LEN +           // row length
-        TLV_COL_COUNT_LEN +         // number of columns
+        TLV_ROW_LEN_LEN +              // row length
+        TLV_COL_COUNT_LEN +            // number of columns
         INTEGER.size() + FLOAT.size() + TEXT.size() +
         BLOB.size() + NULL_.size() + DATE.size() +
-        COL_COUNT +                 // 1 octet types
-        COL_COUNT +                 // 1 octet length of lengths
-        COL_COUNT                   // 1 hex digit lengths (for this particular test)
+        COL_COUNT +                    // 1 octet types
+        COL_COUNT +                    // 1 octet length of lengths
+        COL_COUNT                      // 1 hex digit lengths (for this particular test)
         ;
 
+    size_t obuf_size = 0;              // how much to allocate now
+    size_t obuf_filled = 0;            // how much of obuf will be filled after the write
+    switch (use_len) {
+        case USE_LEN_NO:
+            obuf_size = 1;             // deliberately under allocate to flush immediately
+            obuf_filled = 0;
+            break;
+        case USE_LEN_EXACT:
+            obuf_size = total_len;     // allocate exactly how much is needed - will flush immediately because print_parallel checks for 1 extra space, thus making this an under allocation
+            obuf_filled = 0;
+            break;
+        case USE_LEN_EXTRA:
+            obuf_size = total_len + 1; // allocate one space more, allowing for snprintf to write correctly when last column's length is 0
+            obuf_filled = total_len;
+            break;
+    }
+
     struct OutputBuffer ob;
-    EXPECT_EQ(OutputBuffer_init(&ob, use_len?total_len + 1:1), &ob);
+    EXPECT_EQ(OutputBuffer_init(&ob, obuf_size), &ob);
 
     char *buf = new char[total_len + 1]();
     FILE *file = fmemopen(buf, total_len + 1, "w+b");
@@ -241,8 +264,8 @@ static void print_parallel_tlv_actual(const bool use_len) {
     pa.suppress_newline = 1;        // not necessary, but setting to 1 to cover unusual case
 
     EXPECT_EQ(print_parallel(&pa, COL_COUNT, (char **) DATA, nullptr), 0);
-    EXPECT_EQ(ob.filled, use_len?total_len:0);
-    EXPECT_EQ(OutputBuffer_flush(&ob, file), use_len?total_len:0);
+    EXPECT_EQ(ob.filled, obuf_filled);
+    EXPECT_EQ(OutputBuffer_flush(&ob, file), obuf_filled);
     EXPECT_EQ(fflush(file), 0);
     EXPECT_EQ(pa.rows, (std::size_t) 1);
 
@@ -296,8 +319,9 @@ static void print_parallel_tlv_actual(const bool use_len) {
 }
 
 TEST(print_parallel, tlv) {
-    print_parallel_tlv_actual(true);
-    print_parallel_tlv_actual(false);
+    print_parallel_tlv_actual(USE_LEN_NO);
+    print_parallel_tlv_actual(USE_LEN_EXACT);
+    print_parallel_tlv_actual(USE_LEN_EXTRA);
 }
 
 static void print_uncached_test(const char **data, const std::size_t count,

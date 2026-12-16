@@ -130,7 +130,7 @@ int print_parallel(void *args, int count, char **data, char **columns) {
     }
 
     /* if a row cannot fit the buffer for whatever reason, flush the existing buffer */
-    if ((ob->capacity - ob->filled) < row_len) {
+    if ((ob->capacity - ob->filled) < (row_len + !!types)) {
         if (print->mutex) {
             pthread_mutex_lock(print->mutex);
         }
@@ -143,7 +143,7 @@ int print_parallel(void *args, int count, char **data, char **columns) {
     const int last = count - 1;
 
     /* if the row is larger than the entire buffer, flush this row */
-    if (ob->capacity < row_len) {
+    if (ob->capacity < (row_len + !!types)) {
         /* the existing buffer will have been flushed a few lines ago, maintaining output order */
         if (print->mutex) {
             pthread_mutex_lock(print->mutex);
