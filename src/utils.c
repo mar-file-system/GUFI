@@ -373,19 +373,15 @@ int tsumit(struct sum *sumin, struct sum *smout) {
 
         MIN_ASSIGN_LHS(smout->minctime, sumin->minctime);
         MAX_ASSIGN_LHS(smout->maxctime, sumin->maxctime);
-        smout->totctime += sumin->totctime;
 
         MIN_ASSIGN_LHS(smout->minmtime, sumin->minmtime);
         MAX_ASSIGN_LHS(smout->maxmtime, sumin->maxmtime);
-        smout->totmtime += sumin->totmtime;
 
         MIN_ASSIGN_LHS(smout->minatime, sumin->minatime);
         MAX_ASSIGN_LHS(smout->maxatime, sumin->maxatime);
-        smout->totatime += sumin->totatime;
 
         MIN_ASSIGN_LHS(smout->mincrtime, sumin->mincrtime);
         MAX_ASSIGN_LHS(smout->maxcrtime, sumin->maxcrtime);
-        smout->totcrtime += sumin->totcrtime;
 
         MIN_ASSIGN_LHS(smout->minossint1, sumin->minossint1);
         MAX_ASSIGN_LHS(smout->maxossint1, sumin->maxossint1);
@@ -396,6 +392,11 @@ int tsumit(struct sum *sumin, struct sum *smout) {
         MIN_ASSIGN_LHS(smout->minossint4, sumin->minossint4);
         MAX_ASSIGN_LHS(smout->maxossint4, sumin->maxossint4);
     }
+
+    smout->totctime   += sumin->totctime;
+    smout->totmtime   += sumin->totmtime;
+    smout->totatime   += sumin->totatime;
+    smout->totcrtime  += sumin->totcrtime;
 
     smout->totblocks    += sumin->totblocks;
     smout->totzero      += sumin->totzero;
