@@ -268,8 +268,10 @@ static int create_intermediate_paths(const str_t *index_parent, char *path,
         /*
          * Try to create the db file exclusively. If another thread already
          * created it, skip insertsumdb to avoid duplicate summary rows.
+         *
+         * O_NOFOLLOW only checks if the final component (the file name itself) is a symlink
          */
-        int db_fd = secure_openat(AT_FDCWD, topath, O_WRONLY | O_CREAT | O_EXCL,
+        int db_fd = secure_openat(AT_FDCWD, topath, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW,
                                   S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH);
         if (db_fd >= 0) {
             close(db_fd);

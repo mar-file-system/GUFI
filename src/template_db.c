@@ -142,6 +142,7 @@ int create_template(struct template_db *tdb, int (*create_tables)(const char *, 
         return -1;
     }
 
+    /* NO SQLITE_OPEN_NOFOLLOW - it doesn't matter where this file is created */
     sqlite3 *db = opendb(name, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, 0, 0, create_tables, NULL);
     if (!db) {
         return -1;
@@ -224,7 +225,7 @@ int copy_template(struct template_db *tdb, const char *dst, uid_t uid, gid_t gid
     }
 
     const int src_db = tdb->fd;
-    const int dst_db = secure_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH);
+    const int dst_db = secure_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH);
 
     if (dst_db < 0) {
         *err = errno;
@@ -267,7 +268,7 @@ sqlite3 *template_to_db(struct template_db *tdb, const char *dst, uid_t uid, gid
         return NULL;
     }
 
-    return opendb(dst, SQLITE_OPEN_READWRITE, 1, 0, NULL, NULL);
+    return opendb(dst, SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOFOLLOW, 1, 0, NULL, NULL);
 }
 
 /* create db.db with empty tables at the given directory (and leave it on the filesystem) */
