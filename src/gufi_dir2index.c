@@ -360,6 +360,8 @@ static int process_subtree_root(QPTPool_ctx_t *ctx, void *data) {
     return 0;
 }
 
+static const int INIT_PARENT_PERMS = S_IRWXU | S_IRWXG | S_IRWXO; /* 777 */
+
 /*
  * create the target directory
  *
@@ -381,7 +383,7 @@ static int setup_dst(char *index_parent) {
         return 0;
     }
 
-    if (dupdir(index_parent, S_IRWXU | S_IRWXG | S_IRWXO, geteuid(), getegid())) {
+    if (dupdir(index_parent, INIT_PARENT_PERMS, geteuid(), getegid())) {
         fprintf(stderr, "Could not create %s\n", index_parent);
         return -1;
     }
@@ -507,6 +509,18 @@ int main(int argc, char *argv[]) {
     }
 
     if (setup_dst(pa.index_parent.data) != 0) {
+        rc = EXIT_FAILURE;
+        goto cleanup;
+    }
+
+    /*
+     * change the perms of index_parent to 700 so others can't
+     * get in and mess with the index while it is building
+     */
+    if (chmod(pa.index_parent.data, S_IRWXU) != 0) {
+        const int err = errno;
+        fprintf(stderr, "Could not chmod index root \"%s\" to prevent others from accessing it: %s (%d)\n",
+                pa.index_parent.data, strerror(err), err);
         rc = EXIT_FAILURE;
         goto cleanup;
     }
@@ -665,6 +679,14 @@ int main(int argc, char *argv[]) {
     free(pa.total_nondirs);
 
     if (rc == EXIT_SUCCESS) {
+        /* change the perms of index_parent back to 777 so others can get in */
+        if (chmod(pa.index_parent.data, INIT_PARENT_PERMS) != 0) {
+            const int err = errno;
+            fprintf(stderr, "Could not chmod index root \"%s\" to allow others access: %s (%d)\n",
+                    pa.index_parent.data, strerror(err), err);
+            rc = EXIT_FAILURE; /* error? */
+        }
+
         fprintf(stderr, "Total Dirs:          %" PRIu64 "\n", total_dirs);
         fprintf(stderr, "Total Non-Dirs:      %" PRIu64 "\n", total_nondirs);
         fprintf(stderr, "Start Time:          %.6Lf\n",       sec(since_epoch(&rt.start)));
