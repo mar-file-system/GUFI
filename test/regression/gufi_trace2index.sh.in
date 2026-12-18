@@ -255,7 +255,7 @@ echo "# bad trace path"
 run_no_sort "${GUFI_TRACE2INDEX} -d \"${DELIM}\" -n ${THREADS} \"\" \"${SEARCH}\""
 
 echo "# bad index path"
-run_no_sort "${GUFI_TRACE2INDEX} -d \"${DELIM}\" -n ${THREADS} \"${TRACE}\" \"${SRCDIR}/1KB\" 2> >(sort)"
+run_no_sort "${GUFI_TRACE2INDEX} -d \"${DELIM}\" -n ${THREADS} \"${TRACE}\" \"${SRCDIR}/1KB\" 2> >(sort)" | @SED@ "s%${SRCDIR}/1KB/.\\{6\\}%${SRCDIR}/1KB%g;"
 
 echo "# empty trace (no error message)"
 true > "${BADTRACE}"

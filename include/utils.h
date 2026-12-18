@@ -144,6 +144,10 @@ int mkpath(char *path, const mode_t mode, const uid_t uid, const gid_t gid);
 
 int dupdir(char *path, const mode_t mode, const uid_t uid, const gid_t gid);
 
+/* dupdir specifically for index root creation */
+sll_t *duproot_start(char *path);                /* create root with 700 perms */
+void duproot_end(char *path, sll_t **slashes);   /* set created dirs with 775 perms */
+
 int shortpath(const char *name, char *nameout, char *endname);
 
 /* convert a mode to a human readable string */

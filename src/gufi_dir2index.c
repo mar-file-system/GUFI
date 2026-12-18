@@ -366,7 +366,7 @@ static int process_subtree_root(QPTPool_ctx_t *ctx, void *data) {
  * note that the provided directories go into
  * individual directories underneath this one
  */
-static int setup_dst(char *index_parent) {
+static int setup_dst(char *index_parent, sll_t **slashes) {
     /* check if the destination path already exists (not an error) */
     struct stat dst_st;
     if (lstat(index_parent, &dst_st) == 0) {
@@ -378,15 +378,11 @@ static int setup_dst(char *index_parent) {
             return -1;
         }
 
-        return 0;
+        /* fallthrough - still have to chmod final path segment */
     }
 
-    if (dupdir(index_parent, S_IRWXU | S_IRWXG | S_IRWXO, geteuid(), getegid())) {
-        fprintf(stderr, "Could not create %s\n", index_parent);
-        return -1;
-    }
-
-    return 0;
+    *slashes = duproot_start(index_parent);
+    return -!*slashes;
 }
 
 static int validate_source(str_t *index_parent, const char *path, struct work **work,
@@ -506,7 +502,9 @@ int main(int argc, char *argv[]) {
         goto cleanup;
     }
 
-    if (setup_dst(pa.index_parent.data) != 0) {
+    /* set up directories leading into index */
+    sll_t *slashes = NULL;
+    if (setup_dst(pa.index_parent.data, &slashes) != 0) {
         rc = EXIT_FAILURE;
         goto cleanup;
     }
@@ -515,7 +513,7 @@ int main(int argc, char *argv[]) {
     if (create_dbdb_template(&pa.db, &pa.index_parent) != 0) {
         fprintf(stderr, "Could not create template file\n");
         rc = EXIT_FAILURE;
-        goto cleanup;
+        goto free_slashes;
     }
 
     if (!pa.in.skip_index_parent) {
@@ -640,6 +638,9 @@ int main(int argc, char *argv[]) {
     }
     QPTPool_stop(ctx);
 
+    /* allow other users into the index */
+    duproot_end(pa.index_parent.data, &slashes);
+
     clock_gettime(CLOCK_MONOTONIC, &after_init.end);
     clock_gettime(CLOCK_REALTIME, &rt.end);
     const long double processtime = sec(nsec(&after_init));
@@ -679,6 +680,9 @@ int main(int argc, char *argv[]) {
 
   free_db:
     close_template_db(&pa.db);
+
+  free_slashes:
+    free(slashes);
 
   cleanup:
     plugins_global_exit(&pa.in.plugins, &pa.in);

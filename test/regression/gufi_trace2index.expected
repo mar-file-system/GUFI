@@ -411,7 +411,7 @@ Failed to open trace file for each thread
 
 # bad index path
 $ gufi_trace2index -d "|" -n 4 "trace" "prefix/1KB" 2> >(sort)
-Could not create directory prefix/1KB
+Error: Could not create temporary db in "prefix/1KB": Not a directory (20)
 
 # empty trace (no error message)
 $ gufi_trace2index -d "|" -n 4 "badtrace" "search"

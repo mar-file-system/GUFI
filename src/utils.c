@@ -481,6 +481,104 @@ int dupdir(char *path, const mode_t mode, const uid_t uid, const gid_t gid) {
     return 0;
 }
 
+sll_t *duproot_start(char *path) {
+    const int UID_ONLY = S_IRWXU; /* 700 so that only the caller can access the tree while it is being created */
+
+    sll_t *slashes = malloc(sizeof(*slashes));
+    sll_init(slashes);
+
+    for (char *p = strchr(path + 1, '/'); p; p = strchr(p + 1, '/')) {
+        *p = '\0';
+
+        if (mkdir(path, UID_ONLY) != 0) {
+            const int err = errno;
+
+            /*
+             * directory already exists - do nothing
+             *
+             * allow for symlinks
+             */
+            if (err == EEXIST) {
+                *p = '/';
+                continue;
+            }
+            /* directory could not be created - error */
+            else {
+                fprintf(stderr, "Error: mkdir(\"%s\", 700) failed: %s (%d)\n",
+                        path, strerror(err), err);
+                *p = '/';
+                sll_destroy(slashes, NULL);
+                free(slashes);
+                return NULL;
+            }
+        }
+
+        /* new directory created - save slash position */
+        sll_push_back(slashes, (void *) (uintptr_t) (ptrdiff_t) (p - path));
+
+        /*
+         * no chown - directory would have been created
+         * with caller's uid/gid
+         */
+
+        *p = '/';
+    }
+
+    /*
+     * create and chmod final path component
+     *
+     * no chown to not change owner of final path component
+     * if it was not created
+     */
+    if (mkdir(path, UID_ONLY) != 0) {
+        const int err = errno;
+        if (err == EEXIST) {
+            if (chmod(path, UID_ONLY) != 0) {
+                const int err = errno;
+                fprintf(stderr, "Warning: chmod(\"%s\", 700) failed: %s (%d)\n",
+                        path, strerror(err), err);
+            }
+        }
+        else {
+            fprintf(stderr, "Error: mkdir(\"%s\", 700) failed: %s (%d)\n",
+                    path, strerror(err), err);
+            sll_destroy(slashes, NULL);
+            free(slashes);
+            return NULL;
+        }
+    }
+
+    return slashes;
+}
+
+void duproot_end(char *path, sll_t **slashes) {
+    sll_loop(*slashes, node) {
+        const ptrdiff_t pos = (ptrdiff_t) (uintptr_t) sll_node_data(node);
+
+        path[pos] = '\0';
+
+        /* 755 each newly created path component */
+        if (chmod(path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) != 0) {
+            const int err = errno;
+            fprintf(stderr, "Warning: chmod(\"%s\", 755) failed: %s (%d)\n",
+                    path, strerror(err), err);
+        }
+
+        path[pos] = '/';
+    }
+
+    /* chmod final path component */
+    if (chmod(path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) != 0) {
+        const int err = errno;
+        fprintf(stderr, "Warning: chmod(\"%s\", 755) failed: %s (%d)\n",
+                path, strerror(err), err);
+    }
+
+    sll_destroy(*slashes, NULL);
+    free(*slashes);
+    *slashes = NULL;
+}
+
 int shortpath(const char *name, char *nameout, char *endname) {
      char prefix[MAXPATH] = { 0 };
      char *pp = NULL;

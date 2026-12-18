@@ -316,17 +316,16 @@ int main(int argc, char *argv[]) {
 
     int rc = EXIT_SUCCESS;
 
-    if (dupdir(pa.index_parent.data, S_IRWXU | S_IRWXG | S_IRWXO, geteuid(), getegid())) {
-        fprintf(stderr, "Could not create directory %s\n", pa.index_parent.data);
+    sll_t *slashes = duproot_start(pa.index_parent.data);
+    if (!slashes) {
         rc = EXIT_FAILURE;
         goto free_traces;
     }
 
     init_template_db(&pa.db);
     if (create_dbdb_template(&pa.db, &pa.index_parent) != 0) {
-        fprintf(stderr, "Could not create template file\n");
         rc = EXIT_FAILURE;
-        goto free_traces;
+        goto free_slashes;
     }
 
     /*
@@ -336,13 +335,13 @@ int main(int argc, char *argv[]) {
      */
     if (create_empty_dbdb(&pa.db, &pa.index_parent, geteuid(), getegid()) != 0) {
         rc = EXIT_FAILURE;
-        goto free_traces;
+        goto free_slashes;
     }
 
     /* insert a summary row for the index parent so treesummary works at that level */
     if (insert_index_parent_summary(&pa.index_parent) != 0) {
         rc = EXIT_FAILURE;
-        goto free_traces;
+        goto free_slashes;
     }
 
     init_template_db(&pa.xattr);
@@ -401,6 +400,9 @@ int main(int argc, char *argv[]) {
 
     QPTPool_stop(ctx);
 
+    /* allow other users into the index */
+    duproot_end(pa.index_parent.data, &slashes);
+
     clock_gettime(CLOCK_MONOTONIC, &after_init.end);
     clock_gettime(CLOCK_REALTIME, &rt.end);
     const long double processtime = sec(nsec(&after_init));
@@ -412,9 +414,6 @@ int main(int argc, char *argv[]) {
     }
 
     QPTPool_destroy(ctx);
-
-    /* set top level permissions */
-    chmod(pa.index_parent.data, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
 
     fprintf(stderr, "Total Dirs:          %zu\n",    stats.dirs);
     fprintf(stderr, "Total Files:         %zu\n",    stats.files);
@@ -428,6 +427,8 @@ int main(int argc, char *argv[]) {
     close_template_db(&pa.xattr);
   free_db:
     close_template_db(&pa.db);
+  free_slashes:
+    free(slashes);
   free_traces:
     close_traces(traces, trace_count);
 

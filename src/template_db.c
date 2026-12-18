@@ -183,7 +183,7 @@ static int create_template_temp(struct template_db *tdb, int (*create_tables)(co
 
     if (fd < 0) {
         const int err = errno;
-        fprintf(stderr, "Error: Could not create temporary db \"%s\": %s (%d)\n",
+        fprintf(stderr, "Error: Could not create temporary db in \"%s\": %s (%d)\n",
                 name, strerror(err), err);
         remove(name);             /* file is possibly created */
         free(name);

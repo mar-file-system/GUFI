@@ -412,7 +412,7 @@ Destination path is not a directory "prefix/1KB"
 
 # destination path contains a file in a path segment
 $ gufi_dir2index -n 2 "prefix" "prefix/1KB/search"
-Could not create prefix/1KB/search
+Error: mkdir("prefix/1KB/search", 700) failed: Not a directory (20)
 
 # skip file
 $ gufi_dir2index -n 2 --skip-file "skip" "prefix" "search"
