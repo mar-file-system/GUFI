@@ -1,0 +1,78 @@
+-- This file is part of GUFI, which is part of MarFS, which is released
+-- under the BSD license.
+--
+--
+-- Copyright (c) 2017, Los Alamos National Security (LANS), LLC
+-- All rights reserved.
+--
+-- Redistribution and use in source and binary forms, with or without modification,
+-- are permitted provided that the following conditions are met:
+--
+-- 1. Redistributions of source code must retain the above copyright notice, this
+-- list of conditions and the following disclaimer.
+--
+-- 2. Redistributions in binary form must reproduce the above copyright notice,
+-- this list of conditions and the following disclaimer in the documentation and/or
+-- other materials provided with the distribution.
+--
+-- 3. Neither the name of the copyright holder nor the names of its contributors
+-- may be used to endorse or promote products derived from this software without
+-- specific prior written permission.
+--
+-- THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+-- ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+-- WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+-- IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+-- INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+-- BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+-- DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+-- LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+-- OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+-- ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+--
+--
+-- From Los Alamos National Security, LLC:
+-- LA-CC-15-039
+--
+-- Copyright (c) 2017, Los Alamos National Security, LLC All rights reserved.
+-- Copyright 2017. Los Alamos National Security, LLC. This software was produced
+-- under U.S. Government contract DE-AC52-06NA25396 for Los Alamos National
+-- Laboratory (LANL), which is operated by Los Alamos National Security, LLC for
+-- the U.S. Department of Energy. The U.S. Government has rights to use,
+-- reproduce, and distribute this software.  NEITHER THE GOVERNMENT NOR LOS
+-- ALAMOS NATIONAL SECURITY, LLC MAKES ANY WARRANTY, EXPRESS OR IMPLIED, OR
+-- ASSUMES ANY LIABILITY FOR THE USE OF THIS SOFTWARE.  If software is
+-- modified to produce derivative works, such modified software should be
+-- clearly marked, so as not to confuse it with the version available from
+-- LANL.
+--
+-- THIS SOFTWARE IS PROVIDED BY LOS ALAMOS NATIONAL SECURITY, LLC AND CONTRIBUTORS
+-- "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+-- THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+-- ARE DISCLAIMED. IN NO EVENT SHALL LOS ALAMOS NATIONAL SECURITY, LLC OR
+-- CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+-- EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+-- OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+-- INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+-- CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+-- IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+-- OF SUCH DAMAGE.
+
+
+
+.load "@SQLITE_VEC@"
+-- Merge the current file's VaultIQ relational closure from its shard.
+
+BEGIN IMMEDIATE;
+
+INSERT INTO extdb.ext_assets (inode,mtime,extra_info,outer_file_uuid,asset_id,component_type,member_path_json,file_metadata,indexing_provenance,mimetype,asset_route) SELECT inode,mtime,extra_info,outer_file_uuid,asset_id,component_type,member_path_json,file_metadata,indexing_provenance,mimetype,asset_route FROM shard.ext_assets;
+
+INSERT INTO extdb.ext_bm25 (inode,mtime,extra_info,outer_file_uuid,asset_id,chunk_sequence,start_position,end_position,page_start,page_end,audio_start_sec,video_start_sec,video_end_sec,content) SELECT inode,mtime,extra_info,outer_file_uuid,asset_id,chunk_sequence,start_position,end_position,page_start,page_end,audio_start_sec,video_start_sec,video_end_sec,content FROM shard.ext_bm25;
+
+INSERT INTO extdb.ext_vectors (inode,mtime,extra_info,outer_file_uuid,asset_id,embedding_id,chunk_id,vector_mechanism,vector_model_name,vector_native_dimensions,vector_stored_dimensions,page_number,audio_start_sec,video_start_sec,video_end_sec,chunk_content,chunk_prefix,chunk_overlap,embedding) SELECT inode,mtime,extra_info,outer_file_uuid,asset_id,embedding_id,chunk_id,vector_mechanism,vector_model_name,vector_native_dimensions,vector_stored_dimensions,page_number,audio_start_sec,video_start_sec,video_end_sec,chunk_content,chunk_prefix,chunk_overlap,embedding FROM shard.ext_vectors;
+
+create view if not exists extdb.ext_assets_by_file_sv as select inode,mtime,extra_info,outer_file_uuid,count(*) as asset_count,json_group_array(asset_id) as asset_ids,json_group_array(component_type) as component_types,json_group_array(json(member_path_json)) as member_path_jsons,json_group_array(json(file_metadata)) as file_metadata_jsons,json_group_array(json(member_path_json)) as member_path_jsons,json_group_array(json(indexing_provenance)) as indexing_provenance_jsons,json_group_array(mimetype) as mimetypes,json_group_array(asset_route) as asset_routes from ext_assets group by inode,mtime,extra_info;
+
+create view if not exists extdb.ext_assets_by_file_flat_sv as SELECT inode,mtime,extra_info,outer_file_uuid,asset_count,(select group_concat(j.value,'|') as asset_ids FROM json_each(v.asset_ids) AS j) as assets_ids,(select group_concat(j.value,'|') as asset_ids FROM json_each(v.component_types) AS j) as component_types,(select group_concat((select group_concat(je.key||'='||je.value) from json_each(j.value) as je),'|') as member_path_jsons FROM json_each(v.member_path_jsons) AS j) member_path_jsons,(select group_concat((select group_concat(je.key||'='||je.value) from json_each(j.value) as je),'|') as file_metadatas_jsons FROM json_each(v.file_metadata_jsons) AS j) as file_metadata_jsons,(select group_concat((select group_concat(je.key||'='||je.value) from json_each(j.value) as je),'|') as indexing_provinance_jsons FROM json_each(v.indexing_provenance_jsons) AS j) as indexing_provenance_jsons,(select group_concat(j.value,'|') FROM json_each(v.mimetypes) AS j) as mimetypes,(select group_concat(j.value,'|') FROM json_each(v.asset_routes) AS j) as asset_routes from ext_assets_by_file_sv v group by inode,mtime,extra_info;
+
+COMMIT;
