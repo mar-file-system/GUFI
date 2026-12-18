@@ -112,6 +112,7 @@ if [[ ! -f "${lembed_prefix}/lib/libsqlite_lembed0.a" ]]; then
         "MAC")
             EXTRA_FLAGS=(
                 -DGGML_METAL=Off
+                -DCMAKE_OSX_SYSROOT=macosx
             )
             ;;
         "CYGWIN")

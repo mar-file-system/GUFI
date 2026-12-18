@@ -198,3 +198,35 @@ jobs:
       if:   startsWith(github.ref, 'refs/tags/') && (matrix.os == 'xcode-27')
       with:
         files: ${{ github.workspace }}/build/*.pkg
+
+  Brew:
+    strategy:
+      matrix:
+        os: [ "macos-15", "macos-26", "xcode-27" ]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - uses: actions/checkout@main
+      with:
+        fetch-depth: 0
+        fetch-tags: true
+
+    - name: Change Formula Branch to Current Branch
+      run:  |
+        sed -i '' 's/branch: "main"/branch: "${{ github.head_ref || github.ref_name }}"/g;' contrib/Formula/gufi.rb
+
+    # do not install macOS prerequisites - formula will install them
+
+    - name: Install GUFI via Homebrew Formula
+      run:  contrib/Formula/install.sh
+
+    - name: Verify GUFI Installation
+      run: |
+        find -L "$(brew --prefix gufi)"
+
+    - name: Test GUFI
+      run:  |
+        gufi_query --version
+        gufi_find --version
+        gufi_stat_bin --version

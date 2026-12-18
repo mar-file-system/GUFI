@@ -1,11 +1,11 @@
 diff --git a/common/arg.cpp b/common/arg.cpp
-index 55ec9389b..a6cec3305 100644
+index 55ec9389b..7840c2f47 100644
 --- a/common/arg.cpp
 +++ b/common/arg.cpp
-@@ -35,20 +35,6 @@
+@@ -35,18 +35,5 @@
  #include <thread> // for hardware_concurrency
  #include <vector>
- 
+
 -#ifndef __EMSCRIPTEN__
 -#ifdef __linux__
 -#include <linux/limits.h>
@@ -19,14 +19,33 @@ index 55ec9389b..a6cec3305 100644
 -#include <sys/syslimits.h>
 -#endif
 -#endif
--
+
  #define LLAMA_MAX_URL_LENGTH 2084 // Maximum URL Length in Chrome: 2083
+diff --git a/common/ngram-mod.cpp b/common/ngram-mod.cpp
+index 8d098e51c..e6e4c7e2b 100644
+--- a/common/ngram-mod.cpp
++++ b/common/ngram-mod.cpp
+@@ -1,6 +1,7 @@
++#include <algorithm>
+ #include "ngram-mod.h"
  
- extern const char * LICENSES[];
+ //
+ // common_ngram_mod
+ //
+ 
 diff --git a/common/common.cpp b/common/common.cpp
-index 793b8fee7..0becb7afb 100644
+index 793b8fee7..30e6edc8e 100644
 --- a/common/common.cpp
 +++ b/common/common.cpp
+@@ -99,7 +99,7 @@ int32_t common_cpu_get_num_physical_cores() {
+     if (result == 0) {
+         return num_physical_cores;
+     }
+-#elif defined(_WIN32) && (_WIN32_WINNT >= 0x0601) && !defined(__MINGW64__) // windows 7 and later
++#elif defined(_WIN32) || defined(__CYGWIN__) && (_WIN32_WINNT >= 0x0601) && !defined(__MINGW64__) // windows 7 and later
+     // TODO: windows + arm64 + mingw64
+     unsigned int n_threads_win = std::thread::hardware_concurrency();
+     unsigned int default_threads = n_threads_win > 0 ? (n_threads_win <= 4 ? n_threads_win : n_threads_win / 2) : 4;
 @@ -970,7 +970,7 @@ std::string fs_get_cache_directory() {
          }
  #elif defined(__APPLE__)
@@ -37,22 +56,21 @@ index 793b8fee7..0becb7afb 100644
  #elif defined(__EMSCRIPTEN__)
          GGML_ABORT("not implemented on this platform");
 diff --git a/common/console.cpp b/common/console.cpp
-index 36f645f33..9c321b81b 100644
+index 36f645f33..0015d2bc7 100644
 --- a/common/console.cpp
 +++ b/common/console.cpp
-@@ -1,3 +1,10 @@
+@@ -1,3 +1,9 @@
 +// need to define before ANY headers are included
 +#if defined(__CYGWIN__)
 +#ifndef _XOPEN_SOURCE
 +#define _XOPEN_SOURCE 700
 +#endif
 +#endif
-+
  #include "console.h"
  #include "log.h"
  #include <vector>
 diff --git a/common/download.cpp b/common/download.cpp
-index d6d47b2d2..7cbec87d6 100644
+index d6d47b2d2..6b454a461 100644
 --- a/common/download.cpp
 +++ b/common/download.cpp
 @@ -32,6 +32,7 @@
@@ -78,6 +96,18 @@ index cb6638833..e37c56af3 100644
  
          if (
              (CCID STREQUAL "Clang"      AND CCVER VERSION_GREATER_EQUAL 3.8.0) OR
+diff --git a/ggml/src/gguf.cpp b/ggml/src/gguf.cpp
+index ab3cc9748..69c958d22 100644
+--- a/ggml/src/gguf.cpp
++++ b/ggml/src/gguf.cpp
+@@ -3,6 +3,7 @@
+ #include "ggml-impl.h"
+ #include "gguf.h"
+ 
++#include <cerrno>
+ #include <cinttypes>
+ #include <cstddef>
+ #include <cstdint>
 diff --git a/scripts/get-flags.mk b/scripts/get-flags.mk
 index a742766d1..19e6118f0 100644
 --- a/scripts/get-flags.mk
@@ -93,8 +123,32 @@ index a742766d1..19e6118f0 100644
  
  	ifneq '' '$(and $(GF_CC_IS_LLVM_CLANG),$(filter 1,$(shell expr $(GF_CC_VER) \>= 030800)))'
  		GF_CFLAGS += -Wdouble-promotion
+diff --git a/src/llama-graph.h b/src/llama-graph.h
+index 5cb1756c6..e0a000edd 100644
+--- a/src/llama-graph.h
++++ b/src/llama-graph.h
+@@ -6,6 +6,7 @@
+ #include "llama-adapter.h"
+ 
+ #include <cstdint>
++#include <cstdlib>
+ #include <vector>
+ #include <memory>
+ #include <set>
 diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
-index ed572da7f..c4f93484e 100644
+index ed572da7f..1603b0e6b 100644
+--- a/src/llama-mmap.cpp
++++ b/src/llama-mmap.cpp
+@@ -5,6 +5,7 @@
+ #include "ggml.h"
+ 
+ #include <cstring>
++#include <cstdlib>
+ #include <climits>
+ #include <stdexcept>
+ #include <cerrno>
+diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
+index ed572da7f..c4f93484e
 --- a/src/llama-mmap.cpp
 +++ b/src/llama-mmap.cpp
 @@ -659,14 +659,6 @@ struct llama_mlock::impl {
@@ -110,5 +164,28 @@ index ed572da7f..c4f93484e 100644
 -            suggest = false;
 -        }
  #endif
- 
+
          LLAMA_LOG_WARN("warning: failed to mlock %zu-byte buffer (after previously locking %zu bytes): %s\n%s",
+diff --git a/src/llama-vocab.cpp b/src/llama-vocab.cpp
+index 163f222ef..b5984629f 100644
+--- a/src/llama-vocab.cpp
++++ b/src/llama-vocab.cpp
+@@ -13,6 +13,7 @@
+ #include <cfloat>
+ #include <cmath>
+ #include <cstdarg>
++#include <cstdlib>
+ #include <cstring>
+ #include <forward_list>
+ #include <limits>
+diff --git a/tools/mtmd/deprecation-warning.cpp b/tools/mtmd/deprecation-warning.cpp
+index 2b31a9d8b..615d7577b 100644
+--- a/tools/mtmd/deprecation-warning.cpp
++++ b/tools/mtmd/deprecation-warning.cpp
+@@ -1,5 +1,6 @@
+ #include <clocale>
+ #include <cstdio>
++#include <cstdlib>
+ #include <string>
+ 
+ int main(int argc, char** argv) {
