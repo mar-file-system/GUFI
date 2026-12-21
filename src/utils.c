@@ -67,6 +67,7 @@ OF SUCH DAMAGE.
 #include <limits.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <stdatomic.h> /* C11 */
 #include <string.h>
 #include <sys/stat.h>
 #if HAVE_STATX
@@ -74,6 +75,11 @@ OF SUCH DAMAGE.
 #endif
 #include <unistd.h>
 #include <utime.h>
+
+#if defined(__linux__) && HAVE_OPENAT2
+#include <linux/openat2.h>
+#include <sys/syscall.h>
+#endif
 
 #include "config.h"
 #include "str.h"
@@ -103,6 +109,27 @@ str_t *str_sql_escape_single_quotes(const str_t *src) {
     return escaped;
 }
 
+static atomic_int openat2_nofollow_available = -1; /* -1 = unchecked, 0 = no, 1 = yes */
+
+static void probe_openat2(void) {
+    if (atomic_load(&openat2_nofollow_available) != -1) {
+        return;
+    }
+    atomic_store(&openat2_nofollow_available, 0);
+#if defined(__linux__) && HAVE_OPENAT2
+    struct open_how how = {
+        .flags = O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW,
+        .mode  = 0,
+        .resolve = RESOLVE_NO_SYMLINKS,
+    };
+    int fd = syscall(SYS_openat2, AT_FDCWD, "/", &how, sizeof(how));
+    if (fd >= 0) {
+        close(fd);
+        atomic_store(&openat2_nofollow_available, 1);
+    }
+#endif
+}
+
 int secure_openat(const int dirfd, const char *path,
                   const int flags, const mode_t perms) {
     if (!path) {
@@ -110,7 +137,34 @@ int secure_openat(const int dirfd, const char *path,
         return -1;
     }
 
-    return openat(dirfd, path, flags | O_CLOEXEC, perms);
+    probe_openat2();
+
+#if defined(__linux__) && HAVE_OPENAT2
+    int openat2_errno = 0;
+    if ((flags & O_NOFOLLOW) && openat2_nofollow_available) {
+        struct open_how how = {
+            .flags = flags | O_CLOEXEC,
+            .mode  = perms,
+            .resolve = RESOLVE_NO_SYMLINKS,
+        };
+        const int fd = syscall(SYS_openat2, dirfd, path, &how, sizeof(how));
+        if (fd >= 0) {
+            return fd;
+        }
+        /* openat2 failed at runtime: fall through to openat() WITH O_NOFOLLOW */
+        openat2_errno = errno;
+    }
+#endif
+
+    const int fd = openat(dirfd, path, flags | O_CLOEXEC, perms);
+    if (fd < 0) {
+#if defined(__linux__) && HAVE_OPENAT2
+        if (openat2_errno) {
+            errno = openat2_errno;
+        }
+#endif
+    }
+    return fd;
 }
 
 FILE *secure_fopen(const char *path, const char *mode, const mode_t perms) {
@@ -1343,14 +1397,60 @@ int dir_match(struct input *in, struct stat *st) {
 }
 
 DIR *opendir_wrapper(const char *name, const int o_flags, const uint64_t *no_print_errno) {
-    const int fd = open(name, o_flags | O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    if (fd < 0) {
-        const int err = errno;
-        if (!no_print_errno_set(no_print_errno, err)) {
-            fprintf(stderr, "Error: Could not open directory \"%s\": %s (%d)\n",
-                    name, strerror(err), err);
+    int fd = -1;
+
+    probe_openat2();
+
+#if defined(__linux__) && HAVE_OPENAT2
+    int openat2_errno = 0;
+    if ((o_flags & O_NOFOLLOW) && openat2_nofollow_available) {
+        /*
+         * openat2 with RESOLVE_NO_SYMLINKS fails if ANY component in the
+         * path is a symlink. open() with O_NOFOLLOW only checks the final
+         * component. Try openat2 first; any failure falls through to open()
+         * which still honors O_NOFOLLOW on the final component.
+         */
+        struct open_how how = {
+            .flags = O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW,
+            .mode  = 0,
+            .resolve = RESOLVE_NO_SYMLINKS,
+        };
+        fd = syscall(SYS_openat2, AT_FDCWD, name, &how, sizeof(how));
+        if (fd >= 0) {
+            DIR *dir = fdopendir(fd);
+            if (dir) {
+                return dir;
+            }
+            close(fd);
+            fd = -1;
         }
-        return NULL;
+        else {
+            /* openat2 failed at runtime: fall through to open() WITH O_NOFOLLOW */
+            openat2_errno = errno;
+        }
+    }
+#endif
+
+    if (fd < 0) {
+        /*
+         * Always preserve O_NOFOLLOW if the caller requested it, even when
+         * falling back from openat2. Never silently drop it.
+         */
+        const int open_flags = o_flags | O_RDONLY | O_DIRECTORY | O_CLOEXEC;
+        fd = open(name, open_flags);
+        if (fd < 0) {
+            const int err = errno;
+#if defined(__linux__) && HAVE_OPENAT2
+            if (openat2_errno) {
+                errno = openat2_errno;
+            }
+#endif
+            if (!no_print_errno_set(no_print_errno, err)) {
+                fprintf(stderr, "Error: Could not open directory \"%s\": %s (%d)\n",
+                        name, strerror(err), err);
+            }
+            return NULL;
+        }
     }
 
     DIR *dir = fdopendir(fd);

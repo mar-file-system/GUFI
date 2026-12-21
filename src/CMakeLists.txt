@@ -62,6 +62,8 @@
 
 include(CheckSymbolExists)
 check_symbol_exists(localtime_r "time.h" LOCALTIME_R)
+check_symbol_exists(openat2 "fcntl.h" HAVE_OPENAT2)
+check_symbol_exists(RESOLVE_NO_SYMLINKS "linux/openat2.h" HAVE_RESOLVE_NO_SYMLINKS)
 
 # create the GUFI library, which contains all of the common source files
 set(GUFI_SOURCES
@@ -112,6 +114,9 @@ if (QPTPOOL_STACK_SIZE)
 endif()
 if (LOCALTIME_R)
   set_source_files_properties(addqueryfuncs.c PROPERTIES COMPILE_FLAGS -DLOCALTIME_R)
+endif()
+if (HAVE_OPENAT2 AND HAVE_RESOLVE_NO_SYMLINKS)
+  target_compile_definitions(GUFI PUBLIC HAVE_OPENAT2)
 endif()
 set_source_files_properties(bf.c PROPERTIES COMPILE_FLAGS -DGUFI_VERSION="${VERSION_STRING}")
 
