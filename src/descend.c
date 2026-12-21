@@ -74,7 +74,7 @@ OF SUCH DAMAGE.
 #ifdef QPTPOOL_SWAP
 static int work_serialize_and_free(const int fd, QPTPool_f func, void *work, size_t *size) {
     struct work *w = (struct work *) work;
-    const size_t len = w->compressed.yes?w->compressed.len:sizeof(*w);
+    const size_t len = w->compressed.yes?w->compressed.len:struct_work_size(w);
 
     return QPTPool_generic_serialize_and_free(fd, func, work, len, size);
 }
@@ -184,7 +184,8 @@ int descend(QPTPool_ctx_t *ctx,
                 continue;
             }
 
-            struct work *child = new_work_with_name(work->name, work->name_len, dir_child->d_name, len);
+            struct work *child = new_work_with_index_name(work->name, work->name_len, dir_child->d_name, len, 
+                                                          work->index_name, work->index_name_len, dir_child->d_name, len);
 
             child->statuso.st_ino = dir_child->d_ino;
 
@@ -198,7 +199,8 @@ int descend(QPTPool_ctx_t *ctx,
             child->level = next_level;
             child->root_parent = work->root_parent;
             child->root_basename_len = work->root_basename_len;
-            child->pinode = work->statuso.st_ino;
+            // set the child pinode to the current pinode if we're not including this dir in the index path
+            child->pinode = work->skip_index_dir ? work->pinode : work->statuso.st_ino;
 
             struct entry_data child_ed;
             memset(&child_ed, 0, sizeof(child_ed));
@@ -325,4 +327,5 @@ int descend(QPTPool_ctx_t *ctx,
 void decompress_work(struct work **dst, void *src) {
     decompress_struct((void **) dst, src);
     (*dst)->name = (char *) &(*dst)[1];
+    (*dst)->index_name = (*dst)->name + (*dst)->name_len + 1;
 }
