@@ -215,7 +215,7 @@ int index_dir(str_t *topath, const int dir2index,
             topath->data[topath->len] = '\0';
 
             /* don't need recursion because parent is guaranteed to exist */
-            rc = mkdir(topath->data, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+            rc = mkdir(topath->data, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH); /* set actual permissions later */
 
             /* restore "/db.db" */
             topath->data[topath->len] = '/';
@@ -346,6 +346,14 @@ int index_dir(str_t *topath, const int dir2index,
 
         closedb(inda.db);
         inda.db = NULL;
+
+        if (in->readonly) {
+            if (chmod(topath->data, DB_READONLY_PERMS) != 0) {
+                const int err = errno;
+                fprintf(stderr, "Warning: Could not make \"%s\" readonly: %s (%d)\n",
+                        topath->data, strerror(err), err);
+            }
+        }
     }
 
   done:

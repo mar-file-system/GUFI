@@ -263,6 +263,7 @@ void print_help(const char* prog_name,
             case FLAG_OLD_TRACE_FORMAT_SHORT:            printf("      --old-trace-format            read old format traces"); break;
             case FLAG_USE_EXACT_PATH_SHORT:              printf("      --use-exact-path              create the index under the exact source path that was passed in instead of just the basename"); break;
             case FLAG_SKIP_INDEX_PARENT_SHORT:           printf("      --skip-index-parent           skip the index root's db.db"); break;
+            case FLAG_READONLY_SHORT:                    printf("      --readonly                    set index to read only"); break;
             case FLAG_GLOBAL_DB_SHORT:                   printf("      --global-db <Create SQL>\n"
                                                                 "                  <Insert SQL>      SQL to set up global table(s) that will be accessible at all times. ATTACH-ed with 'global' namespace"); break;
 
@@ -376,6 +377,7 @@ void show_input(struct input* in, int retval) {
     printf("in.use_exact_path           = %d\n",            in->use_exact_path);
     printf("in.global_db.create         = '%s'\n",          in->global_db.create.data);
     printf("in.global_db.insert         = '%s'\n",          in->global_db.insert.data);
+    printf("in.readonly                 = %d\n",            in->readonly);
 
     /* memory usage flags */
 
@@ -756,6 +758,10 @@ int parse_cmd_line(int                  argc,
                 else {
                     retval = -1;
                 }
+                break;
+
+            case FLAG_READONLY_SHORT:
+                in->readonly = 1;
                 break;
 
             /* memory usage flags */

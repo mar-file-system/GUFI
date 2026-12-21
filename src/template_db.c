@@ -66,7 +66,6 @@ OF SUCH DAMAGE.
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include "dbutils.h"
@@ -225,7 +224,7 @@ int copy_template(struct template_db *tdb, const char *dst, uid_t uid, gid_t gid
     }
 
     const int src_db = tdb->fd;
-    const int dst_db = secure_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH);
+    const int dst_db = secure_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, DB_DEFAULT_PERMS);
 
     if (dst_db < 0) {
         *err = errno;

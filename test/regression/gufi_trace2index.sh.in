@@ -353,5 +353,14 @@ echo "# bad thread count"
 run_no_sort "${GUFI_TRACE2INDEX} -n 18446744073709551615 \"${SRCDIR}\" \"${SEARCH}\""
 ) | remove_time | tee "${OUTPUT}"
 
+# this is not included in the compared output because it is inconsistent:
+# it will fail when run as a user and pass when run as root
+(
+echo "make a readonly index"
+rm -rf "${SEARCH}"
+run_no_sort "${GUFI_TRACE2INDEX} -d \"${DELIM}\" --readonly \"${TRACE}\" \"${SEARCH}\"" | remove_time
+chmod -R +w "${SEARCH}"
+)
+
 @DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_trace2index.expected "${OUTPUT}"
 rm "${OUTPUT}"

@@ -65,6 +65,7 @@ OF SUCH DAMAGE.
 #ifndef TEMPLATE_DB_H
 #define TEMPLATE_DB_H
 
+#include <sys/stat.h>
 #include <sys/types.h>
 
 #include <sqlite3.h>
@@ -80,6 +81,9 @@ struct template_db {
     int fd;
     off_t size;
 };
+
+static const int DB_DEFAULT_PERMS  = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH; /* 664 */
+static const int DB_READONLY_PERMS = S_IRUSR           | S_IRGRP           | S_IROTH; /* 444 */
 
 int init_template_db(struct template_db *tdb);
 int create_template(struct template_db *tdb, int (*create_tables)(const char *, sqlite3 *, void *),

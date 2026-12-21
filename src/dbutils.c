@@ -990,6 +990,7 @@ struct xattr_db *create_xattr_db(struct template_db *tdb,
     xdb->st.st_mode = xattr_db_mode;
     xdb->st.st_uid = uid;
     xdb->st.st_gid = gid;
+    xdb->readonly = in->readonly;
 
     if (copy_template(tdb, filename, xdb->st.st_uid, xdb->st.st_gid, NULL) != 0) {
         clean_up_xattr_db(xdb, filename);
@@ -1022,6 +1023,14 @@ void destroy_xattr_db(void *ptr) {
     /* write out per-user/per-group xattrs */
     sqlite3_finalize(xdb->res);
     closedb(xdb->db);
+
+    if (xdb->readonly) {
+        if (chmod(xdb->filename, xdb->st.st_mode & ~(S_IWUSR | S_IWGRP | S_IWOTH)) != 0) {
+            const int err = errno;
+            fprintf(stderr, "Warning: Could not make \"%s\" readonly: %s (%d)\n",
+                    xdb->filename, strerror(err), err);
+        }
+    }
 
     /* add this xattr db to the list of dbs to open when creating view */
     sqlite3_bind_text( xdb->file_list, 1, EXTERNAL_TYPE_XATTR.data, EXTERNAL_TYPE_XATTR.len, SQLITE_STATIC);

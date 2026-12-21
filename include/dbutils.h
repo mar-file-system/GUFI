@@ -301,6 +301,7 @@ struct xattr_db {
     sqlite3_stmt *file_list;
 
     struct stat st;
+    int readonly;
 };
 
 struct xattr_db *create_xattr_db(struct template_db *tdb,

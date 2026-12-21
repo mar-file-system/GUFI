@@ -154,17 +154,20 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     topath.data[topath.len] = '\0';
 
     if (process_dir != PLUGIN_NO_PROCESS_NO_DESCEND_DIR){
-        /* set permissions on index directory */
-        if (chmod(topath.data, work->statuso.st_mode) != 0) {
-            const int err = errno;
-            fprintf(stderr, "Warning: Unable to set permission for \"%s\": %s (%d)\n",
-                    topath.data, strerror(err), err);
-        }
-
         /* set owners on index directory */
         if (chown(topath.data, work->statuso.st_uid, work->statuso.st_gid) != 0) {
             const int err = errno;
             fprintf(stderr, "Warning: Unable to set owners for \"%s\": %s (%d)\n",
+                    topath.data, strerror(err), err);
+        }
+
+        static const int NO_WRITE = ~(S_IWUSR | S_IWGRP | S_IWOTH);
+        const int mask = pa->in.readonly?NO_WRITE:(S_IRWXU | S_IRWXG | S_IRWXO);
+
+        /* set permissions on index directory */
+        if (chmod(topath.data, work->statuso.st_mode & mask) != 0) {
+            const int err = errno;
+            fprintf(stderr, "Warning: Unable to set permission for \"%s\": %s (%d)\n",
                     topath.data, strerror(err), err);
         }
     }
@@ -465,6 +468,7 @@ int main(int argc, char *argv[]) {
         /* miscellaneous flags */
         FLAG_EXTERNAL_ATTACH_VALIDATE, FLAG_PLUGIN,
         FLAG_USE_EXACT_PATH, FLAG_NO_ENTRIES, FLAG_SKIP_INDEX_PARENT,
+        FLAG_READONLY,
 
         /* memory usage flags */
         FLAG_TARGET_MEMORY, FLAG_SWAP_PREFIX, FLAG_SUBDIR_LIMIT,

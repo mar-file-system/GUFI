@@ -195,7 +195,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
         return (err == ENOSPC);
     }
 
-    /* restore "/db.db" (no need to remove afterwards) */
+    /* restore "/db.db" */
     nda.topath[nda.topath_len] = '/';
 
     int copy_err = 0;
@@ -264,6 +264,23 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
         xattrs_cleanup(&ed.xattrs);
     }
 
+    if (in->readonly) {
+        if (chmod(nda.topath, DB_READONLY_PERMS) != 0) {
+            const int err = errno;
+                fprintf(stderr, "Warning: Could not make \"%s\" readonly: %s (%d)\n",
+                        nda.topath, strerror(err), err);
+        }
+
+        /* remove "/db.db" */
+        nda.topath[nda.topath_len] = '\0';
+
+        if (chmod(nda.topath, dir->statuso.st_mode & ~(S_IWUSR | S_IWGRP | S_IWOTH)) != 0) {
+            const int err = errno;
+                fprintf(stderr, "Warning: Could not make \"%s\" readonly: %s (%d)\n",
+                        nda.topath, strerror(err), err);
+        }
+    }
+
     free(nda.topath);
     free(dir);
     row_destroy(&w);
@@ -290,7 +307,7 @@ int main(int argc, char *argv[]) {
         FLAG_DELIM, FLAG_OLD_TRACE_FORMAT,
 
         /* miscellaneous flags */
-        FLAG_NO_ENTRIES,
+        FLAG_NO_ENTRIES, FLAG_READONLY,
 
         /* memory usage flags  */
         FLAG_TARGET_MEMORY, FLAG_SWAP_PREFIX,

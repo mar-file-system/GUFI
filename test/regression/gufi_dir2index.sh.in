@@ -247,5 +247,14 @@ echo "# multiple input directories are not allowed for partial indexing"
 run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} --path-list \"${DISTRIBUTED_1}\" --min-level ${DISTRIBUTED_LEVEL} \"${SRCDIR}\" \"${SRCDIR}\" \"${SEARCH}\""
 ) | remove_time | replace | tee "${OUTPUT}"
 
+# this is not included in the compared output because it is inconsistent:
+# it will fail when run as a user and pass when run as root
+(
+echo "# make a readonly index"
+rm -rf "${SEARCH}"
+run_no_sort "${GUFI_DIR2INDEX} -x --readonly \"${SRCDIR}\" \"${SEARCH}\"" | remove_time
+chmod -R +w "${SEARCH}"
+)
+
 @DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_dir2index.expected "${OUTPUT}"
 rm "${OUTPUT}"

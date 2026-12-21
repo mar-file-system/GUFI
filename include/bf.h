@@ -269,6 +269,10 @@ extern "C" {
 #define FLAG_SKIP_INDEX_PARENT_LONG "skip-index-parent"
 #define FLAG_SKIP_INDEX_PARENT {FLAG_SKIP_INDEX_PARENT_LONG, no_argument, NULL, FLAG_SKIP_INDEX_PARENT_SHORT}
 
+#define FLAG_READONLY_SHORT (FLAG_GROUP_MISC + 23)
+#define FLAG_READONLY_LONG "readonly"
+#define FLAG_READONLY {FLAG_READONLY_LONG, no_argument, NULL, FLAG_READONLY_SHORT}
+
 /* memory utilization flags */
 
 #define FLAG_OUTPUT_BUFFER_SIZE_SHORT (FLAG_GROUP_MEM + 0)
@@ -546,6 +550,7 @@ struct input {
         str_t create;              /* need to split so that inserts do not get called during */
         str_t insert;              /* column discovery in gufi_query/handle_sql and gufi_vt */
     } global_db;
+    int readonly;                  /* when creating the index, remove write permissions from all paths */
     int  buildindex;
     size_t maxthreads;
     struct {
