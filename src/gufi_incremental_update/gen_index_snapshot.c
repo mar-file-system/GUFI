@@ -62,8 +62,8 @@ OF SUCH DAMAGE.
 
 
 
-#include <errno.h>
 #include <dirent.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -104,7 +104,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     ++(*index->active);
     pthread_mutex_unlock(index->mutex);
 
-    DIR *dir = opendir_wrapper(work->name, NULL);
+    DIR *dir = opendir_wrapper(work->name, 0, NULL); /* O_NOFOLLOW not needed here - this path is a known directory and symlinks should be followed when querying */
     if (!dir) {
         rc = (errno != ENOENT); /* if the directory no longer exists, not an error */
         goto cleanup;

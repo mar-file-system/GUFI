@@ -1342,14 +1342,25 @@ int dir_match(struct input *in, struct stat *st) {
     return rc;
 }
 
-DIR *opendir_wrapper(const char *name, const uint64_t *no_print_errno) {
-    DIR *dir = opendir(name);
+DIR *opendir_wrapper(const char *name, const int o_flags, const uint64_t *no_print_errno) {
+    const int fd = open(name, o_flags | O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0) {
+        const int err = errno;
+        if (!no_print_errno_set(no_print_errno, err)) {
+            fprintf(stderr, "Error: Could not open directory \"%s\": %s (%d)\n",
+                    name, strerror(err), err);
+        }
+        return NULL;
+    }
+
+    DIR *dir = fdopendir(fd);
     if (!dir) {
         const int err = errno;
         if (!no_print_errno_set(no_print_errno, err)) {
             fprintf(stderr, "Error: Could not open directory \"%s\": %s (%d)\n",
                     name, strerror(err), err);
         }
+        close(fd);
         return NULL;
     }
 

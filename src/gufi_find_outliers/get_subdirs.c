@@ -108,7 +108,7 @@ static int is_subdir(const char *path, struct dirent *entry) {
 /* go down only one level */
 void get_subdirs(OutlierWork_t *ow, sll_t *subdirs, size_t *opendbs,
                  QPTPool_ctx_t *ctx) {
-    DIR *dir = opendir_wrapper(ow->path.data, NULL);
+    DIR *dir = opendir_wrapper(ow->path.data, 0, NULL); /* O_NOFOLLOW not needed here - this path is a known directory and symlinks should be followed when querying */
     if (!dir) {
         return;
     }

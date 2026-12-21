@@ -225,7 +225,7 @@ static int cpr_dir(QPTPool_ctx_t *ctx, void *data) {
 
     int rc = 0;
 
-    DIR *dir = opendir_wrapper(work->name, NULL);
+    DIR *dir = opendir_wrapper(work->name, 0, NULL); /* O_NOFOLLOW not needed here (this path is known to be a dir) */
     if (!dir) {
         goto cleanup;
     }

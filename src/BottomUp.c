@@ -290,7 +290,9 @@ static int descend_to_bottom(QPTPool_ctx_t *ctx, void *data) {
     /* keep track of which thread was used to walk downwards */
     bu->tid.down = QPTPool_get_id(ctx);
 
-    DIR *dir = opendir_wrapper(bu->name, NULL);
+    DIR *dir = opendir_wrapper(bu->name,
+                               (ua->nofollow_symlink & AT_SYMLINK_NOFOLLOW)?O_NOFOLLOW:0,
+                               NULL);
 
     if (!dir) {
         sll_destroy(&bu->subdirs, bottomup_destroy);

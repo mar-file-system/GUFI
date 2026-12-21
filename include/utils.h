@@ -238,7 +238,7 @@ int write_with_resize(char **buf, size_t *size, size_t *offset,
 int dir_match(struct input *in, struct stat *st);
 
 /* common opendir code wrapper */
-DIR *opendir_wrapper(const char *name, const uint64_t *no_print_errno);
+DIR *opendir_wrapper(const char *name, const int o_flags, const uint64_t *no_print_errno);
 
 /* convert aggregated list of --plugin strings to a struct plugins */
 size_t args_to_plugins(sll_t *args, struct plugins *plugins, const size_t nthreads);

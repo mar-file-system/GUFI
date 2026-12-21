@@ -63,6 +63,7 @@ OF SUCH DAMAGE.
 
 
 #include <errno.h>
+#include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -615,7 +616,7 @@ static int apply_update(QPTPool_ctx_t *ctx, void *data) {
             /* inode is already known, but need to lstat for remaining values */
             if (lstat_wrapper(work->name, &work->statuso, &work->crtime,
                               &work->stat_called, 1, NULL) == 0) {
-                DIR *dir = opendir_wrapper(work->name, NULL);
+                DIR *dir = opendir_wrapper(work->name, O_NOFOLLOW, NULL);
                 if (dir) {
                     struct entry_data ed = {0};
                     ed.type = 'd';

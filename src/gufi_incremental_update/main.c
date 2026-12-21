@@ -305,7 +305,7 @@ static int find_top(QPTPool_ctx_t *ctx, void *data) {
 
     struct work *tree = (struct work *) data; /* source tree */
 
-    DIR *dir = opendir_wrapper(tree->name, NULL);
+    DIR *dir = opendir_wrapper(tree->name, 0, NULL); /* O_NOFOLLOW not needed here - this path is a known directory and symlinks should be followed when querying */
     if (!dir) {
         rc = (errno != ENOENT); /* if the directory no longer exists, not an error */
         goto free_work;

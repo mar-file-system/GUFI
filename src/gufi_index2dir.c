@@ -279,7 +279,7 @@ static int processdir(struct QPTPool_ctx * ctx, void * data) {
     sqlite3 *db = NULL;
     int rc = 0;
 
-    DIR *dir = opendir_wrapper(work->name, NULL);
+    DIR *dir = opendir_wrapper(work->name, 0, NULL);
     if (!dir) {
         rc = 1;
         goto cleanup;

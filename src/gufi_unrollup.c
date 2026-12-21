@@ -135,7 +135,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     struct Unrollup *work = (struct Unrollup *) data;
     int rc = 0;
 
-    DIR *dir = opendir_wrapper(work->name, NULL);
+    DIR *dir = opendir_wrapper(work->name, 0, NULL);
     if (!dir) {
         rc = 1;
         goto cleanup;

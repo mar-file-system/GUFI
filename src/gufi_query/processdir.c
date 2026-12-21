@@ -190,7 +190,7 @@ int processdir(QPTPool_ctx_t *ctx, void *data) {
         .id = id,
     };
 
-    DIR *dir = opendir_wrapper(gqw->work.name, in->no_print_errno);
+    DIR *dir = opendir_wrapper(gqw->work.name, 0, in->no_print_errno); /* O_NOFOLLOW not needed here - this path is a known directory and symlinks should be followed when querying */
 
     /* if the directory can't be opened, don't bother with anything else */
     if (!dir) {

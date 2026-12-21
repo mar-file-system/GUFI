@@ -378,7 +378,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     };
 
     /* enqueue more work before processing this directory */
-    DIR *dir = opendir_wrapper(work->name, NULL);
+    DIR *dir = opendir_wrapper(work->name, 0, NULL); /* O_NOFOLLOW not needed here (this path is known to be a dir) */
     if (!dir) {
         rc = 1;
     }

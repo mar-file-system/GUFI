@@ -1614,16 +1614,29 @@ TEST(write_with_resize, good) {
 
 TEST(opendir, wrapper) {
     char path[] = "XXXXXX";
-    ASSERT_NE(mkdtemp(path), nullptr);
+    ASSERT_EQ(mkdtemp(path), path);
 
-    const uint64_t no_print_errno[4] = {1ULL << 2, 0, 0, 0};
+    char filename[sizeof(path) + 1 + 4] = {};
+    SNPRINTF(filename, sizeof(filename), "%s/file", path);
+    const int fd = open(filename, O_CREAT | O_WRONLY);
+    EXPECT_EQ(close(fd), 0);
+    ASSERT_GT(fd, -1);
+
+    //                                  EISDIR       | ENOTDIR      | ENOENT
+    const uint64_t no_print_errno[4] = {(1ULL << 21) | (1ULL << 20) | (1ULL << 2), 0, 0, 0};
 
     for (const uint64_t *bitfield: {(const uint64_t *) nullptr, no_print_errno}) {
         // open existing directory
         {
-            DIR *dir = opendir_wrapper(path, bitfield);
+            DIR *dir = opendir_wrapper(path, 0, bitfield);
             EXPECT_NE(dir, nullptr);
             closedir(dir);
+        }
+
+        // open directory with write bit set
+        {
+            DIR *dir = opendir_wrapper(path, O_RDWR, bitfield);
+            EXPECT_EQ(dir, nullptr);
         }
 
         // open nonexistent directory
@@ -1631,12 +1644,19 @@ TEST(opendir, wrapper) {
             char subdir[] = "XXXXXX/nonexistent";
             memcpy(subdir, path, strlen(path));
 
-            DIR *dir = opendir_wrapper(subdir, bitfield);
+            DIR *dir = opendir_wrapper(subdir, 0, bitfield);
+            EXPECT_EQ(dir, nullptr);
+        }
+
+        // open a file as a directory
+        {
+            DIR *dir = opendir_wrapper(filename, 0, bitfield);
             EXPECT_EQ(dir, nullptr);
         }
     }
 
-    rmdir(path);
+    EXPECT_EQ(remove(filename), 0);
+    EXPECT_EQ(rmdir(path), 0);
 }
 
 TEST(gufi_dirfd, directory) {

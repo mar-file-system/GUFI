@@ -357,7 +357,7 @@ static int ls_dirs(QPTPool_ctx_t *ctx,
     struct PoolArgs *pa = QPTPool_get_args_internal(ctx);
     const size_t id = QPTPool_get_id(ctx);
 
-    DIR *dir = opendir_wrapper(curr->path->orig.data, NULL);
+    DIR *dir = opendir_wrapper(curr->path->orig.data, 0, NULL);
     if (!dir) {
         pa->stats[id].not_rolledup++;
         return 1;
@@ -702,7 +702,7 @@ static int find_top(QPTPool_ctx_t *ctx, void *data) {
 
     struct work *work = (struct work *) data;
 
-    DIR *dir = opendir_wrapper(work->name, NULL);
+    DIR *dir = opendir_wrapper(work->name, 0, NULL);
     if (!dir) {
         pa->stats[id].not_rolledup++;
         goto free_work;

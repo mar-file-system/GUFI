@@ -132,7 +132,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
     struct entry_data ed;
     memset(&ed, 0, sizeof(ed));
 
-    DIR *dir = opendir_wrapper(passmywork->name, NULL);
+    DIR *dir = opendir_wrapper(passmywork->name, 0, NULL);
     if (!dir) {
         goto out_free;
     }

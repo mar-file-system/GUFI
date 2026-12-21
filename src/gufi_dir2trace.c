@@ -242,7 +242,7 @@ static int processdir(QPTPool_ctx_t *ctx, void *data) {
 
     decompress_work(&work, data);
 
-    DIR *dir = opendir_wrapper(work->name, NULL);
+    DIR *dir = opendir_wrapper(work->name, O_NOFOLLOW, NULL);
     if (!dir) {
         rc = 0;
         goto cleanup;
