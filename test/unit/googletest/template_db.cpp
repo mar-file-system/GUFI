@@ -157,6 +157,24 @@ TEST(template_db, bad_inputs) {
     EXPECT_EQ(remove(template_name), 0);
     ASSERT_EQ(close_template_db(&tdb), 0);
 }
+
+TEST(template_db, opendb_failure) {
+    // opendb should fail when the parent directory does not exist
+    struct template_db tdb;
+    ASSERT_EQ(init_template_db(&tdb), 0);
+
+    // create a temp dir, then reference a nonexistent subdirectory under it
+    char dirname[] = "XXXXXX";
+    ASSERT_EQ(mkdtemp(dirname), dirname);
+
+    char path[] = "XXXXXX/nonexistent_subdir/template.db";
+    memcpy(path, dirname, 6);
+
+    EXPECT_EQ(create_template(&tdb, create_test_tables, path), -1);
+
+    EXPECT_EQ(remove(dirname), 0);
+    ASSERT_EQ(close_template_db(&tdb), 0);
+}
 #endif
 
 TEST(create_temporary_template, not_enough_fds) {
@@ -293,4 +311,44 @@ TEST(create_empty_dbdb, path_is_file) {
     // attempt to create file under file
     EXPECT_EQ(create_empty_dbdb(nullptr, &dst, -1, -1), -1);
     EXPECT_EQ(remove(filename), 0);
+}
+
+TEST(create_rollup_template, good) {
+    // Create a rollup template (db.db with treesummary table) in a temp dir.
+    // The template file is unlinked after creation, so it should not remain.
+    struct template_db tdb;
+    ASSERT_EQ(init_template_db(&tdb), 0);
+
+    char dirname[] = "XXXXXX";
+    ASSERT_NE(mkdtemp(dirname), nullptr);
+
+    str_t dir = REFSTR(dirname, strlen(dirname));
+    EXPECT_EQ(create_rollup_template(&tdb, &dir), 0);
+
+    // create_template_temp unlinks the temp file after copying, so lstat
+    // should report that it no longer exists.
+    struct stat st;
+    EXPECT_EQ(lstat(template_name, &st), -1);
+
+    EXPECT_EQ(rmdir(dirname), 0);
+    ASSERT_EQ(close_template_db(&tdb), 0);
+}
+
+TEST(create_rollup_template, bad_inputs) {
+    // A null tdb is invalid input; create_template checks tdb first.
+    EXPECT_EQ(create_rollup_template(nullptr, nullptr), -1);
+
+    // A valid tdb with a null dir falls back to the current working directory
+    // and succeeds.
+    struct template_db tdb;
+    ASSERT_EQ(init_template_db(&tdb), 0);
+    EXPECT_EQ(create_rollup_template(&tdb, nullptr), 0);
+
+    // A tdb whose fd is already set is not a fresh template; create_template
+    // rejects it to avoid overwriting an open database.
+    tdb.fd = 0;
+    EXPECT_EQ(create_rollup_template(&tdb, nullptr), -1);
+    tdb.fd = -1;
+
+    ASSERT_EQ(close_template_db(&tdb), 0);
 }

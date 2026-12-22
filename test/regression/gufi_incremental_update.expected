@@ -1150,3 +1150,6 @@ argument '--max-subtrees' not in range [1, 18446744073709551615]
 $ gufi_incremental_update -x --suspect-method 3 -n 18446744073709551615 "prefix" "prefix" "parking_lot" > /dev/null
 Error: Failed to start thread pool
 
+# validate_source: index inside input directory warning
+You are putting the index dbs in input directory
+# validate_source: nonexistent source path

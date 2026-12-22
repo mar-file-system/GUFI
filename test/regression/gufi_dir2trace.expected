@@ -326,3 +326,28 @@ Could not allocate space for 18446744073709551615 files
 $ gufi_dir2trace -n 2 --path-list "distributed.1" --min-level 1 "prefix" "prefix" "trace"
 Error: When -D is passed in, only one root directory may be specified
 
+# use-exact-path with deeply nested path
+$ gufi_dir2trace -d "|" -n 2 --use-exact-path "prefix/directory/subdirectory" "search/a/b/c/d/trace"
+Creating GUFI Traces search/a/b/c/d/trace with 2 threads
+Total Dirs:          1
+Total Files:         2
+
+# verify the trace was created under the nested path
+$ find "search"
+search
+search/a
+search/a/b
+search/a/b/c
+search/a/b/c/d
+search/a/b/c/d/trace.0
+search/a/b/c/d/trace.1
+
+# query the trace to confirm the data is correct
+$ cat "search/a/b/c/d/trace".* | awk -F "|" '{ print substr($1, 5) }'
+prefix
+prefix/directory
+prefix/directory/subdirectory
+prefix/directory/subdirectory/directory_symlink
+prefix/directory/subdirectory/repeat_name
+
+# index inside input directory warning

@@ -246,6 +246,15 @@ TEST(addqueryfuncs, strftime) {
     EXPECT_EQ(sqlite3_exec(db, "SELECT strftime(NULL, 0);",
                            copy_columns_callback, &output, nullptr), SQLITE_OK);
     EXPECT_EQ(output, nullptr);
+    free(output);
+    output = nullptr;
+
+    /* empty format produces no output */
+    EXPECT_EQ(sqlite3_exec(db, "SELECT strftime('', 0);",
+                           copy_columns_callback, &output, nullptr), SQLITE_OK);
+    EXPECT_EQ(output, nullptr);
+    free(output);
+    output = nullptr;
 
     sqlite3_close(db);
 }
@@ -597,6 +606,14 @@ TEST(addqueryfuncs, strop) {
 
     // bad command
     EXPECT_EQ(sqlite3_exec(db, "SELECT strop('');", copy_columns_callback, &output, &err), SQLITE_ERROR);
+    EXPECT_NE(err, nullptr);
+    free(output);
+    output = nullptr;
+    sqlite3_free(err);
+    err = nullptr;
+
+    // command produces output but exits non-zero
+    EXPECT_EQ(sqlite3_exec(db, "SELECT strop('echo hello && false');", copy_columns_callback, &output, &err), SQLITE_ERROR);
     EXPECT_NE(err, nullptr);
     free(output);
     output = nullptr;

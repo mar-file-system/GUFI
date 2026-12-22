@@ -66,6 +66,7 @@ OF SUCH DAMAGE.
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -75,8 +76,42 @@ OF SUCH DAMAGE.
 
 #include "QueuePerThreadPool.h"
 #include "descend.h"
+#include "xattrs.h"
 
-TEST(try_skip_lstat, DT_UNKNOWN) {
+TEST(try_skip_stat, dt_lnk) {
+    // try_skip_stat uses stat_wrapper (follows symlinks), so a symlink to an
+    // existing file should succeed and return the work struct.
+    char root[] = "XXXXXX";
+    ASSERT_NE(mkdtemp(root), nullptr);
+
+    // create a regular file as the symlink target
+    char target_path[] = "XXXXXX/target";
+    memcpy(target_path, root, 6);
+    int fd = open(target_path, O_CREAT | O_WRONLY | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+    ASSERT_GE(fd, 0);
+    EXPECT_EQ(close(fd), 0);
+
+    // create a symlink to the target
+    char link_path[] = "XXXXXX/link";
+    memcpy(link_path, root, 6);
+    ASSERT_EQ(symlink(target_path + 7, link_path), 0); /* symlink targets are relative */
+
+    struct dirent entry;
+    entry.d_type = DT_LNK;
+
+    struct work *work = new_work_with_name(nullptr, 0, link_path, 6 + 1 + 4);
+    ASSERT_NE(work, nullptr);
+
+    EXPECT_EQ(try_skip_stat(&entry, work, 0), work);
+    EXPECT_EQ(work->statuso.st_mode & S_IFMT, (mode_t) S_IFREG);
+
+    free(work);
+    EXPECT_EQ(unlink(link_path), 0);
+    EXPECT_EQ(unlink(target_path), 0);
+    EXPECT_EQ(remove(root), 0);
+}
+
+TEST(try_skip_lstat, dt_unknown) {
     struct dirent entry;
     entry.d_type = DT_UNKNOWN;
 
@@ -273,6 +308,64 @@ TEST(descend, wrap_dir) {
 
     EXPECT_EQ(closedir(dir),    0);
     free(work);
+}
+
+TEST(descend, processnondir_with_xattrs) {
+    static const char xattr_name[] = "user.test";
+    static const char xattr_value[] = "test-value";
+
+    struct input in = {};
+    in.max_level = (std::size_t) -1;
+    in.process_xattrs = 1;
+
+    char root[] = "XXXXXX";
+    ASSERT_NE(mkdtemp(root), nullptr);
+
+    // create a regular file in the root directory
+    char file_path[] = "XXXXXX/file";
+    memcpy(file_path, root, 6);
+
+    int fd = open(file_path, O_CREAT | O_WRONLY | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+    ASSERT_GE(fd, 0);
+    EXPECT_EQ(close(fd), 0);
+
+    EXPECT_EQ(SETXATTR(file_path, xattr_name, xattr_value, sizeof(xattr_value)), 0);
+
+    struct work *work = new_work_with_name(nullptr, 0, root, 6);
+    ASSERT_NE(work, nullptr);
+
+    DIR *dir = opendir(work->name);
+    ASSERT_NE(dir, nullptr);
+
+    QPTPool_ctx_t *ctx = QPTPool_init(1, nullptr);
+    ASSERT_NE(ctx, nullptr);
+    EXPECT_EQ(QPTPool_start(ctx), 0);
+
+    struct descend_counters ctrs = {};
+
+    EXPECT_EQ(descend(ctx, &in, work, dir, 0,
+                      try_skip_lstat, nullptr, nullptr,
+                      nullptr,
+                      [](struct work *, struct entry_data *ed, void *) -> int {
+                          // verify the specific xattr we set was read from the file
+                          EXPECT_EQ(ed->xattrs.count, (std::size_t) 1);
+                          EXPECT_NE(ed->xattrs.pairs, nullptr);
+                          EXPECT_STREQ(ed->xattrs.pairs[0].name, xattr_name);
+                          EXPECT_STREQ(ed->xattrs.pairs[0].value, xattr_value);
+                          return 0;
+                      }, nullptr,
+                      &ctrs), 0);
+
+    EXPECT_GT(ctrs.nondirs, (std::size_t) 0);
+    EXPECT_GT(ctrs.nondirs_processed, (std::size_t) 0);
+
+    QPTPool_stop(ctx);
+    QPTPool_destroy(ctx);
+
+    EXPECT_EQ(closedir(dir), 0);
+    free(work);
+    EXPECT_EQ(unlink(file_path), 0);
+    EXPECT_EQ(remove(root), 0);
 }
 
 #ifdef QPTPOOL_SWAP

@@ -76,6 +76,7 @@ if (CMAKE_CXX_COMPILER)
     bf.cpp
     compress.cpp
     debug.cpp
+    gqw.cpp
     handle_sql.cpp
     plugin.cpp
     popen_argv.cpp

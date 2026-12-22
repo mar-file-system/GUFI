@@ -605,3 +605,4 @@ Error: Could not insert into global db tables with "INSERT INTO;": near ";": syn
 $ gufi_query -d " " -n 2 --no-print-sql-on-err --global-db "CREATE TABLE global(i INT);" "INSERT INTO;" -E "SELECT rpath(sname, sroll, name), inode FROM vrpentries;" "prefix"
 Error: Could not insert into global db tables: near ";": syntax error
 
+# validate_source: index inside input directory warning

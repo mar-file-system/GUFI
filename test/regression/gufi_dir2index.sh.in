@@ -245,6 +245,30 @@ run_no_sort "${GUFI_DIR2INDEX} -n 18446744073709551615 \"${SRCDIR}\" \"${SEARCH}
 
 echo "# multiple input directories are not allowed for partial indexing"
 run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} --path-list \"${DISTRIBUTED_1}\" --min-level ${DISTRIBUTED_LEVEL} \"${SRCDIR}\" \"${SRCDIR}\" \"${SEARCH}\""
+
+echo "# symlink at db.db path should not be followed"
+rm -rf "${SEARCH}"
+mkdir -p "${SEARCH}/${BASENAME}"
+ln -s /etc/passwd "${SEARCH}/${BASENAME}/db.db"
+run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} \"${SRCDIR}\" \"${SEARCH}\"" | @SED@ "s%\"${SRCDIR}/db.db\":.*([0-9]\+)%\"${SRCDIR}/db.db\":%g;"
+
+echo "# use-exact-path with deeply nested path"
+rm -rf "${SEARCH}"
+mkdir -p "${SEARCH}/a/b/c/d"
+run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} --use-exact-path \"${SRCDIR}/directory/subdirectory\" \"${SEARCH}/a/b/c/d\""
+echo "# verify the index was created under the nested path"
+run_sort "find \"${SEARCH}\""
+echo "# query the index to confirm the data is correct"
+run_sort "${GUFI_QUERY} -d \" \" -S \"SELECT rpath(sname, sroll) FROM vrsummary;\" -E \"SELECT rpath(sname, sroll, name) FROM vrpentries;\" \"${SEARCH}\""
+
+echo "# index inside input directory warning"
+rm -rf "${SEARCH}"
+mkdir -p "${SEARCH}"
+run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} \"${SEARCH}\" \"${SEARCH}\"" 2>&1 | @GREP@ "putting the index dbs in input directory"
+
+echo "# use-exact-path with nonexistent path"
+rm -rf "${SEARCH}"
+run_no_sort "${GUFI_DIR2INDEX} -n ${THREADS} --use-exact-path \"${SRCDIR}/nonexistent\" \"${SEARCH}\"" 2>&1 | @GREP@ "Could not stat source directory"
 ) | remove_time | replace | tee "${OUTPUT}"
 
 # this is not included in the compared output because it is inconsistent:

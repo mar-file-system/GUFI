@@ -526,4 +526,103 @@ TEST(setup_discovery_db, process_xattrs) {
     input_fini(&in);
     sqlite3_close(db);
 }
+
+TEST(insert_index_parent_summary, errors) {
+    // stat(NULL) fails
+    {
+        str_t index_parent = {nullptr, 0, nullptr};
+        EXPECT_EQ(insert_index_parent_summary(&index_parent), 1);
+    }
+
+    // stat fails on nonexistent path
+    {
+        char path[] = "XXXXXX";
+        str_t index_parent = REFSTR(path, 6);
+        EXPECT_EQ(insert_index_parent_summary(&index_parent), 1);
+    }
+
+    // stat succeeds, but opendb fails because db.db does not exist
+    {
+        char dir[] = "XXXXXX";
+        ASSERT_EQ(mkdtemp(dir), dir);
+        str_t index_parent = REFSTR(dir, 6);
+        EXPECT_EQ(insert_index_parent_summary(&index_parent), 1);
+        EXPECT_EQ(rmdir(dir), 0);
+    }
+}
+
+TEST(is_safe_identifier, cases) {
+    EXPECT_EQ(is_safe_identifier(nullptr), 0);
+
+    // null data
+    {
+        str_t s = {};
+        EXPECT_EQ(is_safe_identifier(&s), 0);
+    }
+
+    // empty string
+    {
+        str_t s = REFSTR("", 0);
+        EXPECT_EQ(is_safe_identifier(&s), 0);
+    }
+
+    // valid identifiers
+    {
+        str_t s = REFSTR("valid_identifier", 16);
+        EXPECT_EQ(is_safe_identifier(&s), 1);
+    }
+
+    {
+        str_t s = REFSTR("valid.identifier.name", 21);
+        EXPECT_EQ(is_safe_identifier(&s), 1);
+    }
+
+    {
+        str_t s = REFSTR("a.b_c1", 6);
+        EXPECT_EQ(is_safe_identifier(&s), 1);
+    }
+
+    // invalid identifiers
+    {
+        str_t s = REFSTR("1invalid", 8);
+        EXPECT_EQ(is_safe_identifier(&s), 0);
+    }
+
+    {
+        str_t s = REFSTR("invalid-char", 12);
+        EXPECT_EQ(is_safe_identifier(&s), 0);
+    }
+
+    {
+        str_t s = REFSTR("invalid char", 12);
+        EXPECT_EQ(is_safe_identifier(&s), 0);
+    }
+}
+
+TEST(setup_discovery_db, tsum_creates_treesummary_table) {
+    // setup_discovery_db creates the treesummary table when sql.tsum is set
+    sqlite3 *db = nullptr;
+    ASSERT_EQ(sqlite3_open_v2(SQLITE_MEMORY,
+                              &db,
+                              SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_URI,
+                              nullptr), SQLITE_OK);
+
+    struct input in;
+    ASSERT_EQ(input_init(&in), &in);
+    ASSERT_NE(plugins_init(&in.plugins, 0, 1), nullptr);
+
+    in.sql.tsum = REFSTR("CREATE TABLE treesummary (inode);", 35);
+    EXPECT_EQ(setup_discovery_db(db, &in), 0);
+
+    // verify the treesummary table was created
+    int treecount = 0;
+    EXPECT_EQ(sqlite3_exec(db, "SELECT COUNT(*) FROM treesummary;",
+                           treesummary_exists_callback, &treecount, nullptr), SQLITE_OK);
+    EXPECT_EQ(treecount, 1);
+
+    plugins_thread_exit(&in.plugins, db, 0);
+    plugins_destroy(&in.plugins);
+    input_fini(&in);
+    sqlite3_close(db);
+}
 #endif

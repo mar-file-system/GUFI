@@ -176,6 +176,23 @@ TEST(trie, delete) {
     EXPECT_NE(root, nullptr);
     EXPECT_EQ(trie_search(root, str, str_len, nullptr), 0);
 
+    /* delete a prefix that is not a complete word */
+    trie_insert(root, str, str_len, nullptr, nullptr);
+    EXPECT_EQ(trie_search(root, str, str_len, nullptr), 1);
+    EXPECT_EQ(trie_delete(root, str, 1), 0);
+    EXPECT_NE(root, nullptr);
+    EXPECT_EQ(trie_search(root, str, str_len, nullptr), 1);
+    EXPECT_EQ(trie_search(root, str, 1, nullptr), 0);
+
+    /* delete one of two strings sharing a prefix; parent keeps other child */
+    const char str2[] = "0124";
+    trie_insert(root, str2, strlen(str2), nullptr, nullptr);
+    EXPECT_EQ(trie_search(root, str2, strlen(str2), nullptr), 1);
+    EXPECT_EQ(trie_delete(root, str, str_len), 0);
+    EXPECT_NE(root, nullptr);
+    EXPECT_EQ(trie_search(root, str, str_len, nullptr), 0);
+    EXPECT_EQ(trie_search(root, str2, strlen(str2), nullptr), 1);
+
     trie_free(root);
 }
 

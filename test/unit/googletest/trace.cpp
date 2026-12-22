@@ -748,3 +748,105 @@ TEST(scout_stream, bad) {
         // not testing bad type
     }
 }
+
+TEST(scout_stream, good_old_format) {
+    // scout_stream with old_format=1 exercises the old_format branches
+    // in find_first_delim and linetowork within scout_stream.
+    std::size_t len = 0;
+
+    int fds[2];
+    ASSERT_EQ(pipe(fds),0);
+    write_first_line(fds[1], 1, len);
+    EXPECT_EQ(close(fds[1]), 0);
+
+    pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+    struct TraceStats stats = {};
+    stats.mutex = &mutex;
+
+    struct ScoutTraceArgs *sta = (struct ScoutTraceArgs *) malloc(sizeof(*sta));
+    sta->delim      = delim;
+    sta->old_format = 1;
+    sta->tracename  = "-";
+    sta->tr.fd      = fds[0];
+    sta->tr.start   = 0;
+    sta->tr.end     = len;
+    sta->processdir = [] (QPTPool_ctx_t *, void *data) {
+        struct row *row = (struct row *) data;
+        row_destroy(&row);
+        return 0;
+    };
+    sta->free       = free;
+    sta->stats      = &stats;
+
+    QPTPool_ctx_t *ctx = QPTPool_init(1, nullptr);
+    ASSERT_NE(ctx, nullptr);
+    ASSERT_EQ(QPTPool_start(ctx), 0);
+
+    EXPECT_NE(QPTPool_enqueue(ctx, scout_stream, sta), QPTPool_enqueue_ERROR);
+
+    QPTPool_stop(ctx);
+    EXPECT_EQ(QPTPool_threads_started(ctx),   (uint64_t) 2);
+    EXPECT_EQ(QPTPool_threads_completed(ctx), (uint64_t) 2);
+    QPTPool_destroy(ctx);
+
+    EXPECT_GT(stats.thread_time,(uint64_t) 0);
+    EXPECT_EQ(stats.files,      (size_t)   0);
+    EXPECT_EQ(stats.dirs,       (size_t)   1);
+    EXPECT_EQ(stats.empty,      (size_t)   1);
+
+    EXPECT_EQ(close(fds[0]), 0);
+}
+
+TEST(scout_trace, bad_first_line_not_dir) {
+    // First line is not a directory -> scout_trace should fail.
+    std::size_t len = 0;
+
+    char tracename[] = "XXXXXX";
+    const int fd = mkstemp(tracename);
+    ASSERT_GT(fd, -1);
+
+    // write a file entry (type 'f') instead of a directory
+    struct entry_data src_ed;
+    struct work *src = get_work(&src_ed);
+    src_ed.type = 'f';
+
+    char line[4096];
+    const int rc = new_format(line, sizeof(line), src, &src_ed);
+    free(src);
+    ASSERT_GT(rc, -1);
+    len = strlen(line);
+    ASSERT_EQ(rc, (int) len);
+    EXPECT_EQ(write(fd, line, len), (ssize_t) len);
+
+    pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+    struct TraceStats stats = {};
+    stats.mutex = &mutex;
+    stats.remaining = 1;
+
+    struct ScoutTraceArgs sta;
+    sta.delim      = delim;
+    sta.old_format = 0;
+    sta.tracename  = tracename;
+    sta.tr.fd      = fd;
+    sta.tr.start   = 0;
+    sta.tr.end     = len;
+    sta.processdir = [] (QPTPool_ctx_t *, void *data) {
+        struct row *row = (struct row *) data;
+        row_destroy(&row);
+        return 0;
+    };
+    sta.free       = nullptr;
+    sta.stats      = &stats;
+
+    QPTPool_ctx_t *ctx = QPTPool_init(1, nullptr);
+    ASSERT_NE(ctx, nullptr);
+    ASSERT_EQ(QPTPool_start(ctx), 0);
+
+    EXPECT_EQ(scout_trace(ctx, &sta), 1);
+
+    QPTPool_stop(ctx);
+    QPTPool_destroy(ctx);
+
+    EXPECT_EQ(close(fd), 0);
+    EXPECT_EQ(remove(tracename), 0);
+}

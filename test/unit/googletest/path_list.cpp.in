@@ -128,3 +128,134 @@ TEST(parse_path, list) {
                                     return 0;
                                 }), (ssize_t) -1);
 }
+
+TEST(foreach_path_list_entry, cases) {
+    // null file path
+    {
+        struct input in = {};
+        in.path_list.data = nullptr;
+        in.path_list.len = 0;
+        struct work *root = new_work_with_name(nullptr, 0, "", 0);
+        ASSERT_NE(root, nullptr);
+        EXPECT_EQ(foreach_path_list_entry(&in, root,
+                                          [](const char *, size_t, void *) { return 0; },
+                                          nullptr), (ssize_t) -1);
+        free(root);
+    }
+
+    // empty file
+    {
+        char list[] = "XXXXXX";
+        const int fd = mkstemp(list);
+        ASSERT_GE(fd, 0);
+        EXPECT_EQ(close(fd), 0);
+
+        struct input in = {};
+        in.path_list.data = list;
+        in.path_list.len = sizeof(list) - 1;
+        in.min_level = 0;
+
+        struct work *root = new_work_with_name(nullptr, 0, "", 0);
+        ASSERT_NE(root, nullptr);
+        EXPECT_EQ(foreach_path_list_entry(&in, root,
+                                          [](const char *, size_t, void *) { return 0; },
+                                          nullptr), (ssize_t) 0);
+        free(root);
+
+        EXPECT_EQ(remove(list), 0);
+    }
+
+    // valid file with two entries
+    {
+        char list[] = "XXXXXX";
+        const int fd = mkstemp(list);
+        ASSERT_GE(fd, 0);
+
+        char line1[] = "/path/one\n";
+        char line2[] = "/path/two\n";
+        EXPECT_EQ(write(fd, line1, sizeof(line1) - 1), (ssize_t) (sizeof(line1) - 1));
+        EXPECT_EQ(write(fd, line2, sizeof(line2) - 1), (ssize_t) (sizeof(line2) - 1));
+        EXPECT_EQ(close(fd), 0);
+
+        struct input in = {};
+        in.path_list.data = list;
+        in.path_list.len = sizeof(list) - 1;
+        in.min_level = 0;
+
+        struct work *root = new_work_with_name(nullptr, 0, "", 0);
+        ASSERT_NE(root, nullptr);
+        EXPECT_EQ(foreach_path_list_entry(&in, root,
+                                          [](const char *, size_t, void *) { return 0; },
+                                          nullptr), (ssize_t) 2);
+        free(root);
+
+        EXPECT_EQ(remove(list), 0);
+    }
+
+    // callback returns failure
+    {
+        char list[] = "XXXXXX";
+        const int fd = mkstemp(list);
+        ASSERT_GE(fd, 0);
+
+        char line[] = "/path/one\n";
+        EXPECT_EQ(write(fd, line, sizeof(line) - 1), (ssize_t) (sizeof(line) - 1));
+        EXPECT_EQ(close(fd), 0);
+
+        struct input in = {};
+        in.path_list.data = list;
+        in.path_list.len = sizeof(list) - 1;
+        in.min_level = 0;
+
+        struct work *root = new_work_with_name(nullptr, 0, "", 0);
+        ASSERT_NE(root, nullptr);
+        EXPECT_EQ(foreach_path_list_entry(&in, root,
+                                          [](const char *, size_t, void *) { return 1; },
+                                          nullptr), (ssize_t) -1);
+        free(root);
+
+        EXPECT_EQ(remove(list), 0);
+    }
+
+    // min_level > 0 prefixes each path-list entry with root->name
+    {
+        char root[] = "XXXXXX";
+        ASSERT_EQ(mkdtemp(root), root);
+
+        char subdir[sizeof(root) + 1 + 8] = {};
+        snprintf(subdir, sizeof(subdir), "%s/subdir", root);
+        ASSERT_EQ(mkdir(subdir, S_IRWXU), 0);
+
+        char list[] = "XXXXXX";
+        const int fd = mkstemp(list);
+        ASSERT_GE(fd, 0);
+
+        char line[] = "subdir\n";
+        EXPECT_EQ(write(fd, line, sizeof(line) - 1), (ssize_t) (sizeof(line) - 1));
+        EXPECT_EQ(close(fd), 0);
+
+        struct input in = {};
+        in.path_list.data = list;
+        in.path_list.len = sizeof(list) - 1;
+        in.min_level = 1;
+
+        struct work *root_work = new_work_with_name(root, sizeof(root) - 1, "", 0);
+        ASSERT_NE(root_work, nullptr);
+
+        int callback_called = 0;
+        EXPECT_EQ(foreach_path_list_entry(&in, root_work,
+                                          [](const char *path, size_t, void *arg) -> int {
+                                              int *called = static_cast<int *>(arg);
+                                              (*called)++;
+                                              EXPECT_STRNE(path, "");
+                                              return 0;
+                                          },
+                                          &callback_called), (ssize_t) 1);
+        EXPECT_EQ(callback_called, 1);
+
+        free(root_work);
+        EXPECT_EQ(remove(list), 0);
+        EXPECT_EQ(rmdir(subdir), 0);
+        EXPECT_EQ(rmdir(root), 0);
+    }
+}

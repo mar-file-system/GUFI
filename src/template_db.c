@@ -144,6 +144,7 @@ int create_template(struct template_db *tdb, int (*create_tables)(const char *, 
     /* NO SQLITE_OPEN_NOFOLLOW - it doesn't matter where this file is created */
     sqlite3 *db = opendb(name, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, 0, 0, create_tables, NULL);
     if (!db) {
+        remove(name);             /* clean up if sqlite created the file */
         return -1;
     }
 
@@ -191,6 +192,9 @@ static int create_template_temp(struct template_db *tdb, int (*create_tables)(co
     close(fd);
 
     const int rc = create_template(tdb, create_tables, name);
+    if (rc != 0) {
+        remove(name);             /* remove temp file if create_template failed */
+    }
     free(name);
     return rc;
 }

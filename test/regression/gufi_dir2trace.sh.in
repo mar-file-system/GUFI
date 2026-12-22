@@ -195,6 +195,24 @@ run_no_sort "${GUFI_DIR2TRACE} -n 18446744073709551615 \"${SRCDIR}\" \"${TRACE}\
 
 echo "# multiple input directories are not allowed for partial indexing"
 run_no_sort "${GUFI_DIR2TRACE} -n ${THREADS} --path-list \"${DISTRIBUTED_1}\" --min-level ${DISTRIBUTED_LEVEL} \"${SRCDIR}\" \"${SRCDIR}\" \"${TRACE}\""
+
+echo "# use-exact-path with deeply nested path"
+rm -rf "${TRACES[@]}"
+mkdir -p "${SEARCH}/a/b/c/d"
+run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} --use-exact-path \"${SRCDIR}/directory/subdirectory\" \"${SEARCH}/a/b/c/d/trace\""
+echo "# verify the trace was created under the nested path"
+run_sort "find \"${SEARCH}\""
+echo "# query the trace to confirm the data is correct"
+run_sort "cat \"${SEARCH}/a/b/c/d/trace\".* | @AWK@ -F \"${DELIM}\" '{ print substr(\$1, 5) }'"
+
+echo "# index inside input directory warning"
+rm -rf "${TRACES[@]}"
+mkdir -p "${SEARCH}"
+run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} \"${SEARCH}\" \"${SEARCH}\"" 2>&1 | @GREP@ "putting the index dbs in input directory"
+
+echo "# use-exact-path with nonexistent path"
+rm -rf "${TRACES[@]}"
+run_no_sort "${GUFI_DIR2TRACE} -d \"${DELIM}\" -n ${THREADS} --use-exact-path \"${SRCDIR}/nonexistent\" \"${SEARCH}\"" 2>&1 | @GREP@ "Could not stat source directory"
 ) | remove_time | tee "${OUTPUT}"
 
 @DIFF@ @CMAKE_CURRENT_BINARY_DIR@/gufi_dir2trace.expected "${OUTPUT}"

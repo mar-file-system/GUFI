@@ -151,7 +151,7 @@ gqw_t *new_gqw_with_name(const char *prefix, const size_t prefix_len,
     if (r != gqw) {
         r->work.name = (char *) &r[1];
         if (r->sqlite3_name) {
-            r->sqlite3_name = r->work.name + name_len + 1 + 1;
+            r->sqlite3_name = r->work.name + name_len + 1;
         }
     }
 

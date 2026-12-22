@@ -588,9 +588,9 @@ sll_t *duproot_start(char *path) {
         const int err = errno;
         if (err == EEXIST) {
             if (chmod(path, UID_ONLY) != 0) {
-                const int err = errno;
+                const int err2 = errno;
                 fprintf(stderr, "Warning: chmod(\"%s\", 700) failed: %s (%d)\n",
-                        path, strerror(err), err);
+                        path, strerror(err2), err2);
             }
         }
         else {

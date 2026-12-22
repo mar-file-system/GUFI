@@ -576,6 +576,19 @@ run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 --max-subtrees 0 \
 
 echo "# bad thread count"
 run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 -n 18446744073709551615 \"${INDEXROOT}\" \"${SRCDIR}\" \"${PARKING_LOT}\" > /dev/null"
+
+echo "# validate_source: index inside input directory warning"
+rm -rf "${SEARCH}"
+mkdir -p "${SEARCH}"
+run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 \"${SEARCH}\" \"${SEARCH}\" \"${PARKING_LOT}\"" 2>&1 | @GREP@ "putting the index dbs in input directory"
+
+echo "# validate_source: nonexistent source path"
+rm -rf "${SEARCH}"
+run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 \"${INDEXROOT}\" \"${SRCDIR}/nonexistent\" \"${PARKING_LOT}\"" 2>&1 | @GREP@ "Could not stat source directory"
+
+echo "# validate_source: source path is not a directory"
+rm -rf "${SEARCH}"
+run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 \"${INDEXROOT}\" \"${SRCDIR}/1KB\" \"${PARKING_LOT}\"" 2>&1 | @GREP@ "Source path is not a directory"
 ) | remove_time | @SED@ "s%${BADDIR}%baddir%g;" | tee "${OUTPUT}"
 
 # this prints a different message in cygwin

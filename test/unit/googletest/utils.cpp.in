@@ -82,6 +82,24 @@ OF SUCH DAMAGE.
 static const uint64_t    PRINT_ERRNO[4] = {0x00000000ULL, 0x00000000ULL, 0x00000000ULL, 0x00000000ULL};
 static const uint64_t NO_PRINT_ERRNO[4] = {0xffffffffULL, 0xffffffffULL, 0xffffffffULL, 0xffffffffULL};
 
+TEST(str_sql_escape_single_quotes, escapes_quotes) {
+    {
+        const str_t src = REFSTR(nullptr, 0);
+        EXPECT_EQ(str_sql_escape_single_quotes(&src), nullptr);
+    }
+
+    const char orig[]     = "it's a test";
+    const char expected[] = "it''s a test";
+    const str_t src = REFSTR((char *) orig, sizeof(orig) - 1);
+    const str_t dst = REFSTR((char *) expected, sizeof(expected) - 1);
+
+    str_t *escaped = str_sql_escape_single_quotes(&src);
+    ASSERT_NE(escaped, nullptr);
+    EXPECT_EQ(str_cmp(escaped, &dst), 0);
+
+    str_free(escaped);
+}
+
 TEST(secure_openat, descriptor) {
     // Open an existing file and verify the descriptor is close-on-exec.
     char filename[] = "XXXXXX";
@@ -140,8 +158,28 @@ TEST(secure_openat, nofollow_intermediate_symlink) {
     EXPECT_EQ(rmdir(target), 0);
     EXPECT_EQ(rmdir(root), 0);
 }
-#endif
 
+TEST(secure_openat, nofollow_final_symlink) {
+    // When the final component of a path is a symlink,
+    // secure_openat with O_NOFOLLOW must fail with ELOOP.
+    char root[] = "XXXXXX";
+    ASSERT_EQ(mkdtemp(root), root);
+
+    char target[] = "XXXXXX";
+    ASSERT_EQ(mkdtemp(target), target);
+
+    char linkpath[sizeof(root) + 1 + 6] = {};
+    SNPRINTF(linkpath, sizeof(linkpath), "%s/linkfile", root);
+    ASSERT_EQ(symlink(target, linkpath), 0);
+
+    int fd = secure_openat(AT_FDCWD, linkpath, O_NOFOLLOW, 0);
+    EXPECT_EQ(fd, -1);
+
+    EXPECT_EQ(remove(linkpath), 0);
+    EXPECT_EQ(rmdir(target), 0);
+    EXPECT_EQ(rmdir(root), 0);
+}
+#endif
 
 TEST(secure_fopen, modes) {
     // Verify read, read/write, truncate/write, and read/write-truncate modes.
@@ -935,6 +973,53 @@ TEST(mkpath, fileasdir) {
     EXPECT_EQ(remove(parent), 0);
 }
 
+TEST(duproot_start, file_as_intermediate) {
+    // An intermediate component that is a regular file causes mkdir to fail.
+    char root[] = "XXXXXX";
+    ASSERT_EQ(mkdtemp(root), root);
+
+    char file[] = "XXXXXX/file";
+    memcpy(file, root, 6);
+
+    const int fd = open(file, O_CREAT | O_WRONLY, S_IRUSR | S_IWUSR);
+    ASSERT_GE(fd, 0);
+    EXPECT_EQ(close(fd), 0);
+
+    char child[] = "XXXXXX/file/subdir";
+    memcpy(child, root, 6);
+
+    EXPECT_EQ(duproot_start(child), nullptr);
+
+    EXPECT_EQ(remove(file), 0);
+    EXPECT_EQ(rmdir(root), 0);
+}
+
+TEST(duproot, missing_dirs) {
+    char root[] = "XXXXXX";
+    ASSERT_EQ(mkdtemp(root), root);
+
+    char top[] = "XXXXXX/a";
+    memcpy(top, root, 6);
+
+    char intermediate[] = "XXXXXX/a/b";
+    memcpy(intermediate, root, 6);
+
+    char path[] = "XXXXXX/a/b/c";
+    memcpy(path, root, 6);
+
+    sll_t *slashes = duproot_start(path);
+    ASSERT_NE(slashes, nullptr);
+
+    EXPECT_EQ(rmdir(path), 0);
+    EXPECT_EQ(rmdir(intermediate), 0);
+    EXPECT_EQ(rmdir(top), 0);
+
+    duproot_end(path, &slashes);
+    EXPECT_EQ(slashes, nullptr);
+
+    EXPECT_EQ(rmdir(root), 0);
+}
+
 static char *another_modetostr(char *str, const mode_t mode) {
     static const char rwx[] = "rwx";
     snprintf(str, 11, "----------");
@@ -1648,7 +1733,7 @@ TEST(opendir_wrapper, basic) {
 
     char filename[sizeof(path) + 1 + 4] = {};
     SNPRINTF(filename, sizeof(filename), "%s/file", path);
-    const int fd = open(filename, O_CREAT | O_WRONLY);
+    const int fd = open(filename, O_CREAT | O_WRONLY, S_IRUSR | S_IWUSR);
     EXPECT_EQ(close(fd), 0);
     ASSERT_GT(fd, -1);
 
@@ -1753,6 +1838,7 @@ TEST(opendir_wrapper, nofollow_intermediate_symlink) {
     EXPECT_EQ(rmdir(root), 0);
 }
 #endif
+
 TEST(gufi_dirfd, directory) {
     // The wrapper must return the descriptor owned by an open directory stream.
     char path[] = "XXXXXX";

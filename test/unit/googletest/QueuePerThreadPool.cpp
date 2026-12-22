@@ -981,6 +981,23 @@ TEST(QueuePerThreadPool, prop_next) {
         EXPECT_EQ(get_next_func_args, nullptr);
         QPTPool_destroy(ctx);
     }
+
+    // QPTPool_init_with_props with a non-NULL next_func should use it
+    // instead of the default QPTPool_round_robin.
+    {
+        QPTPool_ctx_t *ctx = QPTPool_init_with_props(THREADS, nullptr,
+                                                     test_next_func, nullptr,
+                                                     0, "", 0, 0, 0);
+        ASSERT_NE(ctx, nullptr);
+
+        QPTPoolNextFunc_t get_next_func = nullptr;
+        void *get_next_func_args = nullptr;
+        EXPECT_EQ(QPTPool_get_next(ctx, &get_next_func, &get_next_func_args), 0);
+        EXPECT_EQ(get_next_func, test_next_func);
+        EXPECT_EQ(get_next_func_args, nullptr);
+
+        QPTPool_destroy(ctx);
+    }
 }
 
 #ifdef QPTPOOL_SWAP
@@ -1129,4 +1146,84 @@ TEST(QueuePerThreadPool, prop_stop_on_error) {
         EXPECT_EQ(QPTPool_stopped_on_error(ctx),                      0);
         QPTPool_destroy(ctx);
     }
+}
+
+TEST(QueuePerThreadPool, errored) {
+    EXPECT_EQ(QPTPool_errored(nullptr), 0);
+
+    // no stop_on_error
+    {
+        QPTPool_ctx_t *ctx = QPTPool_init(1, nullptr);
+        ASSERT_NE(ctx, nullptr);
+        EXPECT_EQ(QPTPool_errored(ctx), 0);
+        QPTPool_destroy(ctx);
+    }
+
+    // stop_on_error set, no error
+    {
+        QPTPool_ctx_t *ctx = QPTPool_init(1, nullptr);
+        ASSERT_NE(ctx, nullptr);
+        ASSERT_EQ(QPTPool_set_stop_on_error(ctx), 0);
+        EXPECT_EQ(QPTPool_errored(ctx), 0);
+        QPTPool_destroy(ctx);
+    }
+
+    // stop_on_error set, error occurred
+    {
+        QPTPool_ctx_t *ctx = QPTPool_init(1, nullptr);
+        ASSERT_NE(ctx, nullptr);
+        ASSERT_EQ(QPTPool_set_stop_on_error(ctx), 0);
+        ASSERT_EQ(QPTPool_start(ctx), 0);
+        EXPECT_EQ(QPTPool_enqueue(ctx, [](QPTPool_ctx_t *, void *) -> int { return 1; }, nullptr), QPTPool_enqueue_WAIT);
+        QPTPool_wait(ctx);
+        EXPECT_EQ(QPTPool_errored(ctx), 1);
+        QPTPool_stop(ctx);
+        QPTPool_destroy(ctx);
+    }
+}
+
+TEST(QueuePerThreadPool, start_null_ctx) {
+    // QPTPool_start with a null context should return an error.
+    EXPECT_EQ(QPTPool_start(nullptr), 1);
+}
+
+TEST(QueuePerThreadPool, wait_mem_lte_null_ctx) {
+    // QPTPool_wait_mem_lte with a null context should return 0.
+    EXPECT_EQ(QPTPool_wait_mem_lte(nullptr, 0), (uint64_t) 0);
+    EXPECT_EQ(QPTPool_wait_mem(nullptr), (uint64_t) 0);
+}
+
+TEST(QueuePerThreadPool, wait_mem_lte_before_start) {
+    // Called before QPTPool_start, incomplete > 0, so the while loop
+    // body does not execute and the function returns the incomplete count.
+    QPTPool_ctx_t *ctx = QPTPool_init(THREADS, nullptr);
+    ASSERT_NE(ctx, nullptr);
+
+    // Enqueue work so incomplete > 0, but don't start the pool.
+    EXPECT_EQ(QPTPool_enqueue(ctx, [](QPTPool_ctx_t *, void *) -> int { return 0; }, nullptr), QPTPool_enqueue_WAIT);
+
+    // incomplete should be 1 since nothing has been processed yet.
+    EXPECT_EQ(QPTPool_wait_mem_lte(ctx, 0), (uint64_t) 1);
+
+    QPTPool_destroy(ctx);
+}
+
+TEST(QueuePerThreadPool, wait_mem_lte_stop_on_error) {
+    // With stop_on_error set and errored == 1, the while loop condition
+    // is false, so the function returns immediately without waiting.
+    QPTPool_ctx_t *ctx = QPTPool_init(1, nullptr);
+    ASSERT_NE(ctx, nullptr);
+    ASSERT_EQ(QPTPool_set_stop_on_error(ctx), 0);
+    ASSERT_EQ(QPTPool_start(ctx), 0);
+
+    // Enqueue work that returns an error to set pool->errored = 1.
+    EXPECT_EQ(QPTPool_enqueue(ctx, [](QPTPool_ctx_t *, void *) -> int { return 1; }, nullptr), QPTPool_enqueue_WAIT);
+    QPTPool_wait(ctx);
+    EXPECT_EQ(QPTPool_errored(ctx), 1);
+
+    // wait_mem_lte should return immediately since errored == 1.
+    EXPECT_EQ(QPTPool_wait_mem_lte(ctx, 0), (uint64_t) 0);
+
+    QPTPool_stop(ctx);
+    QPTPool_destroy(ctx);
 }
