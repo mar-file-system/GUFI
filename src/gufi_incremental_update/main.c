@@ -498,6 +498,12 @@ int main(int argc, char *argv[]) {
             const int err = errno;
             fprintf(stderr, "Error: Could not get realpath of \"%s\": %s (%d)\n",
                     argv_tree.data, strerror(err), err);
+            free(tree.work);
+            tree.work = NULL;
+            if (!pa.same) {
+                free(index.work);
+                index.work = NULL;
+            }
             rc = 1;
             goto cleanup_pl;
         }

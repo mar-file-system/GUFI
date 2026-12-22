@@ -562,6 +562,15 @@ run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 \"${INDEXROOT}\" \
 echo "# bad suspect file"
 run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 --suspect-file \"${BADDIR}/suspectfile\" \"${INDEXROOT}\" \"${SRCDIR}\" \"${PARKING_LOT}\" > /dev/null"
 
+echo "# tree path is a symlink loop causing realpath ELOOP"
+run_no_sort "mkdir -p \"${BADDIR}\""
+run_no_sort "ln -sfn loop \"${BADDIR}/loop\""
+run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 \"${INDEXROOT}\" \"${BADDIR}/loop\" \"${PARKING_LOT}\" > /dev/null" | @SED@ 's%":.*([0-9]\+)%"%g;'
+run_no_sort "rm -rf \"${BADDIR}\""
+
+echo "# tree path parent directory does not exist causing realpath ENOENT"
+run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 \"${INDEXROOT}\" \"${BADDIR}/no/such/dir/tree\" \"${PARKING_LOT}\" > /dev/null"
+
 echo "# bad max subtrees prefix"
 run_no_sort "${GUFI_INCREMENTAL_UPDATE} -x --suspect-method 3 --max-subtrees 0 \"${INDEXROOT}\" \"${SRCDIR}\" \"${PARKING_LOT}\" > /dev/null"
 

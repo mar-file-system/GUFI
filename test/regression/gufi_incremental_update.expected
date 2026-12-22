@@ -1128,6 +1128,20 @@ Error: Existing parking lot path "gufi_incremental_update" is not a directory
 $ gufi_incremental_update -x --suspect-method 3 --suspect-file "baddir/suspectfile" "prefix" "prefix" "parking_lot" > /dev/null
 Can't open suspect file baddir/suspectfile
 
+# tree path is a symlink loop causing realpath ELOOP
+$ mkdir -p "baddir"
+
+$ ln -sfn loop "baddir/loop"
+
+$ gufi_incremental_update -x --suspect-method 3 "prefix" "baddir/loop" "parking_lot" > /dev/null
+Error: Could not get realpath of "baddir/loop"
+
+$ rm -rf "baddir"
+
+# tree path parent directory does not exist causing realpath ENOENT
+$ gufi_incremental_update -x --suspect-method 3 "prefix" "baddir/no/such/dir/tree" "parking_lot" > /dev/null
+Error: Could not get realpath of "baddir/no/such/dir/tree": No such file or directory (2)
+
 # bad max subtrees prefix
 $ gufi_incremental_update -x --suspect-method 3 --max-subtrees 0 "prefix" "prefix" "parking_lot" > /dev/null
 argument '--max-subtrees' not in range [1, 18446744073709551615]

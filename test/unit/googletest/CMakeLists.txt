@@ -133,6 +133,7 @@ if (CMAKE_CXX_COMPILER)
   # neither will exist the first time until after googletest is
   # compiled and installed
   target_link_libraries(unit_tests -L"${DEP_INSTALL_PREFIX}/googletest/lib" -L"${DEP_INSTALL_PREFIX}/googletest/lib64" gtest ${COMMON_LIBRARIES})
+  add_dependencies(unit_tests install_dependencies)
   add_ai(unit_tests "libsqlite_vec0.a" "libsqlite_lembed0.a")
 
   add_test(NAME unit_tests COMMAND "${CMAKE_CURRENT_BINARY_DIR}/unit_tests" --gtest_shuffle
