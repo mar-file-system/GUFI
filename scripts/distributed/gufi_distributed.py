@@ -68,6 +68,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import gufi_common
@@ -126,15 +127,19 @@ def run_ssh(args, target, cmd):
     # can't return pid because that would result
     # in waiting for the process to complete
     # pylint: disable=consider-using-with
-    return subprocess.Popen([args.ssh, target, 'cd', os.getcwd(), '&&'] + [shlex.quote(argv) for argv in cmd],
-                            cwd=os.getcwd())
+    stderr_file = tempfile.NamedTemporaryFile(mode='w', prefix='gufi_dist_ssh_', delete=False)
+    proc = subprocess.Popen([args.ssh, target, 'cd', os.getcwd(), '&&'] + [shlex.quote(argv) for argv in cmd],
+                            cwd=os.getcwd(),
+                            stderr=stderr_file)
+    return proc, stderr_file
 
 # wait for all jobs to complete
 def handle_ssh_procs(_args, procs):
     jobids = []
-    for proc in procs:
-        with proc:
-            proc.wait()
+    for proc, stderr_file in procs:
+        try:
+            with proc:
+                proc.wait()
 
             if proc.returncode != 0:
                 # args[1] only works because there are no arguments between ssh and the target
@@ -143,6 +148,11 @@ def handle_ssh_procs(_args, procs):
                 continue
 
             jobids += [proc.pid]
+        finally:
+            stderr_file.close()
+            with open(stderr_file.name, 'r', encoding='utf-8') as f:
+                sys.stderr.write(f.read())
+            os.unlink(stderr_file.name)
 
     if len(jobids) != len(procs):
         sys.exit(1)
